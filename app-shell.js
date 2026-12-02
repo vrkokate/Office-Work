@@ -1,3 +1,4 @@
+
 /* Shared navigation shell for all authenticated app pages.
  * New pages: include <script src="app-shell.js" defer></script> in <head>.
  */
@@ -7,6 +8,7 @@
   window.__officeWorkSharedNavigationLoaded = true;
 
   var page = (location.pathname.split('/').pop() || 'dashboard.html').toLowerCase();
+
   var backTargets = {
     'dashboard.html': 'index.html',
     'establishment.html': 'dashboard.html',
@@ -66,7 +68,7 @@
     back.setAttribute('aria-label', 'मागील पृष्ठ');
     back.setAttribute('title', 'मागे');
     back.innerHTML =
-      '<svg class="shared-app-nav__svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
+      '<svg class="shared-app-nav__svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
     back.addEventListener('click', function (event) {
       var ref = document.referrer;
@@ -86,7 +88,7 @@
     home.setAttribute('aria-label', 'मुख्य पृष्ठ');
     home.setAttribute('title', 'होम');
     home.innerHTML =
-      '<svg class="shared-app-nav__svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5M5.5 9.5V21h13V9.5"/></svg>';
+      '<svg class="shared-app-nav__svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 11h3v10h6v-6h2v6h6V11h3L12 3Z" fill="currentColor"/></svg>';
 
     if (page === 'user-management.html' || page === 'profile.html') {
       nav.classList.add('shared-app-nav--user-management');
