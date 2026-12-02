@@ -1,66 +1,125 @@
-/* One shared Back/Home navigation bar used by every authenticated page. */
+
+/* Office Work — FINAL shared Back/Home navigation standard.
+   Reference: User-approved M.B. Status screenshot. */
+
+:root {
+  --ow-nav-background: #0D47A1;
+  --ow-nav-icon-color: #FFFFFF;
+  --ow-nav-header-height: 56px;
+  --ow-nav-action-size: 48px;
+  --ow-nav-glyph-size: 28px;
+}
+
+/* Common Back/Home Header */
 .shared-app-nav {
   box-sizing: border-box;
   width: 100%;
-  min-height: 52px;
-  padding: 0 18px;
+  height: var(--ow-nav-header-height);
+  min-height: var(--ow-nav-header-height);
+  flex: 0 0 var(--ow-nav-header-height);
+  padding: 4px 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgba(2, 6, 23, 0.97);
-  border-bottom: 1px solid #1e3a5f;
-  box-shadow: 0 4px 15px rgba(0, 243, 255, 0.10);
+  gap: 8px;
+  color: var(--ow-nav-icon-color);
+  background: var(--ow-nav-background);
+  border: 0;
+  box-shadow: 0 2px 10px rgba(0,0,0,.14);
   position: sticky;
   top: 0;
   z-index: 10000;
-  flex: 0 0 auto;
 }
+
+/* Back and Home Button Size */
 .shared-app-nav__icon {
-  width: 42px;
-  height: 42px;
+  box-sizing: border-box;
+  width: var(--ow-nav-action-size);
+  height: var(--ow-nav-action-size);
+  min-width: var(--ow-nav-action-size);
+  min-height: var(--ow-nav-action-size);
+  padding: 0;
+  margin: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #00ff88 !important;
+  color: var(--ow-nav-icon-color) !important;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
   text-decoration: none !important;
-  font-size: 21px;
-  border-radius: 9px;
+  font-size: var(--ow-nav-glyph-size);
+  line-height: 1;
   -webkit-tap-highlight-color: transparent;
-  transition: color .18s ease, background .18s ease;
+  transition: background .15s ease;
 }
+
+/* Icon Dimensions */
+.shared-app-nav__icon svg {
+  display: block;
+  width: var(--ow-nav-glyph-size);
+  height: var(--ow-nav-glyph-size);
+  overflow: visible;
+}
+
+/* Icon Hover / Active */
 .shared-app-nav__icon:hover,
-.shared-app-nav__icon:focus-visible {
-  color: #ffffff !important;
-  background: rgba(0, 255, 136, .10);
+.shared-app-nav__icon:focus-visible,
+.shared-app-nav__icon:active {
+  color: var(--ow-nav-icon-color) !important;
+  background: rgba(255,255,255,.14);
   outline: none;
 }
-.shared-app-nav__icon i { pointer-events: none; }
-@media print {
-  .shared-app-nav { display: none !important; }
+
+.shared-app-nav__icon i {
+  pointer-events: none;
 }
 
-/* सर्व पानांवरील समान आकार व स्पर्श-सुलभ नेव्हिगेशन */
-.shared-app-nav { min-height:56px; padding:0 14px; gap:10px; }
-.shared-app-nav__action { margin-left:auto; }
-.shared-app-nav__action + .shared-app-nav__action { margin-left:0; }
+/* Pages with Centered Title */
+.shared-app-nav--user-management,
+.shared-app-nav--establishment {
+  display: grid;
+  grid-template-columns:
+    var(--ow-nav-action-size)
+    minmax(0,1fr)
+    var(--ow-nav-action-size);
+  justify-content: initial;
+}
 
-/* User Management: Back डावीकडे, शीर्षक मध्यभागी, Home उजवीकडे */
-.shared-app-nav--user-management { display:grid; grid-template-columns:42px minmax(0,1fr) 42px; justify-content:initial; }
-.shared-app-nav__title { text-align:center; color:#86efac; font-size:16px; letter-spacing:.2px; }
+/* Header Title */
+.shared-app-nav__title,
+.ow-establishment-title {
+  min-width: 0;
+  margin: 0;
+  color: var(--ow-nav-icon-color) !important;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
-/* Compact responsive shell shared across the application */
-html { -webkit-text-size-adjust: 100%; }
-body { padding-bottom: env(safe-area-inset-bottom); }
-.shared-app-nav { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
-.shared-app-nav__icon { min-width: 44px; min-height: 44px; }
+/* Mobile Responsive */
 @media (max-width: 600px) {
-  .shared-app-nav { min-height: 50px; }
-  .shared-app-nav__icon { width: 44px; height: 44px; font-size: 19px; }
-  .shared-app-nav--user-management { grid-template-columns: 44px minmax(0,1fr) 44px; }
-  .shared-app-nav__title { font-size: 14px; }
-  input, select, textarea, button { max-width: 100%; }
-  button, .btn, a.tab-card { touch-action: manipulation; }
+  .shared-app-nav {
+    height: var(--ow-nav-header-height);
+    min-height: var(--ow-nav-header-height);
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+  }
 }
+
+/* Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  .shared-app-nav__icon {
+    transition: none;
+  }
+}
+
+/* Print */
+@media print {
+  .shared-app-nav {
+    display: none !important;
+  }
 }
