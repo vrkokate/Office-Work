@@ -1,6 +1,5 @@
 /* Shared navigation shell for all authenticated app pages.
  * New pages: include <script src="app-shell.js" defer></script> in <head>.
- * The common Back/Home bar is injected automatically; no page-specific header markup is needed.
  */
 (function () {
   'use strict';
@@ -36,17 +35,25 @@
   }
 
   function registerPWA() {
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      window.addEventListener('load', function () { navigator.serviceWorker.register('service-worker.js').catch(function (err) { console.warn('PWA नोंदणी अयशस्वी:', err); }); }, { once: true });
+    if ('serviceWorker' in navigator &&
+        (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('service-worker.js')
+          .catch(function (err) {
+            console.warn('PWA नोंदणी अयशस्वी:', err);
+          });
+      }, { once: true });
     }
   }
 
   function mountNavigation() {
-    if (!document.body || document.getElementById('shared-app-navigation')) return;
-    // Login/registration screen intentionally has no in-app navigation.
-    // Home/Dashboard वर स्वतंत्र Back, Home, Profile किंवा User Management बार नको.
-    if (page === 'index.html' || page === 'dashboard.html') return;
+    if (!document.body) return;
+
     addStyles();
+
+    if (document.getElementById('shared-app-navigation')) return;
+
+    if (page === 'index.html' || page === 'dashboard.html') return;
 
     var nav = document.createElement('nav');
     nav.id = 'shared-app-navigation';
@@ -58,9 +65,9 @@
     back.href = backTargets[page] || 'dashboard.html';
     back.setAttribute('aria-label', 'मागील पृष्ठ');
     back.setAttribute('title', 'मागे');
-    back.textContent = '←';
+    back.innerHTML =
+      '<svg class="shared-app-nav__svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
 
-    // Use browser history only when the previous page belongs to this same app.
     back.addEventListener('click', function (event) {
       var ref = document.referrer;
       if (ref) {
@@ -69,7 +76,7 @@
             event.preventDefault();
             history.back();
           }
-        } catch (_) { /* Keep the safe fallback href. */ }
+        } catch (_) {}
       }
     });
 
@@ -78,14 +85,17 @@
     home.href = 'dashboard.html';
     home.setAttribute('aria-label', 'मुख्य पृष्ठ');
     home.setAttribute('title', 'होम');
-    home.textContent = '⌂';
+    home.innerHTML =
+      '<svg class="shared-app-nav__svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5M5.5 9.5V21h13V9.5"/></svg>';
 
-    if (page === 'user-management.html') {
-      // User Management पानावर फक्त Back - मध्यवर्ती शीर्षक - Home.
+    if (page === 'user-management.html' || page === 'profile.html') {
       nav.classList.add('shared-app-nav--user-management');
+
       var heading = document.createElement('strong');
       heading.className = 'shared-app-nav__title';
-      heading.textContent = 'User Management';
+      heading.textContent =
+        page === 'profile.html' ? 'माझे प्रोफाइल' : 'User Management';
+
       nav.appendChild(back);
       nav.appendChild(heading);
       nav.appendChild(home);
@@ -93,10 +103,12 @@
       nav.appendChild(back);
       nav.appendChild(home);
     }
+
     document.body.insertBefore(nav, document.body.firstChild);
   }
 
   registerPWA();
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', mountNavigation, { once: true });
   } else {
