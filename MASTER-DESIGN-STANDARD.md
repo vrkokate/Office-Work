@@ -11,8 +11,7 @@ Status: Design Standard
 2. सर्व पेजसाठी common-page.css वापरावे.
 3. मंजूर Home Page हे मुख्य डिझाइन संदर्भ पेज असेल.
 4. कोणतेही मोजमाप बदलण्यापूर्वी मंजुरी घ्यावी.
-5. MB Register आणि Pay Fixation मधील अंतर्गत
-   कोड, गणना व कार्यपद्धती परवानगीशिवाय बदलू नये.
+5. MB Register आणि Pay Fixation मधील अंतर्गत कोड, गणना व कार्यपद्धती परवानगीशिवाय बदलू नये.
 6. Backend/Firebase सध्या लागू करू नये.
 
 ## 2. मुख्य रंग
@@ -37,6 +36,8 @@ Status: Design Standard
 | Back Button Area | 48 x 48px |
 | Home Button Area | 48 x 48px |
 | Navigation Icon | 28 x 28px |
+| Navigation Bar Color | #0D47A1 |
+| Navigation Icon Color | #FFFFFF |
 | Page Maximum Width | 1000px |
 | Page Side Padding | 14px |
 | Card Padding | 14px |
@@ -101,8 +102,7 @@ Status: Design Standard
 3. आवश्यक तेथेच स्वतंत्र Table Scroll द्यावा.
 4. Header शक्यतो वर स्थिर ठेवावा.
 5. एका पेजमध्ये अनावश्यक Nested Scrolling ठेवू नये.
-6. पेजची उंची सामग्रीनुसार असावी; जबरदस्तीने
-   सर्व पेज एकाच उंचीचे करू नये.
+6. पेजची उंची सामग्रीनुसार असावी; जबरदस्तीने सर्व पेज एकाच उंचीचे करू नये.
 
 ## 10. Navigation नियम
 
@@ -123,8 +123,7 @@ Status: Design Standard
 
 1. प्रथम मंजूर Home Page चे डिझाइन पाहावे.
 2. common-page.css जोडावे.
-3. Header, Card, Tabs, Labels आणि Buttons
-   यांचे सामायिक वर्ग वापरावेत.
+3. Header, Card, Tabs, Labels आणि Buttons यांचे सामायिक वर्ग वापरावेत.
 4. त्या पेजची मूळ कार्यक्षमता जतन करावी.
 5. मोबाईलवर तपासणी करावी.
 6. वापरकर्त्याची मंजुरी घ्यावी.
@@ -145,8 +144,6 @@ Status: Design Standard
 
 ## 14. सर्वोच्च नियम
 
-या नियमावलीत बदल करण्यापूर्वी
-वापरकर्त्याची स्पष्ट मंजुरी घेणे आवश्यक आहे.
+या नियमावलीत बदल करण्यापूर्वी वापरकर्त्याची स्पष्ट मंजुरी घेणे आवश्यक आहे.
 
-प्रत्येक नवीन पेज आणि भविष्यातील अपडेटसाठी
-हीच Master Design Standard वापरावी.
+प्रत्येक नवीन पेज आणि भविष्यातील अपडेटसाठी हीच Master Design Standard वापरावी.
