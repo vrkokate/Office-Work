@@ -144,7 +144,13 @@
 .ow-mb-card { padding:var(--ow-card-padding); border:1px solid var(--ow-color-border); border-radius:var(--ow-card-radius); }
 .ow-mb-field { min-height:var(--ow-control-height); padding:10px 12px; border:1px solid var(--ow-color-border); border-radius:var(--ow-control-radius); font:var(--ow-font-md) var(--ow-font-family); }
 .ow-mb-table-wrap { max-width:100%; max-height:var(--ow-table-max-height,350px); overflow:auto; border:1px solid var(--ow-mb-border); border-radius:6px; -webkit-overflow-scrolling:touch; }
-.ow-mb-table { width:100%; border-collapse:collapse; font-size:var(--ow-table-font-size,13px); }
+/* MB and JE saved-record tables: 6px vertical separation between rows. */
+.ow-mb-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 6px;
+  font-size: var(--ow-table-font-size, 13px);
+}
 .ow-mb-table th,.ow-mb-table td { padding:var(--ow-table-cell-padding); border:1px solid var(--ow-mb-border); vertical-align:middle; }
 .ow-mb-action-group,.action-btns { display:flex; align-items:center; justify-content:center; gap:var(--ow-mb-action-gap,5px); }
 .ow-mb-confirm-overlay { position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:20px; z-index:1000; }
@@ -152,3 +158,117 @@
 .ow-mb-confirm-actions { display:flex; justify-content:center; gap:10px; }
 .ow-mb-confirm-cancel,.ow-mb-confirm-yes { min-height:42px; }
 @media(max-width:380px) { .ow-mb-subnav-grid { gap:6px; } .ow-mb-subnav-item { padding:8px 3px; font-size:10px; } }
+
+/* =========================================================
+   MASTER SYSTEM REFINEMENTS — common geometry and scrolling
+   ========================================================= */
+.top-header,
+.ow-header,
+#shared-app-navigation {
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-columns: 48px minmax(0,1fr) 48px !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  height: var(--ow-header-height) !important;
+  min-height: var(--ow-header-height) !important;
+  padding: 4px 8px !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  flex: 0 0 var(--ow-header-height) !important;
+}
+.top-header .header-title,
+.ow-header .ow-header-title,
+.ow-header .header-title,
+#shared-app-navigation .header-title,
+#shared-app-navigation .ow-header-title {
+  grid-column: 2 !important;
+  justify-self: stretch !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.top-header .back-btn,
+.top-header .home-icon,
+.ow-header .back-btn,
+.ow-header .home-icon,
+.ow-header .ow-header-action,
+#shared-app-navigation .ow-header-action {
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+  min-height: 48px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* Edit/Delete keep a usable tap target; 5.5px applies to their icon glyph. */
+.btn-edit, .btn-delete, .edit-btn, .delete-btn,
+button[aria-label*="Edit" i], button[aria-label*="Delete" i],
+a[aria-label*="Edit" i], a[aria-label*="Delete" i] {
+  box-sizing: border-box;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 5px 8px;
+}
+.btn-edit i, .btn-delete i, .edit-btn i, .delete-btn i,
+.btn-edit svg, .btn-delete svg, .edit-btn svg, .delete-btn svg {
+  width: var(--ow-edit-delete-icon-size) !important;
+  height: var(--ow-edit-delete-icon-size) !important;
+  font-size: var(--ow-edit-delete-icon-size) !important;
+}
+
+/* Consistent bounded scrolling for saved-record areas and data tables. */
+.table-container,
+.ow-table-wrap,
+.ow-table-scroll,
+.ow-mb-table-wrap,
+.ow-payfix-table-wrap,
+.ow-record-scroll,
+.records-scroll,
+.saved-records-list,
+.ow-gr-record-list {
+  max-width: 100%;
+  max-height: var(--ow-record-scroll-height);
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.table-container table,
+.ow-table-wrap table,
+.ow-table-scroll table,
+.ow-mb-table-wrap table { width: 100%; }
+
+/* Uniform 6px vertical separation in report/record rows, not printed tables. */
+.ow-record-list, .ow-gr-record-list, .records-list,
+.report-record-list, .saved-records-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ow-record-line-gap) !important;
+}
+.ow-record-list > *, .ow-gr-record-list > *, .records-list > *,
+.report-record-list > *, .saved-records-list > * { margin-block: 0 !important; }
+
+/* Establishment's two feature tabs/cards share identical dimensions. */
+.ow-est-card-list { width: 100%; }
+.ow-est-card-list > .ow-est-card {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--ow-est-tab-height);
+  padding-block: 12px;
+}
+
+@media (max-width: 380px) {
+  .top-header, .ow-header, #shared-app-navigation {
+    height: var(--ow-header-height) !important;
+    min-height: var(--ow-header-height) !important;
+  }
+}
