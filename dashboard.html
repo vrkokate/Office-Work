@@ -13,18 +13,21 @@
     <script src="app-shell.js" defer></script>
 
     <link rel="stylesheet" href="common-navigation-table.css">
+    <!-- OFFICE WORK MASTER DESIGN SYSTEM -->
     <link rel="stylesheet" href="design-tokens.css">
     <link rel="stylesheet" href="common-components.css">
     <link rel="stylesheet" href="notifications-components.css">
     <link rel="stylesheet" href="home-components.css">
 </head>
 <body>
+    <!-- Header: Profile, name, role, notification and Logout -->
     <header class="top-header">
         <div class="user-info">
             <img id="headerPhoto" src="" alt="User Photo" class="user-photo">
+
             <div class="user-details">
                 <div class="user-name-row">
-                    <a id="headerName" class="user-name" href="profile.html" aria-label="प्रोफाइल उघडा">Name</a>
+                    <a id="headerName" class="user-name" href="profile.html">Name</a>
                     <span id="headerRole" class="user-role-badge">User</span>
                 </div>
                 <span id="headerDesig" class="user-designation">Designation</span>
@@ -32,14 +35,17 @@
         </div>
 
         <div class="header-actions">
-            <button id="adminBell" class="bell-btn hidden" type="button" title="प्रलंबित युजर्स" aria-label="प्रलंबित युजर्स">
+            <button id="adminBell" class="bell-btn hidden" type="button"
+                title="प्रलंबित युजर्स" aria-label="प्रलंबित युजर्स">
                 <i class="fa-solid fa-bell" aria-hidden="true"></i>
                 <span id="bellBadge" class="bell-badge" aria-hidden="true"></span>
             </button>
+
             <button id="logoutButton" class="logout-btn" type="button">Logout</button>
         </div>
     </header>
 
+    <!-- Five navigation tabs; User Management remains Admin-only -->
     <main class="main-content">
         <nav id="homeTabs" class="tabs-grid" aria-label="मुख्य विभाग">
             <a href="establishment.html" class="tab-card tab-est"><span>Est</span></a>
@@ -64,6 +70,7 @@
         </section>
     </main>
 
+    <!-- Admin pending-user notification panel -->
     <div id="adminModal" class="ow-notif-overlay" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
         <section class="ow-notif-box">
             <header class="ow-notif-header">
@@ -74,10 +81,12 @@
         </section>
     </div>
 
+    <!-- Full-screen photo viewer -->
     <div id="photoViewer" class="fullscreen-viewer" role="dialog" aria-modal="true" aria-label="मोठा फोटो">
         <img id="fullSizeImage" src="" alt="Full Size">
     </div>
 
+    <!-- Logout confirmation -->
     <div id="logoutModal" class="logout-modal" role="dialog" aria-modal="true" aria-labelledby="logoutTitle">
         <section class="logout-box">
             <h3 id="logoutTitle"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Confirm Logout</h3>
@@ -123,6 +132,7 @@
                 return DEFAULT_PHOTO;
             }
 
+            // Login नसल्यास Login पेजवर परत पाठवा.
             if (localStorage.getItem('isLoggedIn') !== 'true') {
                 window.location.replace('index.html');
                 return;
@@ -135,8 +145,8 @@
 
             const headerPhoto = document.getElementById('headerPhoto');
             const headerName = document.getElementById('headerName');
-            const headerDesig = document.getElementById('headerDesig');
             const headerRole = document.getElementById('headerRole');
+            const headerDesig = document.getElementById('headerDesig');
             const mainPhotoElement = document.getElementById('mainProfilePhoto');
             const homeTabs = document.getElementById('homeTabs');
             const userManagementTab = document.getElementById('userManagementTab');
@@ -147,6 +157,7 @@
             const fullSizeImage = document.getElementById('fullSizeImage');
             const logoutModal = document.getElementById('logoutModal');
 
+            // Header व Profile माहिती.
             headerName.textContent = (myData && myData.name) || currentUser || 'User';
 
             if (userRole === 'admin') {
@@ -156,9 +167,13 @@
             } else {
                 headerRole.textContent = 'User';
                 headerRole.classList.add('user-role-badge--user');
+
                 const designation = (myData && myData.designation) || 'वापरकर्ता';
                 const office = (myData && myData.office) || '';
-                headerDesig.textContent = office ? designation + ' | ' + office : designation;
+
+                headerDesig.textContent = office
+                    ? designation + ' | ' + office
+                    : designation;
             }
 
             const profilePhoto = safeImageSource(myData && myData.photo);
@@ -173,6 +188,7 @@
                 headerPhoto.src = DEFAULT_PHOTO;
             }, { once: true });
 
+            // Admin-only User Management आणि Notifications.
             if (userRole === 'admin') {
                 userManagementTab.classList.remove('hidden');
                 adminBell.classList.remove('hidden');
@@ -180,10 +196,12 @@
                 homeTabs.classList.add('tabs-grid--four');
             }
 
+            // User online status.
             function markOnline() {
                 if (!currentUser) return;
                 const onlineUsers = readLocalObject('ow_online');
                 onlineUsers[currentUser] = Date.now();
+
                 try {
                     localStorage.setItem('ow_online', JSON.stringify(onlineUsers));
                 } catch (error) {
@@ -194,8 +212,14 @@
             markOnline();
             if (currentUser) window.setInterval(markOnline, 30000);
 
-            function startFastSpin() { mainPhotoElement.classList.add('fast-spin'); }
-            function stopFastSpin() { mainPhotoElement.classList.remove('fast-spin'); }
+            // मधल्या Profile photo ला स्पर्श / क्लिक केल्यावर जलद फिरवणे.
+            function startFastSpin() {
+                mainPhotoElement.classList.add('fast-spin');
+            }
+
+            function stopFastSpin() {
+                mainPhotoElement.classList.remove('fast-spin');
+            }
 
             mainPhotoElement.addEventListener('touchstart', startFastSpin, { passive: true });
             mainPhotoElement.addEventListener('touchend', stopFastSpin);
@@ -204,8 +228,10 @@
             mainPhotoElement.addEventListener('mouseup', stopFastSpin);
             mainPhotoElement.addEventListener('mouseleave', stopFastSpin);
 
+            // Admin bell वर प्रलंबित User संख्या दाखवणे.
             function checkPendingUsers() {
                 const users = readLocalObject('ow_users');
+
                 const pendingCount = Object.keys(users).filter(function (username) {
                     return username !== 'admin' && users[username] && users[username].status === 'pending';
                 }).length;
@@ -228,6 +254,7 @@
             function loadPendingUsers() {
                 const users = readLocalObject('ow_users');
                 const onlineUsers = readLocalObject('ow_online');
+
                 const usernames = Object.keys(users).filter(function (username) {
                     return username !== 'admin' && users[username];
                 });
@@ -277,6 +304,7 @@
                 if (!users[username]) return;
 
                 users[username].status = status;
+
                 try {
                     localStorage.setItem('ow_users', JSON.stringify(users));
                     loadPendingUsers();
@@ -297,8 +325,13 @@
                 fullSizeImage.src = '';
             }
 
-            function showLogoutModal() { logoutModal.style.display = 'flex'; }
-            function closeLogoutModal() { logoutModal.style.display = 'none'; }
+            function showLogoutModal() {
+                logoutModal.style.display = 'flex';
+            }
+
+            function closeLogoutModal() {
+                logoutModal.style.display = 'none';
+            }
 
             function executeLogout() {
                 localStorage.removeItem('isLoggedIn');
@@ -308,6 +341,7 @@
                 window.location.href = 'index.html';
             }
 
+            // Event listeners.
             adminBell.addEventListener('click', openAdminPanel);
             document.getElementById('closeAdminButton').addEventListener('click', closeAdminPanel);
             document.getElementById('logoutButton').addEventListener('click', showLogoutModal);
@@ -316,14 +350,19 @@
 
             pendingUsersList.addEventListener('click', function (event) {
                 const photo = event.target.closest('[data-photo]');
+
                 if (photo) {
                     viewFullPhoto(photo.getAttribute('data-photo'));
                     return;
                 }
 
                 const actionButton = event.target.closest('[data-action][data-user]');
+
                 if (actionButton) {
-                    const status = actionButton.getAttribute('data-action') === 'approve' ? 'approved' : 'rejected';
+                    const status = actionButton.getAttribute('data-action') === 'approve'
+                        ? 'approved'
+                        : 'rejected';
+
                     processUser(actionButton.getAttribute('data-user'), status);
                 }
             });
