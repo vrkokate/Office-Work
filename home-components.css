@@ -1,0 +1,526 @@
+
+/* Home Dashboard — styles extracted from dashboard.html.
+   Visual rules are centralized here; dashboard behavior remains unchanged. */
+:root {
+            --home-blue: var(--ow-home-blue);
+            --home-blue-dark: var(--ow-home-blue-dark);
+            --home-page: var(--ow-home-page);
+            --home-card: var(--ow-home-card);
+            --home-text: var(--ow-home-text);
+            --home-muted: var(--ow-home-muted);
+            --home-line: var(--ow-home-line);
+            --home-danger: var(--ow-home-danger);
+            --home-success: var(--ow-home-success);
+            --home-tab-height: var(--ow-home-tab-height);
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        html, body { width: 100%; height: 100%; min-height: 0; }
+
+        body {
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            min-height: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: var(--home-page);
+            color: var(--home-text);
+        }
+
+        button, a { -webkit-tap-highlight-color: transparent; }
+        button { font: inherit; }
+
+        /* वरचा User / Admin Header */
+        .top-header {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            min-height: var(--ow-home-header-min-height);
+            margin: var(--ow-home-header-margin);
+            padding: var(--ow-home-header-padding);
+            background: var(--home-card);
+            border: 1px solid var(--home-line);
+            border-radius: 16px;
+            box-shadow: 0 4px 14px rgba(20, 55, 105, 0.08);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex: 1 1 auto;
+            padding-right: 12px;
+            border-right: 1px solid rgba(23, 79, 158, .22);
+        }
+
+        .user-photo {
+            width: var(--ow-home-user-photo);
+            height: var(--ow-home-user-photo);
+            flex: 0 0 var(--ow-home-user-photo);
+            border: 2px solid var(--home-blue);
+            border-radius: 50%;
+            object-fit: cover;
+            background: #f1f5f9;
+        }
+
+        .user-details {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            gap: 3px;
+        }
+
+        .user-name {
+            max-width: 100%;
+            overflow: hidden;
+            color: var(--home-text);
+            font-size: 15px;
+            font-weight: 700;
+            line-height: 1.25;
+            text-decoration: none;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .user-designation {
+            overflow: hidden;
+            color: var(--home-blue);
+            font-size: 12px;
+            line-height: 1.25;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            flex: 0 0 auto;
+            gap: 9px;
+            min-width: max-content;
+        }
+
+        .bell-btn {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: var(--ow-home-bell-size);
+            height: var(--ow-home-bell-size);
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            background: var(--home-blue);
+            color: #fff;
+            font-size: 17px;
+            cursor: pointer;
+        }
+
+        .bell-btn:hover { background: var(--home-blue-dark); }
+
+        .bell-badge {
+            position: absolute;
+            top: -3px;
+            right: -3px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 4px;
+            border: 1px solid #fff;
+            border-radius: 999px;
+            background: var(--home-danger);
+            color: #fff;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            line-height: 1;
+            font-weight: 800;
+        }
+
+        .logout-btn {
+            min-height: var(--ow-home-logout-min-height);
+            padding: 6px 10px;
+            border: 0;
+            border-radius: 9px;
+            background: var(--home-danger);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(255, 77, 77, 0.18);
+        }
+
+        /* मुख्य भाग आणि पाच समान रुंदीचे Tabs */
+        .main-content {
+            width: 100%;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            padding: 0 18px 18px;
+        }
+
+        .tabs-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            width: 100%;
+            gap: var(--ow-home-tab-gap);
+            margin: 22px 0 22px;
+        }
+
+        /* सामान्य User साठी Admin-only User tab लपवलेला असल्याने चार Tabs समान */
+        .tabs-grid.tabs-grid--four {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        .tab-card {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+            width: 100%;
+            height: var(--home-tab-height);
+            min-height: var(--home-tab-height);
+            padding: 4px 2px;
+            border: 1px solid var(--home-blue);
+            border-radius: var(--ow-home-tab-radius);
+            background: var(--home-blue);
+            color: #fff;
+            text-align: center;
+            text-decoration: none;
+            box-shadow: 0 3px 8px rgba(23, 79, 158, 0.12);
+            cursor: pointer;
+            transition: background-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .tab-card i { display: none !important; }
+
+        .tab-card span {
+            display: block;
+            max-width: 100%;
+            overflow: hidden;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.15;
+            text-overflow: clip;
+            white-space: nowrap;
+        }
+
+        /* कोणताही Tab सुरुवातीला Active / वेगळ्या रंगात दिसणार नाही */
+        .tab-card:hover {
+            background: var(--home-blue-dark);
+            box-shadow: 0 3px 8px rgba(23, 79, 158, 0.16);
+        }
+
+        .tab-card:focus-visible,
+        .bell-btn:focus-visible,
+        .logout-btn:focus-visible,
+        button:focus-visible,
+        .user-name:focus-visible {
+            outline: 3px solid rgba(23, 79, 158, 0.3);
+            outline-offset: 2px;
+        }
+
+        /* Home Page मधील श्लोक, फोटो आणि शीर्षक */
+        .center-stage {
+            width: 100%;
+            min-height: 0;
+            margin: 5px auto 0;
+            color: var(--home-blue);
+            text-align: center;
+        }
+
+        .shloka {
+            margin: 0 0 25px;
+            padding: 0 8px;
+            color: var(--home-blue);
+            font-size: clamp(11px, 3.5vw, 14px);
+            font-weight: 700;
+            line-height: 1.8;
+        }
+
+        .shloka-line { display: block; }
+
+        .main-photo-wrapper {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            margin: 0 auto 15px;
+            perspective: 1000px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .profile-main-img {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: 100%;
+            border: 3px solid var(--home-blue);
+            border-radius: 50%;
+            object-fit: cover;
+            background: #fff;
+            box-shadow: 0 3px 12px rgba(23, 79, 158, 0.18);
+            animation: spin3D 6s linear infinite;
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+
+        @keyframes spin3D {
+            from { transform: rotateY(0deg); }
+            to { transform: rotateY(360deg); }
+        }
+
+        .fast-spin { animation: spin3D 0.5s linear infinite !important; }
+
+        .app-title {
+            margin-bottom: 2px;
+            color: var(--home-text);
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .app-title span { color: var(--home-blue); }
+        .app-subtitle { color: var(--home-muted); font-size: 10px; }
+
+        .hidden { display: none !important; }
+
+        /* Full-screen Photo Viewer */
+        .fullscreen-viewer {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.97);
+        }
+
+        .fullscreen-viewer img {
+            display: block;
+            max-width: 100%;
+            max-height: 100%;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+        }
+
+        /* Logout Confirmation */
+        .logout-modal { z-index: 3000; }
+
+        .logout-box {
+            width: 100%;
+            max-width: var(--ow-home-logout-modal-width);
+            padding: 20px;
+            border: 1px solid var(--home-line);
+            border-radius: 13px;
+            background: #fff;
+            text-align: center;
+            box-shadow: 0 12px 35px rgba(15, 23, 42, 0.2);
+        }
+
+        .logout-box h3 { margin-bottom: 10px; color: #c62828; font-size: 18px; }
+        .logout-box p { margin-bottom: 20px; color: #475569; font-size: 14px; }
+        .logout-actions { display: flex; gap: 10px; }
+
+        .btn-cancel-logout, .btn-confirm-logout {
+            flex: 1;
+            min-height: 40px;
+            padding: 9px;
+            border: 0;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-cancel-logout { background: #64748b; }
+        .btn-confirm-logout { background: var(--home-danger); }
+
+        @media (max-width: 380px) {
+            .top-header { margin: var(--ow-home-header-margin); padding: var(--ow-home-header-padding); min-height: 68px; }
+            .user-info { gap: 8px; }
+            .user-photo { width: var(--ow-home-user-photo); height: var(--ow-home-user-photo); flex-basis: var(--ow-home-user-photo); }
+            .user-name { font-size: 13px; }
+            .user-designation { font-size: 11px; }
+            .header-actions { gap: 6px; }
+            .bell-btn { width: var(--ow-home-bell-size); height: var(--ow-home-bell-size); }
+            .logout-btn { min-height: var(--ow-home-logout-min-height); padding: 5px 9px; font-size: 13px; }
+            .main-content { padding-right: 12px; padding-left: 12px; }
+            .tabs-grid { gap: var(--ow-home-tab-gap); margin-top: 18px; }
+            .tab-card { border-radius: var(--ow-home-tab-radius); }
+            .tab-card span { font-size: 13px; }
+            .main-photo-wrapper { width: 160px; height: 160px; }
+        }
+
+        /* कमी उंचीच्या मोबाईल स्क्रीनवर सर्व Home content एकाच स्क्रीनमध्ये बसवणे */
+        @media (max-height: 720px) {
+            .tabs-grid { margin-top: 14px; margin-bottom: 14px; }
+            .shloka { margin-bottom: 12px; }
+            .main-photo-wrapper { width: 145px; height: 145px; margin-bottom: 10px; }
+            .center-stage { margin-top: 0; }
+        }
+
+        @media (max-height: 620px) {
+            .top-header { min-height: 62px; padding-top: 7px; padding-bottom: 7px; }
+            .user-photo { width: 40px; height: 40px; flex-basis: 40px; }
+            .tabs-grid { margin-top: 10px; margin-bottom: 10px; }
+            .main-photo-wrapper { width: 115px; height: 115px; margin-bottom: 7px; }
+            .shloka { margin-bottom: 8px; line-height: 1.5; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                scroll-behavior: auto !important;
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+/* Mobile-safe logout confirmation: keep the dialog clear of Android system bars. */
+.logout-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+             max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    overflow-y: auto;
+    background: rgba(15, 23, 42, 0.58);
+}
+.logout-box {
+    flex: 0 1 var(--ow-home-logout-modal-width);
+    width: min(100%, var(--ow-home-logout-modal-width));
+    max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    margin: auto;
+}
+.logout-actions button { min-width: 0; min-height: 44px; }
+
+/* Animated premium profile header — Admin and User */
+.top-header {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 0;
+    border-radius: 18px;
+    background: transparent;
+    padding: 10px 12px;
+    box-shadow: 0 4px 16px rgba(20, 55, 105, 0.10);
+}
+
+.top-header::before {
+    content: "";
+    position: absolute;
+    z-index: -2;
+    inset: -150%;
+    background: conic-gradient(
+        from 0deg,
+        #00c6ff 0deg,
+        #1769ff 55deg,
+        #8b5cf6 115deg,
+        #ec4899 175deg,
+        #ff9f1c 235deg,
+        #a3e635 295deg,
+        #00c6ff 360deg
+    );
+    animation: ow-header-rainbow-spin 9s linear infinite;
+}
+
+.top-header::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 3px;
+    border-radius: 15px;
+    background: #fff;
+}
+
+@keyframes ow-header-rainbow-spin {
+    to { transform: rotate(360deg); }
+}
+
+.user-info,
+.header-actions { position: relative; z-index: 1; }
+
+.user-name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.user-name {
+    display: block;
+    width: fit-content;
+    color: var(--home-blue);
+    font-size: 15px;
+    font-weight: 800;
+    text-decoration: none;
+    border-bottom: 1px dashed rgba(23, 79, 158, .45);
+}
+
+.user-name:active { opacity: .72; }
+
+.user-role-badge {
+    flex: 0 0 auto;
+    padding: 3px 7px;
+    border-radius: 7px;
+    color: #fff;
+    background: #2563eb;
+    font-size: 10px;
+    line-height: 1.2;
+    font-weight: 800;
+}
+
+.user-role-badge--admin { background: #e53935; }
+.user-role-badge--user { background: #1769aa; }
+
+.user-designation {
+    display: block;
+    max-width: 100%;
+    color: #475569;
+    font-size: 11px;
+    line-height: 1.3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+    .top-header { gap: 6px; padding: 8px 9px; border-radius: 16px; }
+    .user-info { padding-right: 7px; gap: 7px; }
+    .user-details { flex: 1 1 auto; min-width: 0; }
+    .header-actions { gap: 6px; }
+
+    .user-info { gap: 7px; }
+    .user-name { font-size: 13px; }
+    .user-role-badge { font-size: 9px; padding: 3px 5px; }
+    .user-designation { font-size: 10px; }
+    .header-actions { gap: 6px; }
+    .logout-btn { padding-left: 8px; padding-right: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .top-header::before { animation: none; }
+}

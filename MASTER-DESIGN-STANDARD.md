@@ -1,0 +1,146 @@
+OFFICE WORK
+MASTER DESIGN STANDARD
+Version: 1.1 Status: Design Standard
+1. मुख्य नियम
+सर्व पेजचे डिझाइन एकसारखे असावे.
+सर्व पेजसाठी common-page.css वापरावे.
+मंजूर Home Page हे मुख्य डिझाइन संदर्भ पेज असेल.
+कोणतेही मोजमाप बदलण्यापूर्वी मंजुरी घ्यावी.
+MB Register आणि Pay Fixation मधील अंतर्गत कोड, गणना व कार्यपद्धती परवानगीशिवाय बदलू नये.
+Backend/Firebase सध्या लागू करू नये.
+2. मुख्य रंग
+घटक
+रंग
+Page Background
+#F0F2F5
+Primary Blue
+#0D47A1
+Dark Blue
+#083578
+White Card
+#FFFFFF
+Main Text
+#212121
+Muted Text
+#6C757D
+Border
+#D9DEE5
+Reset Button
+#607D8B
+Logout Button
+#FF4D4D
+3. निश्चित मोजमाप
+घटक
+मोजमाप
+Header Height
+56px
+Back Button Area
+48 x 48px
+Home Button Area
+48 x 48px
+Navigation Icon
+28 x 28px
+Navigation Bar Color
+#0D47A1
+Navigation Icon Color
+#FFFFFF
+Page Maximum Width
+1000px
+Page Side Padding
+14px
+Card Padding
+14px
+Card Border Radius
+12px
+Input Height
+46px
+Input Border Radius
+10px
+Button Height
+46px
+Button Border Radius
+9px
+Tab Height
+60px
+Tab Gap
+8px
+Tab Border Radius
+11px
+अहवाल / नोंद तक्त्यातील दोन ओळींमधील अंतर
+4px
+4. Header नियम
+प्रत्येक अंतर्गत पेजवर Header असावा.
+Back Button डावीकडे असावे.
+Page Title मध्यभागी असावे.
+Home Button उजवीकडे असावे.
+Back आणि Home बटनांचे मोजमाप समान असावे.
+Home Page वर अनावश्यक Back/Home Header नसावा.
+Header ची उंची 56px निश्चित ठेवावी.
+5. Tab नियम
+सर्व टॅबची उंची समान असावी.
+पाच टॅब एका ओळीत बसवण्याचा प्रयत्न करावा.
+टॅबचे नाव मध्यभागी असावे.
+टॅबमध्ये अनावश्यक Icons वापरू नयेत.
+सुरुवातीला कोणताही टॅब Active नसावा.
+Active Tab चा रंग वेगळा असू शकतो.
+टॅबचे मोजमाप common-page.css मधून घ्यावे.
+6. Card / White Box नियम
+माहितीचा प्रत्येक मुख्य विभाग White Card मध्ये असावा.
+सर्व Card चे Border Radius समान असावे.
+सर्व Card मध्ये समान Padding असावे.
+Card मध्ये अनावश्यक मोठी रिकामी जागा ठेवू नये.
+एका पेजवरील Card चे डिझाइन दुसऱ्या पेजशी सुसंगत असावे.
+7. Label आणि Input नियम
+Label Input च्या वर असावे.
+Label चा Font Size समान असावा.
+Input ची उंची 46px असावी.
+Input ची Border आणि Radius समान असावी.
+Placeholder स्पष्ट व वाचनीय असावा.
+आवश्यक माहितीच दाखवावी.
+8. Button नियम
+Search आणि Save सारखी मुख्य बटणे निळ्या रंगाची असावीत.
+Reset बटणाचा रंग #607D8B असावा.
+Logout बटणाचा रंग #FF4D4D असावा.
+समान प्रकारच्या बटणांची उंची समान असावी.
+एका ओळीत दोन बटणे असल्यास उपलब्ध जागा समान वाटून द्यावी.
+9. Scrolling नियम
+अनावश्यक Horizontal Scrolling टाळावे.
+पेजची रुंदी मोबाईल स्क्रीनच्या बाहेर जाऊ नये.
+आवश्यक तेथेच स्वतंत्र Table Scroll द्यावा.
+Header शक्यतो वर स्थिर ठेवावा.
+एका पेजमध्ये अनावश्यक Nested Scrolling ठेवू नये.
+अहवाल आणि नोंद तक्त्यांमध्ये दोन सलग नोंदींच्या ओळींमधील उभे अंतर 4px ठेवावे.
+पेजची उंची सामग्रीनुसार असावी; जबरदस्तीने सर्व पेज एकाच उंचीचे करू नये.
+10. Navigation नियम
+Back Button ने मागील योग्य पेज उघडावे.
+Home Button ने Dashboard/Home उघडावे.
+प्रत्येक पेजवरील Navigation Link तपासावी.
+चुकीचे किंवा तुटलेले Link ठेवू नयेत.
+11. Mobile Responsive नियम
+360px, 390px आणि 412px स्क्रीनवर तपासणी करावी.
+मजकूर कापला जाणार नाही याची काळजी घ्यावी.
+बटणे स्पर्श करण्यास सोयीची असावीत.
+आवश्यकतेनुसार Font Size समायोजित करावा.
+मोबाईलवर अनावश्यक आडवे स्क्रोलिंग नसावे.
+12. नवीन पेज तयार करण्याची पद्धत
+प्रथम मंजूर Home Page चे डिझाइन पाहावे.
+common-page.css जोडावे.
+Header, Card, Tabs, Labels आणि Buttons यांचे सामायिक वर्ग वापरावेत.
+त्या पेजची मूळ कार्यक्षमता जतन करावी.
+मोबाईलवर तपासणी करावी.
+वापरकर्त्याची मंजुरी घ्यावी.
+मंजुरीशिवाय इतर पेजवर लागू करू नये.
+13. अंतिम तपासणी
+[ ] रंग समान आहेत. [ ] Header मोजमाप समान आहे. [ ] Back/Home बटणे समान आहेत. [ ] Tabs समान आहेत. [ ] White Cards समान आहेत. [ ] Labels आणि Inputs समान आहेत. [ ] Buttons समान आहेत. [ ] मोबाईल Layout योग्य आहे. [ ] Navigation योग्य आहे. [ ] मूळ कार्यक्षमता सुरक्षित आहे.
+14. सर्वोच्च नियम
+या नियमावलीत बदल करण्यापूर्वी वापरकर्त्याची स्पष्ट मंजुरी घेणे आवश्यक आहे.
+प्रत्येक नवीन पेज आणि भविष्यातील अपडेटसाठी हीच Master Design Standard वापरावी.
+रंग, Font, Icon आणि Modal – मंजूर प्रमाण (2026-12-02)
+मुख्य निळा: #0D47A1; गडद निळा: #083578.
+Success: #2E7D32; Danger: #D32F2F; Cancel: #607D8B; Bottom Navigation active: #F57C00.
+सामान्य मराठी Font stack: Noto Sans Devanagari, Nirmala UI, Segoe UI, Arial, sans-serif.
+Header icons 28px; सामान्य navigation icons 18px (विद्यमान भूमिका कायम).
+सामान्य custom alert/modal कमाल रुंदी 360px; मोठ्या form modal साठी 650px पर्यंत.
+User Management आणि Profile यांचा स्वतंत्र Dark Theme कायम.
+Browser native alert()/confirm()/prompt() बदललेले नाहीत.
+Bill Register चे स्वतंत्र modal/toast आणि पेज-विशिष्ट theme कार्यपद्धती जतन.

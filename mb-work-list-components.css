@@ -1,0 +1,141 @@
+
+/* MB Work List shared component mapping. Keep work-record and print logic unchanged. */
+.top-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ow-mb-nav-gap);
+  margin-bottom: var(--ow-space-3);
+}
+.top-nav-item {
+  min-width: 0; min-height: var(--ow-mb-nav-min-height);
+  padding: var(--ow-mb-nav-padding); border-radius: var(--ow-mb-nav-radius);
+  background: var(--ow-mb-primary); color: var(--ow-color-surface);
+  font-size: var(--ow-mb-nav-font); font-weight: 700;
+  gap: 5px; text-decoration: none; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; box-sizing: border-box;
+  transition: background-color .3s, box-shadow .3s;
+}
+.top-nav-item i { font-size: var(--ow-mb-nav-icon); }
+.top-nav-item.active { background: var(--ow-mb-work-nav-active); box-shadow: 0 2px 8px var(--ow-mb-work-nav-shadow); }
+.status-incomplete { color: var(--ow-mb-work-incomplete); font-weight: var(--ow-mb-work-status-weight); }
+.status-complete { color: var(--ow-mb-work-complete); font-weight: var(--ow-mb-work-status-weight); }
+.btn-report { background: var(--ow-mb-work-report-bg); border-radius: var(--ow-mb-work-report-radius); }
+.custom-alert-box { max-width: var(--ow-mb-work-alert-width); }
+@media (max-width: 380px) {
+  .top-nav-grid { gap: 6px; }
+  .top-nav-item { padding-left: 3px; padding-right: 3px; font-size: 10px; }
+}
+
+/* Work List: shared Card, Form, Table and Action components. */
+.page-work-list .card-box {
+  background: var(--ow-color-surface); color: var(--ow-color-text);
+  padding: var(--ow-card-padding); border: 1px solid var(--ow-color-border);
+  border-radius: var(--ow-card-radius);
+  box-shadow: 0 2px 5px rgba(0,0,0,.05);
+}
+.page-work-list .form-group { margin-bottom: 12px; }
+.page-work-list .form-control {
+  box-sizing: border-box; width: 100%; min-height: var(--ow-control-height);
+  padding: 10px 12px; border: 1px solid var(--ow-color-border);
+  border-radius: var(--ow-control-radius); background: var(--ow-color-surface);
+  color: var(--ow-color-text); font: var(--ow-font-md) var(--ow-font-family);
+}
+.page-work-list .form-control:focus { border-color: var(--ow-color-primary); outline: 2px solid rgba(13,71,161,.12); }
+.page-work-list .btn-save,
+.page-work-list .btn-cancel {
+  box-sizing: border-box; min-height: var(--ow-button-height); padding: 9px 14px;
+  border-radius: var(--ow-button-radius); font: 600 var(--ow-font-md) var(--ow-font-family);
+}
+.page-work-list .btn-save { background: var(--ow-color-success); }
+.page-work-list .btn-cancel { background: var(--ow-color-cancel); }
+.page-work-list .table-container {
+  max-width: 100%; max-height: var(--ow-table-max-height); overflow: auto;
+  -webkit-overflow-scrolling: touch; border: 1px solid var(--ow-color-border);
+  border-radius: var(--ow-card-radius);
+}
+.page-work-list .table-container table { width: 100%; border-collapse: collapse; font-size: var(--ow-table-font); }
+.page-work-list .table-container th,
+.page-work-list .table-container td {
+  padding: var(--ow-table-cell-padding); border: 1px solid var(--ow-color-border);
+  vertical-align: middle; white-space: nowrap;
+}
+.page-work-list .table-container th { background: #F5F5F5; color: var(--ow-color-text); }
+.page-work-list .action-btns { display: flex; gap: 5px; justify-content: center; }
+.page-work-list .btn-edit,
+.page-work-list .btn-delete {
+  box-sizing: border-box; min-height: 32px; padding: 6px 10px;
+  border: 0; border-radius: 6px; font: 700 var(--ow-font-xs) var(--ow-font-family);
+}
+.page-work-list .btn-edit { background: var(--ow-color-success); color: #fff; }
+.page-work-list .btn-delete { background: var(--ow-color-danger); color: #fff; }
+.page-work-list .btn-report {
+  min-height: var(--ow-button-height); padding: 9px 14px;
+  border-radius: var(--ow-button-radius); font: 700 var(--ow-font-md) var(--ow-font-family);
+  background: var(--ow-color-primary); color: #fff;
+}
+.page-work-list .custom-alert-box {
+  width: 100%; max-width: var(--ow-modal-width); padding: 20px;
+  border-radius: var(--ow-card-radius);
+}
+.page-work-list .btn-cancel-alert,
+.page-work-list .btn-confirm-alert {
+  min-height: 42px; padding: 10px; border-radius: 8px;
+}
+@media (max-width: 380px) {
+  .page-work-list .card-box { padding: 12px; }
+  .page-work-list .table-container th,
+  .page-work-list .table-container td { padding: 6px; }
+}
+
+/* Static HTML cleanup: preserve the original body spacing and centered headers. */
+body.page-work-list { padding-bottom: 0 !important; }
+.page-work-list .work-list-center { text-align: center; }
+
+/* Row spacing and sticky Action column. */
+.page-work-list .table-container table {
+  border-collapse: separate;
+  border-spacing: 0 1px !important;
+}
+.page-work-list .table-container th:last-child,
+.page-work-list .table-container td:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 4;
+  min-width: 112px;
+  width: 112px;
+  background: var(--ow-color-surface, #fff);
+  box-shadow: -2px 0 5px -3px rgba(0,0,0,.28);
+}
+.page-work-list .table-container th:last-child { z-index: 6; background: #F5F5F5; }
+.page-work-list .action-btns { gap: 4px; flex-wrap: nowrap; white-space: nowrap; }
+
+/* Uniform icon-only Edit/Delete buttons: 46 × 46 CSS px. */
+.page-work-list .table-container .btn-edit,
+.page-work-list .table-container .btn-delete {
+  box-sizing: border-box;
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 46px !important;
+  min-height: 46px !important;
+  max-width: 46px !important;
+  max-height: 46px !important;
+  flex: 0 0 46px !important;
+  padding: 0 !important;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0 !important;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.page-work-list .table-container .btn-edit i,
+.page-work-list .table-container .btn-delete i,
+.page-work-list .table-container .btn-edit svg,
+.page-work-list .table-container .btn-delete svg {
+  width: 20px !important;
+  height: 20px !important;
+  font-size: 20px !important;
+  flex: 0 0 20px;
+}
