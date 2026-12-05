@@ -14,18 +14,20 @@
 </head>
 <body>
   <main class="wrap ow-chat-page">
-    <section class="panel ow-chat-switcher" aria-label="चॅट प्रकार निवडा">
-      <div class="tabs ow-chat-tabs" role="tablist" aria-label="Chat प्रकार">
-        <button class="tab ow-chat-tab active" id="commonTab" type="button" role="tab" aria-selected="true" onclick="setMode('common')">Common Chat</button>
-        <button class="tab ow-chat-tab" id="privateTab" type="button" role="tab" aria-selected="false" onclick="setMode('private')">Personal Chat</button>
-      </div>
-      <div class="field ow-chat-target-wrap" id="targetWrap" hidden>
-        <label for="target">User निवडा</label>
-        <select id="target" aria-label="वैयक्तिक चॅटसाठी User निवडा"></select>
-      </div>
+    <section class="ow-chat-user-list" id="privateUserList" hidden aria-label="चॅट निवडा">
+      <label class="ow-chat-user-search" aria-label="चॅट शोधा">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input id="privateUserSearch" type="search" placeholder="चॅट शोधा..." autocomplete="off">
+      </label>
+      <div class="ow-chat-user-rows" id="privateUserRows"></div>
     </section>
 
-    <section class="panel ow-chat-main-panel" aria-label="Office Chat संदेश">
+    <section class="panel ow-chat-main-panel" id="chatMainPanel" aria-label="Office Chat संदेश">
+      <div class="ow-chat-conversation-bar" id="conversationBar">
+        <button type="button" class="ow-chat-conversation-back" id="conversationBack" aria-label="चॅट यादीकडे परत जा"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
+        <span id="conversationAvatar" class="ow-chat-conversation-avatar"><i class="fa-solid fa-people-group" aria-hidden="true"></i></span>
+        <span class="ow-chat-conversation-title" id="conversationTitle">PWD Group</span>
+      </div>
       <div class="chatbox ow-chat-message-list" id="messages" role="log" aria-live="polite" aria-relevant="additions text"></div>
 
       <div class="ow-chat-reply-preview" id="replyPreview" hidden>
@@ -87,12 +89,48 @@
   const MAX_PDF_BYTES = 25 * 1024 * 1024;
   const MAX_TOTAL_BYTES = 50 * 1024 * 1024;
   let mode = 'common';
+  let activeTarget = '';
+  let conversationOpen = false;
   let stagedFiles = [];
   let replyTo = null;
   let dbPromise = null;
   let activeObjectUrls = [];
 
   const $ = (id) => document.getElementById(id);
+
+  // Remove a legacy conversation heading that may still be injected by an
+  // older cached shell. The selected tab itself is outside this panel and is
+  // deliberately left untouched.
+  function removeLegacyConversationHeading() {
+    const main = document.querySelector('.ow-chat-main-panel');
+    if (!main) return;
+    const protectedSelector = '#messages, #replyPreview, #attachmentPreview, #sendForm';
+    const normalize = (value) => String(value || '').replace(/\s+/g, ' ').trim();
+    const title = 'Common Chat';
+    const subtitle = 'सामायिक कार्यालयीन संवाद';
+    const combined = `${title} ${subtitle}`;
+    const nodes = Array.from(main.querySelectorAll('h1,h2,h3,h4,p,span,strong,div,header,section'));
+
+    for (const node of nodes) {
+      if (!node.isConnected || node.matches(protectedSelector) || node.closest('.ow-chat-message-list, .ow-chat-composer')) continue;
+      const ownText = normalize(node.textContent);
+      if (![title, subtitle, combined].includes(ownText)) continue;
+
+      let removeNode = node;
+      const parent = node.parentElement;
+      if (parent && main.contains(parent) && !parent.matches('.ow-chat-main-panel') &&
+          !parent.querySelector(protectedSelector) && normalize(parent.textContent) === combined) {
+        removeNode = parent;
+      }
+      if (removeNode !== main && !removeNode.querySelector(protectedSelector)) removeNode.remove();
+    }
+  }
+
+  removeLegacyConversationHeading();
+  const chatHeadingObserver = new MutationObserver(() => removeLegacyConversationHeading());
+  const chatMainPanel = document.querySelector('.ow-chat-main-panel');
+  if (chatMainPanel) chatHeadingObserver.observe(chatMainPanel, { childList: true, subtree: true });
+  window.addEventListener('pageshow', removeLegacyConversationHeading);
 
   // Keep the Office Chat shell aligned to the visible screen area when the
   // Android/iOS on-screen keyboard opens. Only the message list is allowed to
@@ -194,44 +232,256 @@
   }
 
   function initUsers() {
-    const users = getUsers();
-    const target = $('target');
-    const options = isAdmin
-      ? Object.keys(users).filter((id) => id !== 'admin' && users[id]?.role !== 'admin')
-      : ['admin'];
-    target.innerHTML = options.map((id) => `<option value="${escapeHtml(id)}">${escapeHtml(getUserName(id))}</option>`).join('');
-    target.disabled = options.length === 0;
-    if (!isAdmin) target.value = 'admin';
-    if (isAdmin && !options.length) {
-      const option = document.createElement('option');
-      option.value = '';
-      option.textContent = 'User उपलब्ध नाही';
-      target.appendChild(option);
-    }
-    if (!isAdmin) $('privateTab').textContent = 'Admin शी Chat';
+    updatePrivateUnreadBadge();
+    updateCommonUnreadBadge();
+    if (!$('privateUserList').hidden) renderConversationList();
   }
 
-  window.setMode = (nextMode) => {
-    mode = nextMode === 'private' ? 'private' : 'common';
-    $('commonTab').classList.toggle('active', mode === 'common');
-    $('privateTab').classList.toggle('active', mode === 'private');
-    $('commonTab').setAttribute('aria-selected', String(mode === 'common'));
-    $('privateTab').setAttribute('aria-selected', String(mode === 'private'));
-    $('targetWrap').hidden = mode !== 'private' || !isAdmin;
-    replyTo = null;
-    updateReplyPreview();
-    $('emojiPicker').hidden = true;
-    render();
-  };
-
-  function currentConversationMessages() {
-    const target = $('target').value;
+  function privateMessagesFor(userId) {
     return getMsgs().filter((message) => {
-      if (mode === 'common') return message.type === 'common';
       if (message.type !== 'private') return false;
-      if (isAdmin) return (message.from === me && message.to === target) || (message.from === target && message.to === me);
+      if (isAdmin) return (message.from === me && message.to === userId) || (message.from === userId && message.to === me);
       return (message.from === me && message.to === 'admin') || (message.from === 'admin' && message.to === me);
     }).sort((a, b) => new Date(a.time || 0) - new Date(b.time || 0));
+  }
+
+  function commonMessages() {
+    return getMsgs().filter((message) => message.type === 'common')
+      .sort((a, b) => new Date(a.time || 0) - new Date(b.time || 0));
+  }
+
+  function unreadPrivateCount(userId) {
+    return getMsgs().filter((message) => {
+      if (message.type !== 'private') return false;
+      const isIncoming = isAdmin
+        ? message.from === userId && message.to === me
+        : message.from === 'admin' && message.to === me;
+      return isIncoming && !(Array.isArray(message.readBy) && message.readBy.includes(me));
+    }).length;
+  }
+
+  function unreadCommonCount() {
+    return commonMessages().filter((message) => message.from !== me &&
+      !(Array.isArray(message.readBy) && message.readBy.includes(me))).length;
+  }
+
+  function updatePrivateUnreadBadge() {
+    const badge = $('privateUnreadBadge');
+    if (!badge) return;
+    const users = getUsers();
+    const ids = isAdmin
+      ? Object.keys(users).filter((id) => id !== 'admin' && users[id]?.role !== 'admin')
+      : (users.admin ? ['admin'] : []);
+    const total = ids.reduce((sum, id) => sum + unreadPrivateCount(id), 0);
+    badge.textContent = total > 99 ? '99+' : String(total);
+    badge.hidden = total === 0;
+  }
+
+  function updateCommonUnreadBadge() {
+    const badge = $('commonUnreadBadge');
+    if (!badge) return;
+    const total = unreadCommonCount();
+    badge.textContent = total > 99 ? '99+' : String(total);
+    badge.hidden = total === 0;
+  }
+
+  function formatContactTime(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    const now = new Date();
+    const sameDay = date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
+    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    const isYesterday = date.getFullYear() === yesterday.getFullYear() && date.getMonth() === yesterday.getMonth() && date.getDate() === yesterday.getDate();
+    if (sameDay) return formatTime(date);
+    if (isYesterday) return 'काल';
+    return new Intl.DateTimeFormat('mr-IN', { day: 'numeric', month: 'short' }).format(date);
+  }
+
+  function contactMessagePreview(message) {
+    if (!message) return 'संवाद सुरू करा';
+    let preview = String(message.text || '').replace(/\s+/g, ' ').trim();
+    if (!preview && Array.isArray(message.attachments) && message.attachments.length) {
+      const first = message.attachments[0];
+      const type = String(first.type || '').toLowerCase();
+      const name = String(first.name || '').toLowerCase();
+      if (type.startsWith('image/')) preview = '📷 फोटो';
+      else if (type.startsWith('video/') || /\.(mp4|m4v|webm|mov|ogv)$/.test(name)) preview = '🎬 व्हिडिओ';
+      else preview = '📎 PDF / फाईल';
+      if (message.attachments.length > 1) preview += ` आणि ${message.attachments.length - 1} फाईल`;
+    }
+    if (!preview) preview = 'संदेश';
+    if (message.from === me) preview = `तुम्ही: ${preview}`;
+    return preview.length > 62 ? `${preview.slice(0, 59)}…` : preview;
+  }
+
+  function getAvatarMarkup(user, name, extraClass = '') {
+    const photo = typeof user?.photo === 'string' && /^(data:image\/|https?:\/\/)/i.test(user.photo) ? user.photo : '';
+    if (photo) return `<span class="ow-chat-user-avatar ${extraClass}"><img src="${escapeHtml(photo)}" alt="" loading="lazy"></span>`;
+    return `<span class="ow-chat-user-avatar ow-chat-user-avatar--fallback ${extraClass}" aria-hidden="true">${escapeHtml(String(name || 'U').trim().charAt(0) || 'U')}</span>`;
+  }
+
+  function renderConversationList() {
+    const rows = $('privateUserRows');
+    if (!rows) return;
+    const query = String($('privateUserSearch')?.value || '').trim().toLocaleLowerCase('mr');
+    const users = getUsers();
+    const items = [];
+
+    // Every account sees the one shared office group. Admin additionally sees
+    // each user's private conversation, matching the role-based WhatsApp list.
+    const messages = commonMessages();
+    const lastCommon = messages[messages.length - 1] || null;
+    const commonUnread = unreadCommonCount();
+    const commonPreview = lastCommon && lastCommon.from !== me
+      ? `${getUserName(lastCommon.from)}: ${contactMessagePreview(lastCommon).replace(/^तुम्ही:\s*/, '')}`
+      : contactMessagePreview(lastCommon);
+    const commonSearch = `PWD Group Common Chat सामायिक कार्यालयीन संवाद ${commonPreview}`.toLocaleLowerCase('mr');
+    if (!query || commonSearch.includes(query)) {
+      const unreadMarkup = commonUnread ? `<span class="ow-chat-user-unread">${commonUnread > 99 ? '99+' : commonUnread}</span>` : '';
+      const time = lastCommon ? formatContactTime(lastCommon.time) : '';
+      const ticks = lastCommon?.from === me ? `<span class="ow-chat-list-ticks${Array.isArray(lastCommon.readBy) && lastCommon.readBy.length ? ' is-read' : ''}">✓✓</span>` : '';
+      items.push(`<button type="button" class="ow-chat-user-row ow-chat-group-row" data-open-common="true"><span class="ow-chat-group-avatar" aria-hidden="true"><i class="fa-solid fa-people-group"></i></span><span class="ow-chat-user-copy"><strong>PWD Group</strong><span>${ticks}${escapeHtml(commonPreview)}</span></span><span class="ow-chat-user-trailing"><time>${escapeHtml(time)}</time>${unreadMarkup}</span></button>`);
+    }
+
+    if (isAdmin) {
+      const ids = Object.keys(users).filter((id) => id !== 'admin' && users[id]?.role !== 'admin');
+      const entries = ids.map((id) => {
+        const user = users[id] || {};
+        const privateMessages = privateMessagesFor(id);
+        const last = privateMessages[privateMessages.length - 1] || null;
+        return { id, user, last, unread: unreadPrivateCount(id) };
+      }).filter(({ id, user }) => !query || `${user.name || ''} ${id} ${user.designation || ''} ${user.office || ''}`.toLocaleLowerCase('mr').includes(query));
+
+      entries.sort((a, b) => {
+        const at = new Date(a.last?.time || 0).getTime();
+        const bt = new Date(b.last?.time || 0).getTime();
+        if (bt !== at) return bt - at;
+        return String(a.user.name || a.id).localeCompare(String(b.user.name || b.id), 'mr');
+      });
+
+      for (const { id, user, last, unread } of entries) {
+        const name = String(user.name || id);
+        const avatar = getAvatarMarkup(user, name);
+        const unreadMarkup = unread ? `<span class="ow-chat-user-unread">${unread > 99 ? '99+' : unread}</span>` : '';
+        const time = last ? formatContactTime(last.time) : '';
+        const isRead = last && last.from === me && Array.isArray(last.readBy) && last.readBy.includes(id);
+        const ticks = last?.from === me ? `<span class="ow-chat-list-ticks${isRead ? ' is-read' : ''}">✓✓</span>` : '';
+        items.push(`<button type="button" class="ow-chat-user-row" data-open-private="${escapeHtml(id)}">${avatar}<span class="ow-chat-user-copy"><strong>${escapeHtml(name)}</strong><span>${ticks}${escapeHtml(contactMessagePreview(last))}</span></span><span class="ow-chat-user-trailing"><time>${escapeHtml(time)}</time>${unreadMarkup}</span></button>`);
+      }
+    }
+
+    rows.innerHTML = items.length ? items.join('') : '<div class="ow-chat-user-list-empty">शोधाशी जुळणारा चॅट सापडला नाही.</div>';
+    updateCommonUnreadBadge();
+    updatePrivateUnreadBadge();
+  }
+
+  function markPrivateConversationRead(userId) {
+    if (!userId) return;
+    const messages = getMsgs();
+    let changed = false;
+    for (const message of messages) {
+      if (message.type !== 'private') continue;
+      const incoming = isAdmin
+        ? message.from === userId && message.to === me
+        : message.from === 'admin' && message.to === me;
+      if (!incoming) continue;
+      if (!Array.isArray(message.readBy)) message.readBy = [];
+      if (!message.readBy.includes(me)) {
+        message.readBy.push(me);
+        changed = true;
+      }
+    }
+    if (changed) saveMsgs(messages);
+    updatePrivateUnreadBadge();
+  }
+
+  function markCommonConversationRead() {
+    const messages = getMsgs();
+    let changed = false;
+    for (const message of messages) {
+      if (message.type !== 'common' || message.from === me) continue;
+      if (!Array.isArray(message.readBy)) message.readBy = [];
+      if (!message.readBy.includes(me)) {
+        message.readBy.push(me);
+        changed = true;
+      }
+    }
+    if (changed) saveMsgs(messages);
+    updateCommonUnreadBadge();
+  }
+
+  function showConversationList() {
+    conversationOpen = false;
+    activeTarget = '';
+    mode = 'common';
+    $('privateUserList').hidden = false;
+    $('chatMainPanel').hidden = true;
+    $('privateUserSearch').value = $('privateUserSearch').value || '';
+    renderConversationList();
+  }
+
+  function setConversationHeader(type, userId = '') {
+    const avatar = $('conversationAvatar');
+    const title = $('conversationTitle');
+    if (type === 'common') {
+      avatar.innerHTML = '<i class="fa-solid fa-people-group" aria-hidden="true"></i>';
+      title.textContent = 'PWD Group';
+      return;
+    }
+    const user = getUsers()[userId] || {};
+    const name = String(user.name || userId || 'Personal Chat');
+    const photo = typeof user.photo === 'string' && /^(data:image\/|https?:\/\/)/i.test(user.photo) ? user.photo : '';
+    avatar.innerHTML = photo ? `<img src="${escapeHtml(photo)}" alt="">` : escapeHtml(name.trim().charAt(0) || 'U');
+    title.textContent = name;
+  }
+
+  function openCommonConversation() {
+    mode = 'common';
+    conversationOpen = true;
+    setConversationHeader('common');
+    activeTarget = 'common';
+    replyTo = null;
+    updateReplyPreview();
+    $('privateUserList').hidden = true;
+    $('chatMainPanel').hidden = false;
+    markCommonConversationRead();
+    render();
+  }
+
+  function openPrivateConversation(userId) {
+    if (!isAdmin) return;
+    mode = 'private';
+    activeTarget = userId;
+    conversationOpen = true;
+    setConversationHeader('private', userId);
+    replyTo = null;
+    updateReplyPreview();
+    $('privateUserList').hidden = true;
+    $('chatMainPanel').hidden = false;
+    markPrivateConversationRead(userId);
+    render();
+  }
+
+  window.setMode = () => showConversationList();
+
+
+  function currentConversationMessages() {
+    if (mode === 'common') return getMsgs().filter((message) => message.type === 'common')
+      .sort((a, b) => new Date(a.time || 0) - new Date(b.time || 0));
+    return privateMessagesFor(activeTarget || (isAdmin ? '' : 'admin'));
+  }
+
+  function getUserPhoto(id) {
+    const photo = getUsers()[id]?.photo;
+    return typeof photo === 'string' && /^(data:image\/|https?:\/\/)/i.test(photo) ? photo : '';
+  }
+
+  function messageAvatarMarkup(id) {
+    const user = getUsers()[id] || {};
+    const photo = getUserPhoto(id);
+    if (photo) return `<span class="ow-chat-message-avatar"><img src="${escapeHtml(photo)}" alt="" loading="lazy"></span>`;
+    const initial = String(user.name || id || 'U').trim().charAt(0) || 'U';
+    return `<span class="ow-chat-message-avatar ow-chat-message-avatar--fallback">${escapeHtml(initial)}</span>`;
   }
 
   function makeDayLabel(value) {
@@ -328,6 +578,7 @@
   }
 
   async function render() {
+    if ($('chatMainPanel').hidden) return;
     const box = $('messages');
     activeObjectUrls.forEach((url) => URL.revokeObjectURL(url));
     activeObjectUrls = [];
@@ -370,7 +621,8 @@
       const time = formatTime(message.time);
       const linkMarkup = linkPreviewMarkup(message.text);
       const hasMedia = Boolean(filesMarkup || linkMarkup);
-      parts.push(`<article class="ow-chat-message-row ${mine ? 'is-mine' : 'is-theirs'}" data-message-id="${escapeHtml(message.id)}"><div class="ow-chat-bubble ${mine ? 'ow-chat-bubble--mine' : 'ow-chat-bubble--theirs'}${hasMedia ? ' has-media' : ''}">${mode === 'common' && !mine ? `<div class="ow-chat-sender">${escapeHtml(sender)}</div>` : ''}${replyMarkup}${message.text ? `<div class="ow-chat-message-text">${renderTextWithLinks(message.text)}</div>` : ''}${linkMarkup ? `<div class="ow-chat-link-previews">${linkMarkup}</div>` : ''}${filesMarkup ? `<div class="ow-chat-message-files">${filesMarkup}</div>` : ''}${reactionsMarkup}<div class="ow-chat-message-meta"><time>${escapeHtml(time)}</time></div></div></article>`);
+      const senderAvatar = mode === 'common' && !mine ? messageAvatarMarkup(message.from) : '';
+      parts.push(`<article class="ow-chat-message-row ${mine ? 'is-mine' : 'is-theirs'}" data-message-id="${escapeHtml(message.id)}">${senderAvatar}<div class="ow-chat-bubble ${mine ? 'ow-chat-bubble--mine' : 'ow-chat-bubble--theirs'}${hasMedia ? ' has-media' : ''}">${mode === 'common' && !mine ? `<div class="ow-chat-sender">${escapeHtml(sender)}</div>` : ''}${replyMarkup}${message.text ? `<div class="ow-chat-message-text">${renderTextWithLinks(message.text)}</div>` : ''}${linkMarkup ? `<div class="ow-chat-link-previews">${linkMarkup}</div>` : ''}${filesMarkup ? `<div class="ow-chat-message-files">${filesMarkup}</div>` : ''}${reactionsMarkup}<div class="ow-chat-message-meta"><time>${escapeHtml(time)}</time></div></div></article>`);
     }
     box.innerHTML = parts.join('');
     box.scrollTop = box.scrollHeight;
@@ -439,8 +691,8 @@
     event.preventDefault();
     const text = $('message').value.trim();
     if (!text && !stagedFiles.length) return;
-    const target = $('target').value;
-    if (mode === 'private' && isAdmin && !target) { alert('वैयक्तिक Chat साठी User निवडा.'); return; }
+    const target = activeTarget;
+    if (mode === 'private' && !target) { alert('वैयक्तिक Chat साठी आधी User निवडा.'); return; }
     if (mode === 'private' && !isAdmin && !getUsers().admin) { alert('Admin खाते उपलब्ध नाही.'); return; }
 
     $('sendButton').disabled = true;
@@ -506,7 +758,14 @@
   }
 
   $('sendForm').addEventListener('submit', sendMessage);
-  $('target').addEventListener('change', () => { replyTo = null; updateReplyPreview(); render(); });
+  $('conversationBack').addEventListener('click', showConversationList);
+  $('privateUserRows').addEventListener('click', (event) => {
+    const commonRow = event.target.closest('[data-open-common]');
+    if (commonRow) { openCommonConversation(); return; }
+    const row = event.target.closest('[data-open-private]');
+    if (row) openPrivateConversation(row.dataset.openPrivate);
+  });
+  $('privateUserSearch').addEventListener('input', renderConversationList);
   $('cancelReply').addEventListener('click', () => { replyTo = null; updateReplyPreview(); });
   $('imageButton').addEventListener('click', () => $('imageInput').click());
   $('pdfButton').addEventListener('click', () => $('pdfInput').click());
@@ -610,13 +869,26 @@
     document.querySelectorAll('.ow-chat-reaction-popover').forEach((picker) => picker.remove());
   });
   window.addEventListener('storage', (event) => {
-    if (event.key === 'ow_chat_messages' || event.key === 'ow_users') { initUsers(); render(); }
+    if (event.key === 'ow_chat_messages' || event.key === 'ow_users') {
+      if (event.key === 'ow_users') updatePrivateUnreadBadge();
+      if ($('privateUserList').hidden) {
+        if (mode === 'private' && activeTarget) markPrivateConversationRead(activeTarget);
+        if (mode === 'common' && conversationOpen) markCommonConversationRead();
+        render();
+      } else {
+        initUsers();
+        renderConversationList();
+      }
+    }
   });
   window.addEventListener('beforeunload', () => activeObjectUrls.forEach((url) => URL.revokeObjectURL(url)));
 
   initUsers();
-  $('targetWrap').hidden = true;
-  render();
+  mode = 'common';
+  $('privateUserList').hidden = false;
+  $('chatMainPanel').hidden = true;
+  conversationOpen = false;
+  renderConversationList();
 })();
 </script>
 </body>
