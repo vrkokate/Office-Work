@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>माझे प्रोफाइल</title>
+<script src="app-shell.js" defer></script>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#020d1b">
+  <!-- OFFICE WORK MASTER DESIGN SYSTEM -->
+  <link rel="stylesheet" href="design-tokens.css">
+  <link rel="stylesheet" href="common-components.css">
+  <link rel="stylesheet" href="profile-components.css">
+</head>
+<body class="ow-profile-body ow-profile-layout">
+<main class="ow-profile-wrap">
+ <section class="ow-profile-main">
+  <div class="ow-profile-photo-area"><img id="photo" class="ow-profile-avatar" alt="प्रोफाइल फोटो" title="फोटो पर्याय" onclick="openPhotoOptions()"><span class="ow-profile-photo-hint">फोटोवर टॅप करा</span><input id="photoInput" type="file" accept="image/*" hidden></div>
+  <div class="ow-profile-fields" id="details"></div>
+ </section>
+ <div class="ow-profile-actions"><button class="ow-profile-button ow-profile-button--success" onclick="openPasswordModal()">Change Password</button><button class="ow-profile-button ow-profile-button--neutral" id="resetRequestBtn" onclick="requestPasswordReset()">Admin कडे Reset विनंती</button></div>
+</main>
+
+<div class="ow-profile-modal" id="photoOptions" onclick="if(event.target===this)closeModal('photoOptions')"><div class="ow-profile-modal-card"><h2>प्रोफाइल फोटो</h2><div class="ow-profile-modal-actions"><button class="ow-profile-button ow-profile-button--success" onclick="document.getElementById('photoInput').click();closeModal('photoOptions')">Update</button><button class="ow-profile-button ow-profile-button--neutral" onclick="viewPhotos()">View</button></div></div></div>
+<div class="ow-profile-modal" id="passwordModal" onclick="if(event.target===this)closeModal('passwordModal')"><div class="ow-profile-modal-card"><h2>Change Password</h2><input id="oldPass" class="ow-profile-password-input" type="password" placeholder="जुना पासवर्ड"><input id="newPass" class="ow-profile-password-input" type="password" minlength="6" placeholder="नवीन पासवर्ड (किमान ६ अक्षरे)"><input id="confirmPass" class="ow-profile-password-input" type="password" minlength="6" placeholder="नवीन पासवर्ड पुन्हा टाका"><div class="ow-profile-modal-actions ow-profile-modal-actions--spaced"><button class="ow-profile-button ow-profile-button--success" onclick="changePassword()">पासवर्ड जतन करा</button><button class="ow-profile-button ow-profile-button--neutral" onclick="closeModal('passwordModal')">रद्द करा</button></div></div></div>
+<div class="ow-profile-photo-viewer" id="photoViewer" onclick="if(event.target===this)closeViewer()"><button class="ow-profile-viewer-control ow-profile-viewer-close" onclick="closeViewer()" aria-label="बंद करा">×</button><button class="ow-profile-viewer-control ow-profile-viewer-prev" id="prevPhoto" onclick="event.stopPropagation();stepPhoto(-1)">‹</button><img id="viewerImg" alt="फोटो"><button class="ow-profile-viewer-control ow-profile-viewer-next" id="nextPhoto" onclick="event.stopPropagation();stepPhoto(1)">›</button><span class="ow-profile-viewer-count" id="viewerCount"></span></div>
+<script>
+(function(){if(localStorage.getItem('isLoggedIn')!=='true'){location.replace('index.html');}})();
+function readUsers(){try{return JSON.parse(localStorage.getItem('ow_users')||'{}')}catch(e){return {}}}
+function esc(v){return String(v??'-').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function current(){const id=localStorage.getItem('currentUser');return {id,u:readUsers()[id]}}
+function isAdmin(){return localStorage.getItem('userRole')==='admin'}
+function render(){const {id,u}=current();if(!id||!u){alert('प्रोफाइल माहिती उपलब्ध नाही. पुन्हा लॉगिन करा.');location.replace('index.html');return}
+ const photo=document.getElementById('photo');photo.src=u.photo||'';photo.style.visibility=u.photo?'visible':'hidden';
+ const items=[['नाव',u.name],['पदनाम',u.designation],['कार्यालय',u.office],['जिल्हा',u.district],['मोबाईल',u.mobile],['User ID',id],['Role',u.role==='admin'?'Admin':'User'],['स्थिती',u.status==='approved'?'Active':u.status||'Pending']];
+ document.getElementById('details').innerHTML=items.map(([k,v])=>`<div class="ow-profile-field"><small>${k} :</small><strong title="${esc(v)}">${esc(v)}</strong></div>`).join('');
+ document.getElementById('oldPass').classList.toggle('hidden',isAdmin());document.getElementById('resetRequestBtn').classList.toggle('hidden',isAdmin());
+}
+function openModal(id){document.getElementById(id).classList.add('open')}function closeModal(id){document.getElementById(id).classList.remove('open')}
+function openPhotoOptions(){if(!current().u?.photo){alert('प्रोफाइल फोटो उपलब्ध नाही.');return}openModal('photoOptions')}
+async function updatePhoto(){const file=document.getElementById('photoInput').files[0];if(!file)return;if(!file.type.startsWith('image/')||file.size>5*1024*1024){alert('फोटो ५ MB पेक्षा कमी आणि image स्वरूपात असावा.');return}const {id,u}=current();if(!u)return;const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)});u.photoHistory=u.photoHistory||[];if(u.photo)u.photoHistory.push({photo:u.photo,changedAt:new Date().toISOString()});u.photo=data;const all=readUsers();all[id]=u;localStorage.setItem('ow_users',JSON.stringify(all));document.getElementById('photoInput').value='';render();alert('प्रोफाइल फोटो अपडेट झाला.');}
+function viewPhotos(){closeModal('photoOptions');const {u}=current();if(!u)return;let photos;if(isAdmin()){photos=[...(u.photoHistory||[]).map(x=>typeof x==='string'?x:x.photo).filter(Boolean),...(u.photo?[u.photo]:[])];}else{photos=u.photo?[u.photo]:[]}viewerPhotos=photos;viewerIndex=Math.max(0,photos.length-1);if(!photos.length){alert('फोटो उपलब्ध नाही.');return}showViewerPhoto();document.getElementById('photoViewer').classList.add('open')}
+let viewerPhotos=[],viewerIndex=0;function showViewerPhoto(){document.getElementById('viewerImg').src=viewerPhotos[viewerIndex];document.getElementById('viewerCount').textContent=(viewerIndex+1)+' / '+viewerPhotos.length;document.getElementById('prevPhoto').style.display=viewerPhotos.length>1?'block':'none';document.getElementById('nextPhoto').style.display=viewerPhotos.length>1?'block':'none'}function stepPhoto(n){viewerIndex=(viewerIndex+n+viewerPhotos.length)%viewerPhotos.length;showViewerPhoto()}function closeViewer(){document.getElementById('photoViewer').classList.remove('open')}
+function openPasswordModal(){['oldPass','newPass','confirmPass'].forEach(id=>document.getElementById(id).value='');openModal('passwordModal')}
+function changePassword(){const {id,u}=current();if(!u)return;const old=document.getElementById('oldPass').value,n=document.getElementById('newPass').value,c=document.getElementById('confirmPass').value;if(!isAdmin()&&old!==u.password){alert('जुना पासवर्ड चुकीचा आहे.');return}if(n.length<6){alert('नवीन पासवर्ड किमान ६ अक्षरांचा असावा.');return}if(n!==c){alert('नवीन पासवर्ड जुळत नाहीत.');return}u.password=n;const all=readUsers();all[id]=u;localStorage.setItem('ow_users',JSON.stringify(all));closeModal('passwordModal');alert('पासवर्ड बदलला.');}
+function requestPasswordReset(){const {id,u}=current();if(!u)return;let list=[];try{list=JSON.parse(localStorage.getItem('ow_password_reset_requests')||'[]')}catch(e){}if(list.some(x=>x.userId===id&&x.status==='pending')){alert('तुमची विनंती आधीच प्रलंबित आहे.');return}list.unshift({userId:id,name:u.name||id,requestedAt:new Date().toISOString(),status:'pending'});localStorage.setItem('ow_password_reset_requests',JSON.stringify(list));alert('Admin कडे पासवर्ड Reset विनंती नोंदवली.');}
+document.getElementById('photoInput').addEventListener('change',updatePhoto);
+let touchStartX=0;const viewer=document.getElementById('photoViewer');viewer.addEventListener('touchstart',e=>{touchStartX=e.changedTouches[0].screenX},{passive:true});viewer.addEventListener('touchend',e=>{const dx=e.changedTouches[0].screenX-touchStartX;if(Math.abs(dx)>45)stepPhoto(dx<0?1:-1)},{passive:true});
+render();
+</script></body></html>
