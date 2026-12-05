@@ -6,11 +6,11 @@
   <title>Office Chat</title>
   <meta name="theme-color" content="#020d1b">
   <script src="app-shell.js" defer></script>
-  <link rel="stylesheet" href="chat-components.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="common-navigation-table.css">
   <link rel="stylesheet" href="design-tokens.css">
   <link rel="stylesheet" href="common-components.css">
+  <link rel="stylesheet" href="chat-components.css">
 </head>
 <body>
   <main class="wrap ow-chat-page">
@@ -54,17 +54,16 @@
             </div>
           </div>
           <button type="button" id="imageButton" class="ow-chat-icon-button" aria-label="फोटो निवडा" title="फोटो निवडा"><i class="fa-regular fa-image" aria-hidden="true"></i></button>
-          <button type="button" id="pdfButton" class="ow-chat-icon-button" aria-label="PDF जोडा" title="PDF जोडा"><i class="fa-solid fa-paperclip" aria-hidden="true"></i></button>
+          <button type="button" id="pdfButton" class="ow-chat-icon-button" aria-label="PDF किंवा व्हिडिओ जोडा" title="PDF / व्हिडिओ जोडा"><i class="fa-solid fa-paperclip" aria-hidden="true"></i></button>
           <button type="button" id="cameraButton" class="ow-chat-icon-button" aria-label="कॅमेरा उघडा" title="कॅमेरा"><i class="fa-solid fa-camera" aria-hidden="true"></i></button>
         </div>
         <input id="imageInput" class="ow-chat-hidden-input" type="file" accept="image/*" multiple>
-        <input id="pdfInput" class="ow-chat-hidden-input" type="file" accept="application/pdf,.pdf" multiple>
+        <input id="pdfInput" class="ow-chat-hidden-input" type="file" accept="application/pdf,.pdf,video/*" multiple>
         <input id="cameraInput" class="ow-chat-hidden-input" type="file" accept="image/*" capture="environment">
         <label for="message" class="ow-chat-visually-hidden">संदेश लिहा</label>
         <textarea id="message" class="ow-chat-message-input" rows="1" placeholder="संदेश लिहा..." aria-label="संदेश लिहा"></textarea>
         <button class="ow-chat-send-button" type="submit" id="sendButton" aria-label="संदेश पाठवा" title="पाठवा"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></button>
       </form>
-      <div class="ow-chat-limit-note" id="limitNote">एका मेसेजमध्ये जास्तीत जास्त 10 फाईल्स • एकूण 50 MB</div>
     </section>
   </main>
 
@@ -99,16 +98,40 @@
   let activeObjectUrls = [];
 
   const $ = (id) => document.getElementById(id);
+
+  // Keep the Office Chat shell aligned to the visible screen area when the
+  // Android/iOS on-screen keyboard opens. Only the message list is allowed to
+  // shrink/scroll; the shared header and composer stay in their fixed places.
+  const syncChatVisibleViewport = () => {
+    const viewport = window.visualViewport;
+    const visibleHeight = viewport && viewport.height ? viewport.height :
+      (window.innerHeight || document.documentElement.clientHeight || 1);
+    const visibleTop = viewport ? viewport.offsetTop : 0;
+    document.documentElement.style.setProperty('--ow-chat-visible-height', `${Math.max(1, Math.round(visibleHeight))}px`);
+    document.documentElement.style.setProperty('--ow-chat-visible-top', `${Math.max(0, Math.round(visibleTop))}px`);
+  };
+  syncChatVisibleViewport();
+  window.addEventListener('resize', syncChatVisibleViewport, { passive: true });
+  window.addEventListener('orientationchange', syncChatVisibleViewport, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncChatVisibleViewport, { passive: true });
+    window.visualViewport.addEventListener('scroll', syncChatVisibleViewport, { passive: true });
+  }
+  document.addEventListener('focusin', (event) => {
+    if (event.target && event.target.matches('input, textarea, select, [contenteditable="true"]')) {
+      requestAnimationFrame(syncChatVisibleViewport);
+    }
+  });
+
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[char]));
   const formatTime = (value) => {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return '';
-    return new Intl.DateTimeFormat('mr-IN', {
-      day: '2-digit', month: '2-digit', year: 'numeric',
-      hour: '2-digit', minute: '2-digit', hour12: true
-    }).format(date);
+    return new Intl.DateTimeFormat('en-IN', {
+      hour: 'numeric', minute: '2-digit', hour12: true
+    }).format(date).toLowerCase();
   };
   const formatSize = (bytes) => {
     if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -231,17 +254,94 @@
   function makeDayLabel(value) {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return '';
-    return new Intl.DateTimeFormat('mr-IN', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+    const target = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const daysAgo = Math.round((today - target) / 86400000);
+    if (daysAgo === 0) return 'आज';
+    if (daysAgo === 1) return 'काल';
+    if (daysAgo > 1 && daysAgo < 7) return new Intl.DateTimeFormat('mr-IN', { weekday: 'long' }).format(date);
+    return new Intl.DateTimeFormat('mr-IN', { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
+  }
+
+  function parseSafeUrl(value) {
+    try {
+      const parsed = new URL(value);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+      return parsed;
+    } catch (_) { return null; }
+  }
+
+  function findYouTubeId(parsed) {
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    let id = '';
+    if (host === 'youtu.be') id = parsed.pathname.split('/').filter(Boolean)[0] || '';
+    else if (host === 'youtube.com' || host.endsWith('.youtube.com')) {
+      id = parsed.searchParams.get('v') || '';
+      if (!id) {
+        const parts = parsed.pathname.split('/').filter(Boolean);
+        if (['shorts', 'embed', 'live'].includes(parts[0])) id = parts[1] || '';
+      }
+    }
+    return /^[A-Za-z0-9_-]{6,}$/.test(id) ? id : '';
+  }
+
+  function renderTextWithLinks(value) {
+    const text = String(value || '');
+    const pattern = /https?:\/\/[^\s<>\"']+/gi;
+    let result = '';
+    let cursor = 0;
+    let match;
+    while ((match = pattern.exec(text))) {
+      let candidate = match[0];
+      let suffix = '';
+      while (/[),.!?;:]$/.test(candidate)) { suffix = candidate.slice(-1) + suffix; candidate = candidate.slice(0, -1); }
+      const parsed = parseSafeUrl(candidate);
+      if (!parsed) continue;
+      result += escapeHtml(text.slice(cursor, match.index)).replace(/\n/g, '<br>');
+      result += `<a class=\"ow-chat-text-link\" href=\"${escapeHtml(parsed.href)}\" target=\"_blank\" rel=\"noopener noreferrer\">${escapeHtml(candidate)}</a>${escapeHtml(suffix)}`;
+      cursor = match.index + match[0].length;
+    }
+    result += escapeHtml(text.slice(cursor)).replace(/\n/g, '<br>');
+    return result;
+  }
+
+  function linkPreviewMarkup(value) {
+    const urls = String(value || '').match(/https?:\/\/[^\s<>\"']+/gi) || [];
+    const unique = [...new Set(urls)].slice(0, 2);
+    return unique.map((raw) => {
+      let clean = raw;
+      while (/[),.!?;:]$/.test(clean)) clean = clean.slice(0, -1);
+      const parsed = parseSafeUrl(clean);
+      if (!parsed) return '';
+      const safeHref = escapeHtml(parsed.href);
+      const host = escapeHtml(parsed.hostname.replace(/^www\./i, ''));
+      const youtubeId = findYouTubeId(parsed);
+      if (youtubeId) {
+        const thumbnail = `https://img.youtube.com/vi/${encodeURIComponent(youtubeId)}/hqdefault.jpg`;
+        return `<a class=\"ow-chat-link-preview ow-chat-link-preview--video\" href=\"${safeHref}\" target=\"_blank\" rel=\"noopener noreferrer\"><span class=\"ow-chat-link-poster\"><img src=\"${thumbnail}\" alt=\"व्हिडिओ Preview\" loading=\"lazy\"><span class=\"ow-chat-link-play\"><i class=\"fa-solid fa-play\"></i></span></span><span class=\"ow-chat-link-details\"><strong>YouTube व्हिडिओ</strong><small>${host}</small></span></a>`;
+      }
+      if (/\.(mp4|m4v|webm|mov|ogv)$/i.test(parsed.pathname)) {
+        return `<div class=\"ow-chat-video-attachment\"><video controls playsinline preload=\"metadata\" src=\"${safeHref}\"></video><a class=\"ow-chat-download\" href=\"${safeHref}\" download aria-label=\"व्हिडिओ डाउनलोड करा\" title=\"डाउनलोड करा\"><i class=\"fa-solid fa-download\"></i></a></div>`;
+      }
+      return `<a class=\"ow-chat-link-preview\" href=\"${safeHref}\" target=\"_blank\" rel=\"noopener noreferrer\"><span class=\"ow-chat-link-icon\"><i class=\"fa-solid fa-link\"></i></span><span class=\"ow-chat-link-details\"><strong>${host}</strong><small>${escapeHtml(parsed.pathname || '/')}${escapeHtml(parsed.search)}</small></span><i class=\"fa-solid fa-arrow-up-right-from-square ow-chat-link-open\"></i></a>`;
+    }).join('');
   }
 
   function attachmentMarkup(attachment, url) {
     const name = escapeHtml(attachment.name || 'फाईल');
     const size = formatSize(Number(attachment.size) || 0);
-    const isImage = String(attachment.type || '').startsWith('image/');
+    const type = String(attachment.type || '').toLowerCase();
+    const lowerName = String(attachment.name || '').toLowerCase();
+    const isImage = type.startsWith('image/');
+    const isVideo = type.startsWith('video/') || /\.(mp4|m4v|webm|mov|ogv)$/.test(lowerName);
     if (isImage) {
-      return `<div class="ow-chat-image-attachment"><button type="button" class="ow-chat-image-open" data-image-url="${escapeHtml(url)}" data-image-name="${name}" aria-label="${name} फोटो उघडा"><img src="${escapeHtml(url)}" alt="${name}" loading="lazy"></button><a class="ow-chat-download" href="${escapeHtml(url)}" download="${name}" aria-label="${name} डाउनलोड करा" title="डाउनलोड करा"><i class="fa-solid fa-download"></i></a></div>`;
+      return `<div class=\"ow-chat-image-attachment\"><button type=\"button\" class=\"ow-chat-image-open\" data-image-url=\"${escapeHtml(url)}\" data-image-name=\"${name}\" aria-label=\"${name} फोटो उघडा\"><img src=\"${escapeHtml(url)}\" alt=\"${name}\" loading=\"lazy\"></button><a class=\"ow-chat-download\" href=\"${escapeHtml(url)}\" download=\"${name}\" aria-label=\"${name} डाउनलोड करा\" title=\"डाउनलोड करा\"><i class=\"fa-solid fa-download\"></i></a></div>`;
     }
-    return `<div class="ow-chat-pdf-attachment"><span class="ow-chat-pdf-icon"><i class="fa-solid fa-file-pdf"></i></span><span class="ow-chat-file-info"><strong>${name}</strong><small>${size} • PDF</small></span><a class="ow-chat-file-open" href="${escapeHtml(url)}" target="_blank" rel="noopener" aria-label="PDF उघडा" title="PDF उघडा"><i class="fa-solid fa-arrow-up-right-from-square"></i></a><a class="ow-chat-download" href="${escapeHtml(url)}" download="${name}" aria-label="${name} डाउनलोड करा" title="डाउनलोड करा"><i class="fa-solid fa-download"></i></a></div>`;
+    if (isVideo) {
+      return `<div class=\"ow-chat-video-attachment\"><video controls playsinline preload=\"metadata\" src=\"${escapeHtml(url)}\" aria-label=\"${name}\"></video><a class=\"ow-chat-download\" href=\"${escapeHtml(url)}\" download=\"${name}\" aria-label=\"${name} डाउनलोड करा\" title=\"डाउनलोड करा\"><i class=\"fa-solid fa-download\"></i></a></div>`;
+    }
+    return `<div class=\"ow-chat-pdf-attachment\"><span class=\"ow-chat-pdf-icon\"><i class=\"fa-solid fa-file-pdf\"></i></span><span class=\"ow-chat-file-info\"><strong>${name}</strong><small>${size} • PDF</small></span><a class=\"ow-chat-file-open\" href=\"${escapeHtml(url)}\" target=\"_blank\" rel=\"noopener\" aria-label=\"PDF उघडा\" title=\"PDF उघडा\"><i class=\"fa-solid fa-arrow-up-right-from-square\"></i></a><a class=\"ow-chat-download\" href=\"${escapeHtml(url)}\" download=\"${name}\" aria-label=\"${name} डाउनलोड करा\" title=\"डाउनलोड करा\"><i class=\"fa-solid fa-download\"></i></a></div>`;
   }
 
   async function render() {
@@ -286,7 +386,9 @@
       const reactions = message.reactions && typeof message.reactions === 'object' ? Object.entries(message.reactions) : [];
       const reactionsMarkup = reactions.length ? `<div class="ow-chat-reactions">${reactions.map(([emoji, users]) => `<button type="button" class="ow-chat-reaction" data-message-id="${escapeHtml(message.id)}" data-reaction="${escapeHtml(emoji)}">${escapeHtml(emoji)} <small>${Array.isArray(users) ? users.length : 0}</small></button>`).join('')}</div>` : '';
       const time = formatTime(message.time);
-      parts.push(`<article class="ow-chat-message-row ${mine ? 'is-mine' : 'is-theirs'}" data-message-id="${escapeHtml(message.id)}"><div class="ow-chat-bubble ${mine ? 'ow-chat-bubble--mine' : 'ow-chat-bubble--theirs'}">${mode === 'common' && !mine ? `<div class="ow-chat-sender">${escapeHtml(sender)}</div>` : ''}${replyMarkup}${message.text ? `<div class="ow-chat-message-text">${escapeHtml(message.text).replace(/\n/g, '<br>')}</div>` : ''}${filesMarkup ? `<div class="ow-chat-message-files">${filesMarkup}</div>` : ''}${reactionsMarkup}<div class="ow-chat-message-meta"><time>${escapeHtml(time)}</time><button type="button" class="ow-chat-inline-reply" data-reply-id="${escapeHtml(message.id)}" aria-label="या संदेशाला Reply द्या" title="Reply"><i class="fa-solid fa-reply"></i></button></div></div></article>`);
+      const linkMarkup = linkPreviewMarkup(message.text);
+      const hasMedia = Boolean(filesMarkup || linkMarkup);
+      parts.push(`<article class="ow-chat-message-row ${mine ? 'is-mine' : 'is-theirs'}" data-message-id="${escapeHtml(message.id)}"><div class="ow-chat-bubble ${mine ? 'ow-chat-bubble--mine' : 'ow-chat-bubble--theirs'}${hasMedia ? ' has-media' : ''}">${mode === 'common' && !mine ? `<div class="ow-chat-sender">${escapeHtml(sender)}</div>` : ''}${replyMarkup}${message.text ? `<div class="ow-chat-message-text">${renderTextWithLinks(message.text)}</div>` : ''}${linkMarkup ? `<div class="ow-chat-link-previews">${linkMarkup}</div>` : ''}${filesMarkup ? `<div class="ow-chat-message-files">${filesMarkup}</div>` : ''}${reactionsMarkup}<div class="ow-chat-message-meta"><time>${escapeHtml(time)}</time></div></div></article>`);
     }
     box.innerHTML = parts.join('');
     box.scrollTop = box.scrollHeight;
@@ -316,11 +418,14 @@
     if (combined.length > MAX_FILES) return 'एका मेसेजमध्ये जास्तीत जास्त 10 फाईल्स जोडता येतील.';
     let total = 0;
     for (const file of combined) {
+      const lowerName = file.name.toLowerCase();
       const isImage = file.type.startsWith('image/');
-      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-      if (!isImage && !isPdf) return `${file.name}: फक्त फोटो किंवा PDF फाईल जोडता येईल.`;
+      const isPdf = file.type === 'application/pdf' || lowerName.endsWith('.pdf');
+      const isVideo = file.type.startsWith('video/') || /\.(mp4|m4v|webm|mov|ogv)$/.test(lowerName);
+      if (!isImage && !isPdf && !isVideo) return `${file.name}: फक्त फोटो, PDF किंवा व्हिडिओ फाईल जोडता येईल.`;
       if (isImage && file.size > MAX_IMAGE_BYTES) return `${file.name}: फोटोची मर्यादा 10 MB आहे.`;
       if (isPdf && file.size > MAX_PDF_BYTES) return `${file.name}: PDF ची मर्यादा 25 MB आहे.`;
+      if (isVideo && file.size > MAX_TOTAL_BYTES) return `${file.name}: व्हिडिओची मर्यादा 50 MB आहे.`;
       total += file.size;
     }
     if (total > MAX_TOTAL_BYTES) return 'एका मेसेजमधील सर्व फाईल्सचा एकूण आकार 50 MB पेक्षा जास्त असू शकत नाही.';
@@ -341,8 +446,10 @@
     if (!stagedFiles.length) { wrap.hidden = true; wrap.innerHTML = ''; return; }
     wrap.hidden = false;
     wrap.innerHTML = stagedFiles.map((file, index) => {
+      const lowerName = file.name.toLowerCase();
       const isImage = file.type.startsWith('image/');
-      const icon = isImage ? 'fa-image' : 'fa-file-pdf';
+      const isVideo = file.type.startsWith('video/') || /\.(mp4|m4v|webm|mov|ogv)$/.test(lowerName);
+      const icon = isImage ? 'fa-image' : (isVideo ? 'fa-video' : 'fa-file-pdf');
       return `<div class="ow-chat-staged-file"><i class="fa-solid ${icon}" aria-hidden="true"></i><span>${escapeHtml(file.name)} <small>${formatSize(file.size)}</small></span><button type="button" data-remove-staged="${index}" aria-label="${escapeHtml(file.name)} काढा"><i class="fa-solid fa-xmark"></i></button></div>`;
     }).join('');
   }
@@ -435,6 +542,22 @@
     input.focus();
     $('emojiPicker').hidden = true;
   });
+
+  // Close emoji panels when the user taps/clicks anywhere outside them.
+  // Keep taps inside the composer emoji area available for selecting/toggling emojis.
+  document.addEventListener('pointerdown', (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+
+    if (!target.closest('.ow-chat-emoji-wrap') && !$('emojiPicker').hidden) {
+      $('emojiPicker').hidden = true;
+    }
+
+    document.querySelectorAll('.ow-chat-reaction-popover').forEach((picker) => {
+      if (!picker.contains(target)) picker.remove();
+    });
+  });
+
   $('message').addEventListener('input', (event) => {
     event.target.style.height = 'auto';
     event.target.style.height = `${Math.min(event.target.scrollHeight, 112)}px`;
@@ -499,7 +622,12 @@
   }, true);
   $('closeImageViewer').addEventListener('click', () => { $('imageViewer').hidden = true; $('viewerImage').src = ''; });
   $('imageViewer').addEventListener('click', (event) => { if (event.target === $('imageViewer')) $('closeImageViewer').click(); });
-  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !$('imageViewer').hidden) $('closeImageViewer').click(); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (!$('imageViewer').hidden) $('closeImageViewer').click();
+    $('emojiPicker').hidden = true;
+    document.querySelectorAll('.ow-chat-reaction-popover').forEach((picker) => picker.remove());
+  });
   window.addEventListener('storage', (event) => {
     if (event.key === 'ow_chat_messages' || event.key === 'ow_users') { initUsers(); render(); }
   });
