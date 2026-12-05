@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Digital Hub - Work List</title>
+    <link rel="stylesheet" href="all.min.css">
+    <link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="common-navigation-table.css">
+  <!-- OFFICE WORK MASTER DESIGN SYSTEM -->
+  <link rel="stylesheet" href="design-tokens.css">
+  <link rel="stylesheet" href="common-components.css">
+  <link rel="stylesheet" href="mb-work-list-components.css">
+</head>
+<body class="page-work-list">
+
+    <header class="top-header">
+        <!-- 🌟 बॅक बटन: mb-dashboard.html -->
+        <a href="mb-dashboard.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a>
+        <div class="header-title">📋 कामांची यादी (Work List)</div>
+        <a href="dashboard.html" class="home-icon"><i class="fa-solid fa-house"></i></a>
+    </header>
+
+    <div class="main-content">
+        <div class="top-nav-grid">
+            <a href="mb-je.html" class="top-nav-item">
+                <i class="fa-solid fa-user-tie"></i><span>JE</span>
+            </a>
+            <a href="mb-register.html" class="top-nav-item">
+                <i class="fa-solid fa-book"></i><span>M.B.</span>
+            </a>
+            <a href="mb-work-list.html" class="top-nav-item active">
+                <i class="fa-solid fa-hammer"></i><span>Work list</span>
+            </a>
+            <a href="mb-bill-reg.html" class="top-nav-item">
+                <i class="fa-solid fa-file-invoice-dollar"></i><span>Bill reg.</span>
+            </a>
+        </div>
+
+        <div class="card-box">
+            <input type="hidden" id="editWorkIndex" value="-1">
+
+            <div class="form-group">
+                <select id="workJE" class="form-control" onchange="onWorkJEChange()">
+                    <option value="">-- कनिष्ठ अभियंता (JE) निवडा --</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <select id="workMB" class="form-control">
+                    <option value="">-- आधी JE निवडा --</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <input type="text" id="workName" class="form-control" placeholder="कामाचे नाव टाईप करा" autocomplete="off">
+            </div>
+
+            <div class="form-group">
+                <input type="text" id="workContractor" class="form-control" placeholder="कंत्राटदार / एजन्सीचे नाव टाईप करा" autocomplete="off">
+            </div>
+
+            <div class="form-group">
+                <select id="workStatus" class="form-control">
+                    <option value="अपूर्ण">अपूर्ण (चालू काम)</option>
+                    <option value="पूर्ण">पूर्ण</option>
+                </select>
+            </div>
+
+            <button class="btn-save" id="saveBtn" onclick="saveWork()">Save Work</button>
+            <button class="btn-save btn-cancel" id="cancelBtn" onclick="cancelEdit()">रद्द करा (Cancel)</button>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th class="work-list-center">अ.क्र.</th>
+                            <th>कामाचे नाव</th>
+                            <th>कंत्राटदार</th>
+                            <th>JE</th>
+                            <th>M.B. क्र.</th>
+                            <th>स्थिती</th>
+                            <th class="work-list-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="workTableBody"></tbody>
+                </table>
+            </div>
+
+            <button class="btn-report" onclick="printReport()">
+                <i class="fa-solid fa-print"></i> REPORT / PRINT
+            </button>
+        </div>
+    </div>
+
+    <div id="deleteAlert" class="custom-alert-overlay">
+        <div class="custom-alert-box">
+            <p>तुम्हाला हे काम नक्की डिलीट करायचे आहे का?</p>
+            <div class="alert-actions">
+                <button class="btn-cancel-alert" onclick="closeDeleteAlert()">नाही (Cancel)</button>
+                <button class="btn-confirm-alert" id="confirmDeleteBtn">होय (Delete)</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="common.js"></script>
+    <script>
+        checkAuth();
+        let workRecords = [];
+        let deleteTargetIndex = -1;
+
+        function loadData() {
+            workRecords = JSON.parse(localStorage.getItem('work_records') || '[]');
+            renderTable();
+            populateJEList();
+        }
+
+        function populateJEList() {
+            const jeSelect = document.getElementById('workJE');
+            jeSelect.innerHTML = '<option value="">-- कनिष्ठ अभियंता (JE) निवडा --</option>';
+            let jeRecords = JSON.parse(localStorage.getItem('mb_je_records') || '[]');
+            jeRecords.forEach(je => { jeSelect.innerHTML += `<option value="${je.name}">${je.name}</option>`; });
+        }
+
+        function onWorkJEChange() {
+            const selectedJE = document.getElementById('workJE').value;
+            const mbSelect = document.getElementById('workMB');
+            mbSelect.innerHTML = '<option value="">-- M.B. निवडा --</option>';
+            if (!selectedJE) return;
+
+            let mbRecords = JSON.parse(localStorage.getItem('mb_records') || '[]');
+            let uniqueMBs = {};
+            mbRecords.forEach(rec => { uniqueMBs[rec.mbNo] = rec; });
+
+            let availableMBs = [];
+            for (let mbNo in uniqueMBs) {
+                let latest = uniqueMBs[mbNo];
+                if (latest.type === 'दिली' && latest.detail === selectedJE) availableMBs.push(mbNo);
+            }
+
+            if (availableMBs.length === 0) mbSelect.innerHTML = '<option value="">-- या JE कडे M.B. नाही --</option>';
+            else availableMBs.forEach(mb => { mbSelect.innerHTML += `<option value="${mb}">${mb}</option>`; });
+        }
+
+        function saveWork() {
+            const je = document.getElementById('workJE').value;
+            const mbNo = document.getElementById('workMB').value;
+            const name = document.getElementById('workName').value.trim();
+            const contractor = document.getElementById('workContractor').value.trim();
+            const status = document.getElementById('workStatus').value;
+            const editIndex = parseInt(document.getElementById('editWorkIndex').value);
+
+            if (!je) { alert('कृपया JE निवडा!'); return; }
+            if (!mbNo) { alert('कृपया M.B. निवडा!'); return; }
+            if (!name) { alert('कृपया कामाचे नाव टाका!'); return; }
+            if (!contractor) { alert('कृपया कंत्राटदाराचे नाव टाका!'); return; }
+
+            const workData = { je: je, mbNo: mbNo, name: name, contractor: contractor, status: status };
+            if (editIndex === -1) workRecords.push(workData);
+            else workRecords[editIndex] = workData;
+
+            localStorage.setItem('work_records', JSON.stringify(workRecords));
+            cancelEdit();
+            loadData();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('workTableBody');
+            tbody.innerHTML = '';
+            if (workRecords.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #888;">कोणतीही कामाची नोंद उपलब्ध नाही.</td></tr>';
+                return;
+            }
+            workRecords.forEach((work, index) => {
+                const statusClass = work.status === 'पूर्ण' ? 'status-complete' : 'status-incomplete';
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="text-align: center;">${index + 1}</td>
+                        <td><b>${work.name}</b></td>
+                        <td>${work.contractor}</td>
+                        <td>${work.je}</td>
+                        <td style="text-align: center;">${work.mbNo}</td>
+                        <td class="${statusClass}">${work.status}</td>
+                        <td>
+                            <div class="action-btns">
+                                <button class="btn-edit" type="button" aria-label="Edit work" title="Edit" onclick="editWork(${index})"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+                                <button class="btn-delete" type="button" aria-label="Delete work" title="Delete" onclick="showDeleteAlert(${index})"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+                            </div>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        function editWork(index) {
+            const work = workRecords[index];
+            document.getElementById('editWorkIndex').value = index;
+            document.getElementById('workJE').value = work.je;
+            onWorkJEChange();
+            document.getElementById('workMB').value = work.mbNo;
+            document.getElementById('workName').value = work.name;
+            document.getElementById('workContractor').value = work.contractor;
+            document.getElementById('workStatus').value = work.status;
+            document.getElementById('saveBtn').innerText = 'Update Work';
+            document.getElementById('cancelBtn').style.display = 'block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function cancelEdit() {
+            document.getElementById('editWorkIndex').value = '-1';
+            document.getElementById('workJE').value = '';
+            document.getElementById('workMB').innerHTML = '<option value="">-- आधी JE निवडा --</option>';
+            document.getElementById('workName').value = '';
+            document.getElementById('workContractor').value = '';
+            document.getElementById('workStatus').value = 'अपूर्ण';
+            document.getElementById('saveBtn').innerText = 'Save Work';
+            document.getElementById('cancelBtn').style.display = 'none';
+        }
+
+        function showDeleteAlert(index) { deleteTargetIndex = index; document.getElementById('deleteAlert').style.display = 'flex'; }
+        function closeDeleteAlert() { document.getElementById('deleteAlert').style.display = 'none'; deleteTargetIndex = -1; }
+        document.getElementById('confirmDeleteBtn').addEventListener('click', function() {
+            if (deleteTargetIndex !== -1) {
+                workRecords.splice(deleteTargetIndex, 1);
+                localStorage.setItem('work_records', JSON.stringify(workRecords));
+                closeDeleteAlert(); cancelEdit(); loadData();
+            }
+        });
+
+        function printReport() {
+            if (workRecords.length === 0) { alert('प्रिंट करण्यासाठी नोंद नाही!'); return; }
+            let printWindow = window.open('', '_blank');
+            let html = `<html><head><title>Work List</title><style>body{font-family:Arial;padding:20px;} h2{text-align:center;color:#0d47a1;} table{width:100%;border-collapse:collapse;} th,td{border:1px solid #333;padding:8px;text-align:left;} th{background:#f2f2f2;}</style></head><body><h2>कामांची यादी</h2><table><thead><tr><th>अ.क्र.</th><th>कामाचे नाव</th><th>कंत्राटदार</th><th>JE</th><th>M.B. क्र.</th><th>स्थिती</th></tr></thead><tbody>`;
+            workRecords.forEach((work, i) => { html += `<tr><td>${i + 1}</td><td>${work.name}</td><td>${work.contractor}</td><td>${work.je}</td><td>${work.mbNo}</td><td>${work.status}</td></tr>`; });
+            html += `</tbody></table></body></html>`;
+            printWindow.document.write(html); printWindow.document.close(); printWindow.focus();
+            setTimeout(() => { printWindow.print(); printWindow.close(); }, 500);
+        }
+        window.onload = loadData;
+    </script>
+</body>
+</html>
