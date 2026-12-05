@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v11: refreshes the Office Chat interface and local attachment workflow, while retaining
+ * Cache v15: role-based chat list; users see the common group, admins see group and personal chats.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-shell-v11-office-chat-stage1';
+const CACHE_NAME = 'office-work-shell-v15-role-based-chat-list';
 
 const APP_FILES = [
   './',
