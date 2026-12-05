@@ -234,6 +234,15 @@
       }
 
       modalGuardActive = false;
+      // Let the current page consume Back for an internal screen before the
+      // shared handler navigates to the previous HTML page.
+      if (typeof window.__officeWorkHandlePageBack === 'function') {
+        try {
+          if (window.__officeWorkHandlePageBack() === true) return;
+        } catch (error) {
+          console.warn('Page-specific popstate handler failed:', error);
+        }
+      }
       goToPreviousScreen();
     });
 
@@ -315,6 +324,18 @@
     back.innerHTML = '<i class="fa-solid fa-arrow-left" aria-hidden="true"></i>';
 
     back.addEventListener('click', function (event) {
+      // Some pages (notably Office Chat) have an internal screen stack.
+      // Give that page the first Back step before falling back to page history.
+      if (typeof window.__officeWorkHandleBackButton === 'function') {
+        try {
+          if (window.__officeWorkHandleBackButton() === true) {
+            event.preventDefault();
+            return;
+          }
+        } catch (error) {
+          console.warn('Page-specific Back handler failed:', error);
+        }
+      }
       if (isSameOriginReferrer()) {
         event.preventDefault();
         history.back();
