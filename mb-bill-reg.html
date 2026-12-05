@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <script src="app-shell.js" defer></script>
+    <title>Digital Hub - Bill Register</title>
+    <link rel="stylesheet" href="all.min.css">
+    <link rel="stylesheet" href="common.css">
+    <link rel="stylesheet" href="common-navigation-table.css">
+    <link rel="stylesheet" href="design-tokens.css">
+    <link rel="stylesheet" href="common-components.css">
+    <link rel="stylesheet" href="mb-bill-reg-components.css">
+</head>
+<body>
+
+    <header class="top-header mb-bill-header-static">
+        <a href="mb-dashboard.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a>
+        <div class="header-title">📄 देयक नोंदवही (Bill Register)</div>
+        <a href="dashboard.html" class="home-icon"><i class="fa-solid fa-house"></i></a>
+    </header>
+
+    <div class="main-content">
+        <div class="top-nav-grid">
+            <a href="mb-je.html" class="top-nav-item">
+                <i class="fa-solid fa-user-tie"></i><span>JE</span>
+            </a>
+            <a href="mb-register.html" class="top-nav-item">
+                <i class="fa-solid fa-book"></i><span>M.B.</span>
+            </a>
+            <a href="mb-work-list.html" class="top-nav-item">
+                <i class="fa-solid fa-hammer"></i><span>Work list</span>
+            </a>
+            <a href="mb-bill-reg.html" class="top-nav-item active">
+                <i class="fa-solid fa-file-invoice-dollar"></i><span>Bill reg.</span>
+            </a>
+        </div>
+
+        <div class="card-box">
+            
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <div class="label">Total Bills</div>
+                    <div class="value val-blue" id="sumTotalBills">0</div>
+                </div>
+                <div class="summary-card">
+                    <div class="label">Total Amount</div>
+                    <div class="value val-blue" id="sumTotalAmount">₹ 0</div>
+                </div>
+                <div class="summary-card">
+                    <div class="label">Total Deduction</div>
+                    <div class="value val-red" id="sumTotalDed">₹ 0</div>
+                </div>
+                <div class="summary-card">
+                    <div class="label">Net Payable</div>
+                    <div class="value val-green" id="sumNetPay">₹ 0</div>
+                </div>
+            </div>
+
+            <div class="action-row">
+                <button class="btn-add" onclick="openWizard()"><i class="fa-solid fa-plus"></i> नवीन देयक नोंदवा</button>
+                <button class="btn-print-top" onclick="printReport()"><i class="fa-solid fa-print"></i> प्रिंट / रिपोर्ट</button>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>अ.क्र.</th>
+                            <th>दिनांक</th>
+                            <th class="text-left">कंत्राटदार</th>
+                            <th class="text-left">कामाचे नाव</th>
+                            <th>JE</th>
+                            <th>M.B.</th>
+                            <th>बिल प्रकार</th>
+                            <th class="text-right">पास रक्कम (₹)</th>
+                            <th class="text-right">कपात (₹)</th>
+                            <th class="text-right">नेट रक्कम (₹)</th>
+                            <th class="action-col">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="billTableBody"></tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="wizardModal" class="wizard-overlay">
+        <div class="wizard-card">
+            <div class="wizard-header">
+                <h3>नवीन देयक नोंदवा</h3>
+                <button class="wizard-close" onclick="closeWizard()">X</button>
+            </div>
+            <input type="hidden" id="editBillIndex" value="-1">
+            <div class="steps-indicator">
+                <div class="step-circle active" id="dot1">1</div>
+                <div class="step-circle" id="dot2">2</div>
+                <div class="step-circle" id="dot3">3</div>
+            </div>
+
+            <div id="step1" class="wizard-step active">
+                <div class="wizard-form-group">
+                    <label>संबंधित कनिष्ठ अभियंता (JE) *</label>
+                    <select id="wJeSelect" class="wizard-form-control" onchange="onWizardJEChange()">
+                        <option value="">-- JE निवडा --</option>
+                    </select>
+                </div>
+                <div class="wizard-form-group">
+                    <label>वाटप केलेली M.B. क्रमांक *</label>
+                    <select id="wMbSelect" class="wizard-form-control" onchange="onWizardMBChange()">
+                        <option value="">-- आधी JE निवडा --</option>
+                    </select>
+                </div>
+                <div class="wizard-form-group mb-bill-work-select-hidden" id="workSelectGroup">
+                    <label>काम निवडा * (एकापेक्षा जास्त कामे आहेत)</label>
+                    <select id="wWorkSelect" class="wizard-form-control" onchange="onWizardWorkChange()">
+                        <option value="">-- काम निवडा --</option>
+                    </select>
+                </div>
+                <div class="wizard-form-group">
+                    <label>कंत्राटदार / एजन्सी चे नाव</label>
+                    <input type="text" id="wContractor" class="wizard-form-control" readonly>
+                </div>
+                <div class="wizard-form-group">
+                    <label>संबंधित कामाचे नाव</label>
+                    <input type="text" id="wWorkName" class="wizard-form-control" readonly>
+                </div>
+                <div class="wizard-form-group">
+                    <label>बिलाचा प्रकार निवडा *</label>
+                    <select id="wBillType" class="wizard-form-control">
+                        <option value="">-- बिलाचा प्रकार निवडा --</option>
+                        <option value="First RA Bill">First RA Bill</option>
+                        <option value="Second RA Bill">Second RA Bill</option>
+                        <option value="Third RA Bill">Third RA Bill</option>
+                        <option value="Fourth RA Bill">Fourth RA Bill</option>
+                        <option value="Fifth RA Bill">Fifth RA Bill</option>
+                        <option value="Sixth RA Bill">Sixth RA Bill</option>
+                        <option value="Seventh RA Bill">Seventh RA Bill</option>
+                        <option value="Eighth RA Bill">Eighth RA Bill</option>
+                        <option value="Ninth RA Bill">Ninth RA Bill</option>
+                        <option value="Tenth RA Bill">Tenth RA Bill</option>
+                        <option value="First and Final Bill">First and Final Bill</option>
+                        <option value="Second and Final Bill">Second and Final Bill</option>
+                        <option value="Third and Final Bill">Third and Final Bill</option>
+                    </select>
+                </div>
+                <div class="wizard-form-group">
+                    <label>बिलाचा दिनांक *</label>
+                    <input type="date" id="wBillDate" class="wizard-form-control" data-placeholder="दिनांक निवडा" onchange="handleDateChange(this)">
+                </div>
+                <div class="wizard-btns">
+                    <button class="btn-next" onclick="goToStep(2)">पुढील ➔</button>
+                </div>
+            </div>
+
+            <div id="step2" class="wizard-step">
+                <div class="deduction-header">
+                    <h4>Deduction (कपात तपशील)</h4>
+                    <div class="gear-icon" onclick="openSettingsModal()"><i class="fa-solid fa-gear"></i></div>
+                </div>
+                <div class="wizard-form-group">
+                    <label>Passed Amount (पास रक्कम) ₹ *</label>
+                    <input type="number" id="wPassedAmt" class="wizard-form-control" placeholder="उदा. 1000000" oninput="autoCalculateDeductions()">
+                </div>
+                <div class="deduction-scroll-box" id="deductionFieldsContainer"></div>
+                <div class="total-summary-box">
+                    <div><span>एकूण कपात:</span> <span class="text-red" id="wLblTotalDed">₹ 0</span></div>
+                    <div><span>प्रत्यक्षात देय रक्कम:</span> <span class="text-green" id="wLblNetPay">₹ 0</span></div>
+                </div>
+                <div class="wizard-btns">
+                    <button class="btn-back" onclick="goToStep(1)">◀ मागे</button>
+                    <button class="btn-next" onclick="goToStep(3)">पुढील ➔</button>
+                </div>
+            </div>
+
+            <div id="step3" class="wizard-step">
+                <div class="preview-box" id="previewContent"></div>
+                <div class="wizard-btns">
+                    <button class="btn-back" onclick="goToStep(2)">◀ मागे</button>
+                    <button class="btn-save-wizard" onclick="saveNewBill()">जतन करा (Save)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="settingsModal" class="settings-modal">
+        <div class="settings-card">
+            <h3>⚙️ कपात टक्केवारी सेटिंग</h3>
+            <div id="settingsInputs"></div>
+            <div class="wizard-btns">
+                <button class="btn-back" onclick="closeSettingsModal()">रद्द करा</button>
+                <button class="btn-save-wizard" onclick="saveSettings()">सेव्ह करा</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="successMsgModal" class="custom-msg-overlay">
+        <div class="custom-msg-box">
+            <div class="custom-msg-icon"><i class="fa-solid fa-circle-check"></i></div>
+            <div class="custom-msg-text" id="successMsgText">देयक यशस्वीरित्या जतन झाले!</div>
+            <button class="custom-msg-btn" onclick="closeSuccessModal()">ठीक आहे (OK)</button>
+        </div>
+    </div>
+
+    <div id="deleteAlert" class="custom-msg-overlay">
+        <div class="custom-msg-box">
+            <div class="custom-msg-icon mb-bill-danger-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <div class="custom-msg-text">ही देयक नोंद कायमची हटवायची आहे का?</div>
+            <div class="mb-bill-delete-actions">
+                <button class="custom-msg-btn mb-bill-cancel-btn" onclick="closeDeleteAlert()">रद्द करा</button>
+                <button class="custom-msg-btn mb-bill-danger-btn" id="confirmDeleteBtn">होय, हटवा</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="dedDetailModal" class="ded-detail-modal">
+        <div class="ded-detail-box">
+            <div class="ded-detail-header">
+                <h3><i class="fa-solid fa-list"></i> कपात तपशील</h3>
+                <button class="ded-detail-close" onclick="closeDedDetail()">X</button>
+            </div>
+            <div class="ded-detail-list" id="dedDetailList"></div>
+            <div class="ded-detail-total">
+                <span>एकूण कपात:</span>
+                <span id="dedDetailTotal">₹ 0</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast">यशस्वी!</div>
+
+    <script src="common.js"></script>
+    <script>
+        checkAuth();
+        let billRecords = [];
+        let allWorks = [];
+        let deleteTargetIndex = -1;
+        let currentSelectedWorkIndex = -1;
+        let otherCount = 1;
+        let currentTotalDed = 0;
+        let currentNetPay = 0;
+        const defaultRates = { 'IT': 2, 'SD': 0.5, 'Maint': 0.5, 'Royalty': 1, 'Govt': 1, 'Upkar': 1, 'CGST': 1, 'SGST': 1 };
+
+        function getDeductionRates() {
+            let saved = localStorage.getItem('bill_deduction_rates');
+            return saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(defaultRates));
+        }
+
+        function escapeHtml(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function showToast(msg, isError = false) {
+            let toast = document.getElementById("toast");
+            toast.innerText = msg;
+            toast.className = isError ? "show error" : "show";
+            setTimeout(function(){ toast.className = toast.className.replace("show", "").replace("error", ""); }, 2500);
+        }
+
+        function loadData() {
+            let rawBills = localStorage.getItem('bill_records');
+            billRecords = rawBills ? JSON.parse(rawBills) : [];
+            if (billRecords && !Array.isArray(billRecords)) billRecords = [billRecords];
+
+            let rawWorks = localStorage.getItem('work_records');
+            allWorks = rawWorks ? JSON.parse(rawWorks) : [];
+            if (allWorks && !Array.isArray(allWorks)) allWorks = [allWorks];
+
+            updateDashboard();
+            renderTable();
+            populateJEList();
+        }
+
+        function updateDashboard() {
+            let totalAmt = 0, totalDed = 0, totalNet = 0;
+            billRecords.forEach(b => {
+                if (!b) return;
+                totalAmt += Number(b.passedAmt) || 0;
+                totalDed += Number(b.totalDed) || 0;
+                totalNet += Number(b.netPay) || 0;
+            });
+            document.getElementById('sumTotalBills').innerText = billRecords.length;
+            document.getElementById('sumTotalAmount').innerText = '₹ ' + totalAmt.toLocaleString('en-IN');
+            document.getElementById('sumTotalDed').innerText = '₹ ' + totalDed.toLocaleString('en-IN');
+            document.getElementById('sumNetPay').innerText = '₹ ' + totalNet.toLocaleString('en-IN');
+        }
+
+        function populateJEList() {
+            const jeSelect = document.getElementById('wJeSelect');
+            if (!jeSelect) return;
+            jeSelect.innerHTML = '<option value="">-- JE निवडा --</option>';
+            let rawJEs = localStorage.getItem('mb_je_records');
+            if (!rawJEs) { jeSelect.innerHTML = '<option value="">-- प्रथम JE ॲड करा --</option>'; return; }
+            let jeRecords = JSON.parse(rawJEs);
+            jeRecords.forEach(je => {
+                if (je && je.name) jeSelect.innerHTML += `<option value="${je.name}">${je.name}</option>`;
+            });
+        }
+
+        function openWizard() {
+            let jeRecords = JSON.parse(localStorage.getItem('mb_je_records') || '[]');
+            if(jeRecords.length === 0) { showToast("कृपया आधी JE ॲड करा.", true); return; }
+
+            document.getElementById('editBillIndex').value = '-1';
+            document.getElementById('wJeSelect').value = '';
+            document.getElementById('wMbSelect').innerHTML = '<option value="">-- आधी JE निवडा --</option>';
+            document.getElementById('wContractor').value = '';
+            document.getElementById('wWorkName').value = '';
+            document.getElementById('wBillType').value = '';
+            
+            let dateInput = document.getElementById('wBillDate');
+            dateInput.value = '';
+            dateInput.classList.remove('has-value');
+            dateInput.setAttribute('data-placeholder', 'दिनांक निवडा');
+
+            document.getElementById('wPassedAmt').value = '';
+            document.getElementById('workSelectGroup').style.display = 'none';
+            document.getElementById('wWorkSelect').innerHTML = '';
+
+            otherCount = 1;
+            currentSelectedWorkIndex = -1;
+            currentTotalDed = 0;
+            currentNetPay = 0;
+
+            renderDeductionFields();
+            goToStep(1);
+            document.getElementById('wizardModal').style.display = 'flex';
+        }
+
+        function editBill(index) {
+            const bill = billRecords[index];
+            if (!bill) return;
+            document.getElementById('editBillIndex').value = index;
+            otherCount = 1;
+
+            document.getElementById('wJeSelect').value = bill.je || '';
+            onWizardJEChange();
+            document.getElementById('wMbSelect').value = bill.mb || '';
+            onWizardMBChange();
+
+            const relevantWorks = allWorks.filter(w => w.je === bill.je && w.mbNo === bill.mb);
+            let idx = relevantWorks.findIndex(w => w.name === bill.workName);
+            if (idx !== -1) {
+                if (relevantWorks.length > 1) document.getElementById('wWorkSelect').value = String(idx);
+                currentSelectedWorkIndex = idx;
+                document.getElementById('wWorkName').value = relevantWorks[idx].name;
+                document.getElementById('wContractor').value = relevantWorks[idx].contractor;
+            }
+
+            document.getElementById('wBillType').value = bill.billType || '';
+            
+            let dateInput = document.getElementById('wBillDate');
+            dateInput.value = bill.date || '';
+            if (bill.date) dateInput.classList.add('has-value');
+
+            document.getElementById('wPassedAmt').value = bill.passedAmt || '';
+
+            renderDeductionFields();
+            if (bill.deductions) {
+                for (let key in bill.deductions) {
+                    let input = document.getElementById('ded_' + key);
+                    if (input) input.value = bill.deductions[key];
+                    else {
+                        addOtherDeductionRow();
+                        const rows = document.querySelectorAll('#deductionFieldsContainer .ded-row');
+                        const lastRow = rows[rows.length - 1];
+                        if (lastRow) {
+                            lastRow.dataset.key = key;
+                            const labelSpan = lastRow.querySelector('span[contenteditable]');
+                            if (labelSpan) labelSpan.innerText = key;
+                            const inp = lastRow.querySelector('input');
+                            if (inp) inp.value = bill.deductions[key];
+                        }
+                    }
+                }
+            }
+            updateTotalDeductions();
+            goToStep(1);
+            document.getElementById('wizardModal').style.display = 'flex';
+        }
+
+        function closeWizard() { document.getElementById('wizardModal').style.display = 'none'; }
+
+        function goToStep(step) {
+            if (step === 2 || step === 3) {
+                const je = document.getElementById('wJeSelect').value;
+                const mb = document.getElementById('wMbSelect').value;
+                const billType = document.getElementById('wBillType').value;
+                const date = document.getElementById('wBillDate').value;
+                if (!je || !mb || !billType || !date || currentSelectedWorkIndex === -1) { showToast('कृपया सर्व माहिती भरा!', true); return; }
+            }
+            document.querySelectorAll('.wizard-step').forEach(el => el.classList.remove('active'));
+            document.getElementById('step' + step).classList.add('active');
+            for (let i = 1; i <= 3; i++) {
+                let dot = document.getElementById('dot' + i);
+                dot.className = 'step-circle';
+                if (i < step) dot.classList.add('done'); else if (i === step) dot.classList.add('active');
+            }
+            if (step === 3) renderPreview();
+        }
+
+        function onWizardJEChange() {
+            const je = document.getElementById('wJeSelect').value;
+            const mbSelect = document.getElementById('wMbSelect');
+            mbSelect.innerHTML = '<option value="">-- M.B. निवडा --</option>';
+            document.getElementById('wContractor').value = '';
+            document.getElementById('wWorkName').value = '';
+            document.getElementById('workSelectGroup').style.display = 'none';
+            currentSelectedWorkIndex = -1;
+            if(!je) return;
+
+            let mbRecords = JSON.parse(localStorage.getItem('mb_records') || '[]');
+            let uniqueMBs = {};
+            mbRecords.forEach(rec => { if (rec && rec.type === 'दिली' && rec.detail === je && rec.mbNo) uniqueMBs[rec.mbNo] = rec; });
+            for (let mbNo in uniqueMBs) mbSelect.innerHTML += `<option value="${escapeHtml(mbNo)}">${escapeHtml(mbNo)}</option>`;
+        }
+
+        function onWizardMBChange() {
+            const je = document.getElementById('wJeSelect').value;
+            const mb = document.getElementById('wMbSelect').value;
+            document.getElementById('wContractor').value = '';
+            document.getElementById('wWorkName').value = '';
+            document.getElementById('workSelectGroup').style.display = 'none';
+            currentSelectedWorkIndex = -1;
+            if(!je || !mb) return;
+
+            let relevantWorks = allWorks.filter(w => w.je === je && w.mbNo === mb);
+            if (relevantWorks.length === 0) {
+                document.getElementById('wWorkName').value = 'या M.B. वर काम नाही!';
+                document.getElementById('wContractor').value = '-';
+            } else if (relevantWorks.length === 1) {
+                currentSelectedWorkIndex = 0;
+                document.getElementById('wWorkName').value = relevantWorks[0].name;
+                document.getElementById('wContractor').value = relevantWorks[0].contractor;
+            } else {
+                const group = document.getElementById('workSelectGroup');
+                const sel = document.getElementById('wWorkSelect');
+                group.style.display = 'block';
+                sel.innerHTML = '<option value="">-- काम निवडा --</option>';
+                // 🌟 बदल: कंत्राटदाराचे नाव कंसातून काढून टाकले आहे
+                relevantWorks.forEach((w, i) => { sel.innerHTML += `<option value="${i}">${escapeHtml(w.name)}</option>`; });
+            }
+        }
+
+        function onWizardWorkChange() {
+            const je = document.getElementById('wJeSelect').value;
+            const mb = document.getElementById('wMbSelect').value;
+            const idx = parseInt(document.getElementById('wWorkSelect').value);
+            if (isNaN(idx)) { currentSelectedWorkIndex = -1; document.getElementById('wWorkName').value = ''; return; }
+            const relevantWorks = allWorks.filter(w => w.je === je && w.mbNo === mb);
+            if (relevantWorks[idx]) {
+                currentSelectedWorkIndex = idx;
+                document.getElementById('wWorkName').value = relevantWorks[idx].name;
+                document.getElementById('wContractor').value = relevantWorks[idx].contractor;
+            }
+        }
+
+        function renderDeductionFields() {
+            const grid = document.getElementById('deductionFieldsContainer');
+            const rates = getDeductionRates();
+            grid.innerHTML = '';
+            for (let key in rates) {
+                grid.innerHTML += `<div class="ded-row" data-key="${escapeHtml(key)}"><label>${escapeHtml(key)} ${rates[key]}%</label><input type="number" id="ded_${escapeHtml(key)}" value="0" oninput="updateTotalDeductions()"></div>`;
+            }
+            
+            grid.innerHTML += `
+                <div class="ded-row" data-key="Other" style="display: flex; justify-content: space-between; align-items: center; width: 100%; margin-top: 5px;">
+                    <div style="display: flex; align-items: center; gap: 5px;">
+                        <span contenteditable="true" oninput="this.closest('.ded-row').dataset.key = (this.innerText.trim() || 'Other');" style="font-size: 11px; font-weight: 600; border-bottom: 1px dashed #999; outline: none;">Other</span>
+                        <button type="button" class="btn-add-small" onclick="addOtherDeductionRow()">+</button>
+                    </div>
+                    <input type="number" id="ded_Other" value="0" oninput="updateTotalDeductions()">
+                </div>
+            `;
+        }
+
+        function addOtherDeductionRow() {
+            otherCount++;
+            const grid = document.getElementById('deductionFieldsContainer');
+            const newRow = document.createElement('div');
+            newRow.className = 'ded-row';
+            newRow.dataset.key = 'Other-' + otherCount;
+            newRow.style = "display: flex; justify-content: space-between; align-items: center; width: 100%; margin-top: 5px;";
+            
+            newRow.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 5px;">
+                    <span contenteditable="true" oninput="this.closest('.ded-row').dataset.key = (this.innerText.trim() || 'Other-${otherCount}');" style="font-size: 11px; font-weight: 600; border-bottom: 1px dashed #999; outline: none;">Other-${otherCount}</span>
+                    <button type="button" class="btn-remove-small" onclick="this.closest('.ded-row').remove(); updateTotalDeductions();">-</button>
+                </div>
+                <input type="number" value="0" oninput="updateTotalDeductions()">
+            `;
+            grid.appendChild(newRow);
+        }
+
+        function autoCalculateDeductions() {
+            const passed = parseFloat(document.getElementById('wPassedAmt').value) || 0;
+            const rates = getDeductionRates();
+            for (let key in rates) {
+                let input = document.getElementById('ded_' + key);
+                if (input) input.value = Math.round(((passed * rates[key]) / 100) * 100) / 100;
+            }
+            updateTotalDeductions();
+        }
+
+        function updateTotalDeductions() {
+            const passed = parseFloat(document.getElementById('wPassedAmt').value) || 0;
+            let totalDed = 0;
+            document.querySelectorAll('#deductionFieldsContainer input[type="number"]').forEach(inp => { totalDed += parseFloat(inp.value) || 0; });
+            currentTotalDed = Math.round(totalDed * 100) / 100;
+            currentNetPay = Math.round((passed - currentTotalDed) * 100) / 100;
+            document.getElementById('wLblTotalDed').innerText = '₹ ' + currentTotalDed.toLocaleString('en-IN');
+            document.getElementById('wLblNetPay').innerText = '₹ ' + currentNetPay.toLocaleString('en-IN');
+        }
+
+        function renderPreview() {
+            const je = document.getElementById('wJeSelect').value || '-';
+            const mb = document.getElementById('wMbSelect').value || '-';
+            const work = document.getElementById('wWorkName').value || '-';
+            const con = document.getElementById('wContractor').value || '-';
+            const billType = document.getElementById('wBillType').value || '-';
+            const passed = parseFloat(document.getElementById('wPassedAmt').value) || 0;
+            document.getElementById('previewContent').innerHTML = `
+                <div class="preview-row"><span>JE:</span> <strong>${escapeHtml(je)}</strong></div>
+                <div class="preview-row"><span>M.B.:</span> <strong>${escapeHtml(mb)}</strong></div>
+                <div class="preview-row"><span>कंत्राटदार:</span> <strong>${escapeHtml(con)}</strong></div>
+                <div class="preview-row"><span>काम:</span> <strong>${escapeHtml(work)}</strong></div>
+                <div class="preview-row"><span>प्रकार:</span> <strong>${escapeHtml(billType)}</strong></div>
+                <div class="preview-row"><span>Passed Amount:</span> <strong>₹ ${passed.toLocaleString('en-IN')}</strong></div>
+                <div class="preview-row text-red"><span>Total Deduction:</span> <strong>₹ ${currentTotalDed.toLocaleString('en-IN')}</strong></div>
+                <div class="preview-row text-green"><span>Net Payable:</span> <strong>₹ ${currentNetPay.toLocaleString('en-IN')}</strong></div>`;
+        }
+
+        function generateBillNo() {
+            const year = new Date().getFullYear();
+            let maxSeq = 0;
+            billRecords.forEach(b => { if (b && typeof b.billNo === 'string') { const m = b.billNo.match(/\/(\d+)$/); if (m) maxSeq = Math.max(maxSeq, parseInt(m[1], 10)); } });
+            return `BILL/${year}/${String(maxSeq + 1).padStart(3, '0')}`;
+        }
+
+        function saveNewBill() {
+            const je = document.getElementById('wJeSelect').value;
+            const mb = document.getElementById('wMbSelect').value;
+            const billType = document.getElementById('wBillType').value;
+            const date = document.getElementById('wBillDate').value;
+            const passed = parseFloat(document.getElementById('wPassedAmt').value) || 0;
+            const editIndex = parseInt(document.getElementById('editBillIndex').value);
+
+            if(!je || !mb || !billType || !date || passed <= 0 || currentSelectedWorkIndex === -1) { showToast('कृपया सर्व माहिती भरा!', true); return; }
+            let relevantWorks = allWorks.filter(w => w.je === je && w.mbNo === mb);
+            let selectedWork = relevantWorks[currentSelectedWorkIndex];
+            if (!selectedWork) { showToast('वैध काम निवडा!', true); return; }
+
+            const sequenceMap = {
+                "First RA Bill": [],
+                "Second RA Bill": ["First RA Bill"],
+                "Third RA Bill": ["First RA Bill", "Second RA Bill"],
+                "Fourth RA Bill": ["First RA Bill", "Second RA Bill", "Third RA Bill"],
+                "Fifth RA Bill": ["First RA Bill", "Second RA Bill", "Third RA Bill", "Fourth RA Bill"],
+                "Sixth RA Bill": ["First RA Bill", "Second RA Bill", "Third RA Bill", "Fourth RA Bill", "Fifth RA Bill"],
+                "Seventh RA Bill": ["First RA Bill", "Second RA Bill", "Third RA Bill", "Fourth RA Bill", "Fifth RA Bill", "Sixth RA Bill"],
+                "Eighth RA Bill": ["First RA Bill", "Second RA Bill", "Third RA Bill", "Fourth RA Bill", "Fifth RA Bill", "Sixth RA Bill", "Seventh RA Bill"],
+                "Ninth RA Bill": ["First RA Bill", "Second RA Bill", "Third RA Bill", "Fourth RA Bill", "Fifth RA Bill", "Sixth RA Bill", "Seventh RA Bill", "Eighth RA Bill"],
+                "Tenth RA Bill": ["First RA Bill", "Second RA Bill", "Third RA Bill", "Fourth RA Bill", "Fifth RA Bill", "Sixth RA Bill", "Seventh RA Bill", "Eighth RA Bill", "Ninth RA Bill"],
+                "First and Final Bill": [],
+                "Second and Final Bill": ["First RA Bill"],
+                "Third and Final Bill": ["First RA Bill", "Second RA Bill"]
+            };
+
+            const prerequisites = sequenceMap[billType] || [];
+            
+            const otherBillsForWork = billRecords.filter((b, idx) => {
+                return b.workName === selectedWork.name && b.mb === mb && idx !== editIndex;
+            });
+
+            if (otherBillsForWork.some(b => b.billType === billType)) {
+                showToast("या कामासाठी हे बिल ("+billType+") आधीच नोंदवले आहे!", true);
+                return;
+            }
+
+            for (let req of prerequisites) {
+                if (!otherBillsForWork.some(b => b.billType === req)) {
+                    showToast("कृपया आधी " + req + " ची नोंद करा!", true);
+                    return;
+                }
+            }
+
+            const dedDetails = {};
+            document.querySelectorAll('#deductionFieldsContainer .ded-row').forEach(row => {
+                const key = (row.dataset.key || '').trim();
+                const val = parseFloat(row.querySelector('input').value) || 0;
+                if (val > 0 && key) dedDetails[key] = (dedDetails[key] || 0) + val;
+            });
+
+            let autoBillNo = (editIndex === -1) ? generateBillNo() : (billRecords[editIndex] && billRecords[editIndex].billNo) || generateBillNo();
+            const billData = { billNo: autoBillNo, je: je, mb: mb, workName: selectedWork.name, contractor: selectedWork.contractor, billType: billType, date: date, passedAmt: passed, deductions: dedDetails, totalDed: currentTotalDed, netPay: currentNetPay };
+
+            if(editIndex === -1) billRecords.push(billData);
+            else billRecords[editIndex] = billData;
+
+            localStorage.setItem('bill_records', JSON.stringify(billRecords));
+            closeWizard(); loadData();
+            showToast(editIndex === -1 ? 'देयक यशस्वीरित्या जतन झाले!' : 'देयक अपडेट झाले!');
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('billTableBody');
+            if (!tbody) return; tbody.innerHTML = '';
+
+            if (!billRecords || billRecords.length === 0) { 
+                tbody.innerHTML = '<tr><td colspan="11" style="text-align: center; color: #888; padding:20px;">कोणतीही नोंद नाही.</td></tr>'; 
+                return; 
+            }
+
+            let grouped = [];
+            let currentKey = null;
+            let currentGroup = null;
+
+            billRecords.forEach((bill, index) => {
+                let key = `${bill.contractor}|${bill.workName}|${bill.je}|${bill.mb}`;
+                if (key !== currentKey) {
+                    currentKey = key;
+                    currentGroup = [];
+                    grouped.push(currentGroup);
+                }
+                currentGroup.push({ data: bill, originalIndex: index });
+            });
+
+            let html = '';
+            let srNo = 1;
+            let totalPassed = 0, totalDed = 0, totalNet = 0;
+
+            grouped.forEach(group => {
+                let rowSpan = group.length;
+                group.forEach((item, i) => {
+                    let bill = item.data;
+                    let pAmt = Number(bill.passedAmt) || 0;
+                    let tDed = Number(bill.totalDed) || 0;
+                    let nPay = Number(bill.netPay) || 0;
+
+                    totalPassed += pAmt;
+                    totalDed += tDed;
+                    totalNet += nPay;
+
+                    html += `<tr>`;
+                    html += `<td>${srNo++}</td>`;
+                    html += `<td>${formatDate(bill.date)}</td>`; 
+
+                    if (i === 0) {
+                        html += `<td rowspan="${rowSpan}" class="text-left">${escapeHtml(bill.contractor || '-')}</td>`;
+                        html += `<td rowspan="${rowSpan}" class="text-left">${escapeHtml(bill.workName || '-')}</td>`;
+                        html += `<td rowspan="${rowSpan}">${escapeHtml(bill.je || '-')}</td>`;
+                        html += `<td rowspan="${rowSpan}">${escapeHtml(bill.mb || '-')}</td>`;
+                    }
+
+                    html += `<td>${escapeHtml(bill.billType || '-')}</td>`;
+                    html += `<td class="text-right">₹${pAmt.toLocaleString('en-IN')}</td>`;
+                    html += `<td class="text-right" style="color:#d32f2f; cursor:pointer;" onclick="showDeductionDetails(${item.originalIndex})">₹${tDed.toLocaleString('en-IN')}</td>`;
+                    html += `<td class="text-right" style="color:#2e7d32; font-weight:bold;">₹${nPay.toLocaleString('en-IN')}</td>`;
+                    
+                    html += `<td class="action-col"><div class="action-btns"><button class="btn-edit" type="button" aria-label="Edit bill" title="Edit" onclick="editBill(${item.originalIndex})"><i class="fa-solid fa-pen" aria-hidden="true"></i></button><button class="btn-delete" type="button" aria-label="Delete bill" title="Delete" onclick="showDeleteAlert(${item.originalIndex})"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></div></td>`;
+                    
+                    html += `</tr>`;
+                });
+            });
+
+            html += `<tr class="total-row">
+                        <td colspan="7" class="text-right" style="padding-right:10px;">एकूण (Total):</td>
+                        <td class="text-right">₹${totalPassed.toLocaleString('en-IN')}</td>
+                        <td class="text-right" style="color:#d32f2f;">₹${totalDed.toLocaleString('en-IN')}</td>
+                        <td class="text-right" style="color:#2e7d32;">₹${totalNet.toLocaleString('en-IN')}</td>
+                        <td class="action-col"></td>
+                     </tr>`;
+
+            tbody.innerHTML = html;
+        }
+
+        function showDeductionDetails(billIndex) {
+            const bill = billRecords[billIndex];
+            const dedList = document.getElementById('dedDetailList');
+            const dedTotal = document.getElementById('dedDetailTotal');
+            dedList.innerHTML = '';
+            if (!bill || !bill.deductions || Object.keys(bill.deductions).length === 0) { dedList.innerHTML = '<div style="text-align:center; padding:20px; color:#888;">कोणतीही कपात नाही.</div>'; dedTotal.innerText = '₹ 0'; }
+            else {
+                let total = 0;
+                for (let key in bill.deductions) { let val = Number(bill.deductions[key]) || 0; total += val; dedList.innerHTML += `<div class="ded-detail-item"><span>${escapeHtml(key)}</span><span>₹ ${val.toLocaleString('en-IN')}</span></div>`; }
+                dedTotal.innerText = '₹ ' + total.toLocaleString('en-IN');
+            }
+            document.getElementById('dedDetailModal').style.display = 'flex';
+        }
+        function closeDedDetail() { document.getElementById('dedDetailModal').style.display = 'none'; }
+
+        function openSettingsModal() {
+            const rates = getDeductionRates();
+            const container = document.getElementById('settingsInputs');
+            container.innerHTML = '';
+            for(let key in rates) container.innerHTML += `<div class="setting-row"><label>${escapeHtml(key)} (%)</label><input type="number" step="0.1" id="set_${escapeHtml(key)}" value="${rates[key]}"></div>`;
+            document.getElementById('settingsModal').style.display = 'flex';
+        }
+        function closeSettingsModal() { document.getElementById('settingsModal').style.display = 'none'; }
+        function saveSettings() {
+            let newRates = {};
+            for(let key in defaultRates) newRates[key] = parseFloat(document.getElementById(`set_${key}`).value) || 0;
+            localStorage.setItem('bill_deduction_rates', JSON.stringify(newRates));
+            closeSettingsModal(); renderDeductionFields(); autoCalculateDeductions();
+        }
+
+        function showDeleteAlert(index) { deleteTargetIndex = index; document.getElementById('deleteAlert').style.display = 'flex'; }
+        function closeDeleteAlert() { document.getElementById('deleteAlert').style.display = 'none'; deleteTargetIndex = -1; }
+        const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+        if (confirmDeleteBtn) {
+            confirmDeleteBtn.addEventListener('click', function() {
+                if (deleteTargetIndex > -1 && deleteTargetIndex < billRecords.length) {
+                    billRecords.splice(deleteTargetIndex, 1);
+                    localStorage.setItem('bill_records', JSON.stringify(billRecords));
+                    closeDeleteAlert(); loadData();
+                    showToast('नोंद यशस्वीरित्या हटवली!');
+                }
+            });
+        }
+
+        function printReport() {
+            if (!billRecords || billRecords.length === 0) { showToast('प्रिंट करण्यासाठी नोंद नाही!', true); return; }
+            let printWindow = window.open('', '_blank');
+            let html = `
+                <html>
+                <head>
+                    <title>देयक नोंदवही (Bill Register)</title>
+                    <style>
+                        @page { size: A4 landscape; margin: 10mm; }
+                        body { font-family: Arial, sans-serif; font-size: 11px; color: #000; }
+                        .header { text-align: center; margin-bottom: 20px; }
+                        .header h2 { margin: 0; font-size: 18px; }
+                        .header h3 { margin: 5px 0; font-size: 15px; font-weight: bold; }
+                        .date-right { text-align: right; font-size: 11px; margin-bottom: 5px; }
+                        table { width: 100%; border-collapse: collapse; font-size: 11px; }
+                        th, td { border: 1px solid #000; padding: 4px 6px; text-align: center; vertical-align: middle; }
+                        th { background-color: #e0e0e0; font-weight: bold; }
+                        .text-left { text-align: left; }
+                        .text-right { text-align: right; }
+                        .total-row td { font-weight: bold; background-color: #f0f0f0; }
+                        .footer { text-align: right; font-size: 10px; margin-top: 15px; font-style: italic; }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h2>सार्वजनिक बांधकाम विभाग</h2>
+                        <h3>सांपूर्ण देयक नोंदवही (Master Bill Register)</h3>
+                    </div>
+                    <div class="date-right">अहवाल दिनांक: ${formatDate(new Date().toISOString().split('T')[0])}</div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 4%;">अ.क्र.</th>
+                                <th style="width: 8%;">दिनांक</th>
+                                <th style="width: 15%;">कंत्राटदार</th>
+                                <th style="width: 15%;">कामाचे नाव</th>
+                                <th style="width: 10%;">JE</th>
+                                <th style="width: 6%;">M.B.</th>
+                                <th style="width: 10%;">बिल प्रकार</th>
+                                <th style="width: 8%;">पास रक्कम (₹)</th>
+                                <th style="width: 8%;">कपात (₹)</th>
+                                <th style="width: 8%;">नेट रक्कम (₹)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            let grouped = [];
+            let currentKey = null;
+            let currentGroup = null;
+
+            billRecords.forEach((bill) => {
+                let key = `${bill.contractor}|${bill.workName}|${bill.je}|${bill.mb}`;
+                if (key !== currentKey) {
+                    currentKey = key;
+                    currentGroup = [];
+                    grouped.push(currentGroup);
+                }
+                currentGroup.push(bill);
+            });
+
+            let srNo = 1;
+            let totalPassed = 0, totalDed = 0, totalNet = 0;
+
+            grouped.forEach(group => {
+                let rowSpan = group.length;
+                group.forEach((bill, i) => {
+                    let pAmt = Number(bill.passedAmt) || 0;
+                    let tDed = Number(bill.totalDed) || 0;
+                    let nPay = Number(bill.netPay) || 0;
+
+                    totalPassed += pAmt;
+                    totalDed += tDed;
+                    totalNet += nPay;
+
+                    html += `<tr>`;
+                    html += `<td>${srNo++}</td>`;
+                    html += `<td>${formatDate(bill.date)}</td>`; 
+
+                    if (i === 0) {
+                        html += `<td rowspan="${rowSpan}" class="text-left">${escapeHtml(bill.contractor || '-')}</td>`;
+                        html += `<td rowspan="${rowSpan}" class="text-left">${escapeHtml(bill.workName || '-')}</td>`;
+                        html += `<td rowspan="${rowSpan}">${escapeHtml(bill.je || '-')}</td>`;
+                        html += `<td rowspan="${rowSpan}">${escapeHtml(bill.mb || '-')}</td>`;
+                    }
+
+                    html += `<td>${escapeHtml(bill.billType || '-')}</td>`;
+                    html += `<td class="text-right">₹${pAmt.toLocaleString('en-IN')}</td>`;
+                    html += `<td class="text-right">₹${tDed.toLocaleString('en-IN')}</td>`;
+                    html += `<td class="text-right">₹${nPay.toLocaleString('en-IN')}</td>`;
+                    html += `</tr>`;
+                });
+            });
+
+            html += `<tr class="total-row">
+                        <td colspan="7" class="text-right">एकूण (Total):</td>
+                        <td class="text-right">₹${totalPassed.toLocaleString('en-IN')}</td>
+                        <td class="text-right">₹${totalDed.toLocaleString('en-IN')}</td>
+                        <td class="text-right">₹${totalNet.toLocaleString('en-IN')}</td>
+                     </tr>`;
+
+            html += `
+                        </tbody>
+                    </table>
+                    <div class="footer">
+                        Created by Vitthal Kokate Patil<br>
+                        Mobile: 8446556141
+                    </div>
+                </body>
+                </html>
+            `;
+
+            printWindow.document.write(html);
+            printWindow.document.close();
+            printWindow.focus();
+            setTimeout(() => { printWindow.print(); printWindow.close(); }, 500);
+        }
+        window.onload = loadData;
+    </script>
+</body>
+</html>
