@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#174f9e">
     <title>Office Work - Home</title>
 
-    <link rel="stylesheet" href="all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="common-page.css">
     <link rel="manifest" href="manifest.webmanifest">
     <script src="app-shell.js" defer></script>
@@ -27,7 +27,7 @@
             <div class="user-details">
                 <div class="user-name-row">
                     <a id="headerName" class="user-name" href="profile.html" aria-label="प्रोफाइल उघडा">Name</a>
-                    <span id="headerRole" class="user-role-badge">User</span>
+                    <span id="headerRole" class="user-role-badge" hidden>Admin</span>
                 </div>
                 <span id="headerDesig" class="user-designation">Designation</span>
             </div>
@@ -86,7 +86,8 @@
     <!-- Logout confirmation -->
     <div id="logoutModal" class="logout-modal" role="dialog" aria-modal="true" aria-labelledby="logoutTitle">
         <section class="logout-box">
-            <h3 id="logoutTitle"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Confirm Logout</span></h3>
+            <h3 id="logoutTitle"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Confirm Logout</h3>
+            <p>Are you sure you want to log out of your account?</p>
             <div class="logout-actions">
                 <button id="cancelLogoutButton" class="btn-cancel-logout" type="button">Cancel</button>
                 <button id="confirmLogoutButton" class="btn-confirm-logout" type="button">Logout</button>
@@ -157,11 +158,12 @@
             headerName.textContent = (myData && myData.name) || localStorage.getItem('displayName') || currentUser || 'User';
             if (userRole === 'admin') {
                 headerRole.textContent = 'Admin';
+                headerRole.hidden = false;
                 headerRole.classList.add('user-role-badge--admin');
-                headerDesig.textContent = 'मुख्य प्रशासक (Administrator)';
+                headerDesig.textContent = 'Admin';
             } else {
-                headerRole.textContent = 'User';
-                headerRole.classList.add('user-role-badge--user');
+                // सामान्य User साठी Role badge दाखवायचा नाही; खाली पदनाम व कार्यालय दाखवायचे.
+                headerRole.hidden = true;
                 const designation = (myData && myData.designation) || 'वापरकर्ता';
                 const office = (myData && myData.office) || '';
                 headerDesig.textContent = office ? designation + ' | ' + office : designation;
