@@ -51,7 +51,7 @@
         !document.querySelector('link[href*="font-awesome"]')) {
       var icons = document.createElement('link');
       icons.rel = 'stylesheet';
-      icons.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css';
+      icons.href = 'fontawesome/css/all.min.css';
       icons.setAttribute('data-shared-nav-icons', 'true');
       document.head.appendChild(icons);
     }
