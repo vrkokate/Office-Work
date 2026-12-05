@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Digital Hub - MB Dashboard</title>
+    <link rel="stylesheet" href="fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="common.css">
+    <link rel="stylesheet" href="design-tokens.css">
+    <link rel="stylesheet" href="mb-dashboard-components.css">
+    <link rel="stylesheet" href="common-navigation-table.css">
+  <!-- OFFICE WORK MASTER DESIGN SYSTEM -->
+  
+  <link rel="stylesheet" href="common-components.css">
+</head>
+<body class="mb-dashboard-page">
+
+    <header class="top-header">
+        <a href="establishment.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a>
+        <div class="header-title">📖 मोजमाप पुस्तिका (M.B.) स्थिती</div>
+        <a href="dashboard.html" class="home-icon"><i class="fa-solid fa-house"></i></a>
+    </header>
+
+    <div class="main-content">
+        
+        <div class="top-nav-grid">
+            <a href="mb-je.html" class="top-nav-item"><i class="fa-solid fa-user-tie"></i><span>JE</span></a>
+            <a href="mb-register.html" class="top-nav-item"><i class="fa-solid fa-book"></i><span>M.B.</span></a>
+            <a href="mb-work-list.html" class="top-nav-item"><i class="fa-solid fa-hammer"></i><span>Work list</span></a>
+            <a href="mb-bill-reg.html" class="top-nav-item"><i class="fa-solid fa-file-invoice-dollar"></i><span>Bill reg.</span></a>
+        </div>
+
+        <div class="mb-stats-grid">
+            <div class="mb-stat-card card-total" onclick="openListModal('total')">
+                <div class="count" id="statTotalMB">0</div>
+                <div class="label">एकूण M.B.</div>
+            </div>
+            <div class="mb-stat-card card-issued" onclick="openListModal('issued')">
+                <div class="count" id="statIssuedMB">0</div>
+                <div class="label">दिलेली M.B.</div>
+            </div>
+            <div class="mb-stat-card card-avail" onclick="openListModal('avail')">
+                <div class="count" id="statAvailMB">0</div>
+                <div class="label">उपलब्ध M.B.</div>
+            </div>
+        </div>
+
+        <div class="search-card">
+            <div class="search-title"><i class="fa-solid fa-magnifying-glass"></i> सविस्तर संबंधित माहिती व रिपोर्ट</div>
+            
+            <div class="date-row">
+                <div class="date-group">
+                    <label>दिनांक पासून *</label>
+                    <div class="date-wrapper">
+                        <input type="date" id="searchDateFrom" class="form-control" onchange="toggleDateClass(this)" oninput="toggleDateClass(this)">
+                        <span class="fake-placeholder">दिनांक निवडा</span>
+                    </div>
+                </div>
+                <div class="date-group">
+                    <label>दिनांक पर्यंत *</label>
+                    <div class="date-wrapper">
+                        <input type="date" id="searchDateTo" class="form-control" onchange="toggleDateClass(this)" oninput="toggleDateClass(this)">
+                        <span class="fake-placeholder">दिनांक निवडा</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>स्मार्ट शोध (M.B. क्र., नाव किंवा तपशील)</label>
+                <div class="search-input-wrapper">
+                    <input type="text" id="smartSearchInput" class="form-control" placeholder="येथे थेट नाव किंवा M.B. क्रमांक टाका" oninput="debouncedSmartSearch()" autocomplete="off">
+                    <div id="suggestionBox" class="suggestion-box"></div>
+                </div>
+            </div>
+
+            <div class="search-btn-row">
+                <button class="btn-search-main" onclick="performSearch()"><i class="fa-solid fa-magnifying-glass"></i> SEARCH</button>
+                <button class="btn-reset-main" onclick="resetSearchForm()"><i class="fa-solid fa-rotate-right"></i> RESET</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 🌟 १. M.B. यादी मोडल -->
+    <div id="listModal" class="custom-modal">
+        <div class="modal-box ow-mbd-inline-1">
+            <div class="modal-header">
+                <h3 id="listModalTitle"><i class="fa-solid fa-list"></i> M.B.</h3>
+                <div class="header-actions">
+                    <button class="btn-icon btn-print-header" onclick="openReportGenerator()" title="Print"><i class="fa-solid fa-print"></i></button>
+                    <button class="btn-icon btn-plus-header" id="btnPlusHeader" onclick="openBulkAction()" title="Add / Transfer"><i class="fa-solid fa-plus"></i></button>
+                    <button class="btn-icon btn-minus-header" onclick="toggleDeleteMode()" title="Delete"><i class="fa-solid fa-minus"></i></button>
+                    <button class="btn-icon btn-close-modal" onclick="closeModal('listModal')"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </div>
+            
+            <div id="deleteActionBar" class="ow-mbd-inline-2">
+                <button class="btn-search-main ow-mbd-inline-3" onclick="confirmBulkDelete()"><i class="fa-solid fa-trash"></i> निवडलेल्या नोंदी डिलीट करा</button>
+            </div>
+
+            <div class="table-container">
+                <table class="data-table">
+                    <thead id="listTableHead">
+                        <tr><th>अ.क्र.</th><th>M.B. क्र.</th><th>आकार</th><th>दिनांक</th><th>धारक</th><th class="sticky-action">Action</th></tr>
+                    </thead>
+                    <tbody id="listModalBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🌟 २. शोध रिझल्ट मोडल -->
+    <div id="searchResultModal" class="custom-modal">
+        <div class="modal-box ow-mbd-inline-1">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-magnifying-glass"></i> शोध तपशील</h3>
+                <button class="btn-icon btn-close-modal" onclick="closeModal('searchResultModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="ow-mbd-inline-4">👉 Action Center साठी M.B. क्रमांक किंवा नावावर क्लिक करा.</p>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead><tr><th>अ.क्र.</th><th>M.B. क्र.</th><th>आकार</th><th>दिनांक</th><th>सद्यस्थिती व धारक</th></tr></thead>
+                    <tbody id="searchResultBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🌟 ३. M.B. कृती केंद्र (Action Center) -->
+    <div id="actionCenterModal" class="custom-modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-book"></i> M.B. कृती केंद्र</h3>
+                <button class="btn-icon btn-close-modal" onclick="closeModal('actionCenterModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="ow-mbd-inline-5">
+                <div class="ac-detail-row"><span>M.B. क्रमांक:</span> <span id="acMbNo" class="ow-mbd-inline-6">-</span></div>
+                <div class="ac-detail-row"><span>M.B. आकार:</span> <span id="acMbSize">-</span></div>
+                <div class="ac-detail-row"><span>सध्याचे धारक:</span> <span id="acHolder">-</span></div>
+                <div class="ac-detail-row"><span>शेवटचा दिनांक:</span> <span id="acDate">-</span></div>
+                <div class="ac-detail-row"><span>शेवटची कृती:</span> <span id="acStatus">-</span></div>
+            </div>
+            <div class="action-grid">
+                <button class="ac-btn btn-transfer" onclick="openTransferForm()"><i class="fa-solid fa-hand-holding-hand"></i> हस्तांतरण</button>
+                <button class="ac-btn btn-receive" onclick="openReceiveForm()"><i class="fa-solid fa-hands-holding"></i> घेणे</button>
+                <button class="ac-btn btn-edit" onclick="openEditMBForm()"><i class="fa-solid fa-pen"></i> दुरुस्ती</button>
+                <button class="ac-btn btn-history" onclick="showHistory()"><i class="fa-solid fa-clock-rotate-left"></i> इतिहास</button>
+                <button class="ac-btn btn-work" onclick="goToPage('mb-work-list.html')"><i class="fa-solid fa-hammer"></i> काम</button>
+                <button class="ac-btn btn-bill" onclick="goToPage('mb-bill-reg.html')"><i class="fa-solid fa-file-invoice"></i> बिल</button>
+                <button class="ac-btn btn-print" onclick="printMBReport()"><i class="fa-solid fa-print"></i> REPORT / PRINT</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🌟 ३.१ व्यक्ती/कार्यालय कृती केंद्र (Person/Office Action Center) -->
+    <div id="personActionCenterModal" class="custom-modal">
+        <div class="modal-box ow-mbd-inline-1">
+            <div class="modal-header">
+                <h3 id="pacTitle"><i class="fa-solid fa-user-tie"></i> व्यक्ती तपशील</h3>
+                <button class="btn-icon btn-close-modal" onclick="closeModal('personActionCenterModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="ow-mbd-inline-7">
+                <div class="ac-detail-row"><span>नाव / कार्यालय:</span> <span id="pacName" class="ow-mbd-inline-6">-</span></div>
+                <div class="ac-detail-row"><span>सध्या असलेल्या लहान M.B.:</span> <span id="pacSmallCount" class="ow-mbd-inline-8">0</span></div>
+                <div class="ac-detail-row"><span>सध्या असलेल्या मोठ्या M.B.:</span> <span id="pacBigCount" class="ow-mbd-inline-8">0</span></div>
+            </div>
+            <h4 class="ow-mbd-inline-9">सध्या असलेल्या M.B. ची यादी:</h4>
+            <div class="table-container ow-mbd-inline-10">
+                <table class="data-table">
+                    <thead><tr><th>M.B. क्र.</th><th>आकार</th><th>दिनांक</th></tr></thead>
+                    <tbody id="pacTableBody"></tbody>
+                </table>
+            </div>
+            <button class="btn-search-main ow-mbd-inline-11" onclick="printPersonReport()"><i class="fa-solid fa-print"></i> या व्यक्तीचा रिपोर्ट प्रिंट करा</button>
+        </div>
+    </div>
+
+    <!-- 🌟 ४. हस्तांतरण / घेणे / दुरुस्ती फॉर्म -->
+    <div id="actionFormModal" class="custom-modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="actionFormTitle">M.B. हस्तांतरण</h3>
+                <button class="btn-icon btn-close-modal" onclick="closeModal('actionFormModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <input type="hidden" id="formActionType" value="">
+            <input type="hidden" id="formMbNo" value="">
+            <div class="form-group">
+                <label>दिनांक *</label>
+                <div class="date-wrapper">
+                    <input type="date" id="formDate" class="form-control" onchange="toggleDateClass(this)" oninput="toggleDateClass(this)">
+                    <span class="fake-placeholder">दिनांक निवडा</span>
+                </div>
+            </div>
+            <div class="form-group" id="formTypeDiv">
+                <label id="formTargetLabel">कुणाला देत आहात? *</label>
+                <select id="formTargetType" class="form-control" onchange="toggleFormTarget()">
+                    <option value="JE">JE (कनिष्ठ अभियंता)</option>
+                    <option value="Office">विभागीय कार्यालय</option>
+                </select>
+            </div>
+            <div class="form-group" id="formJeDiv">
+                <label>JE निवडा *</label>
+                <select id="formJE" class="form-control"></select>
+            </div>
+            <div class="form-group ow-mbd-inline-12" id="formOfficeDiv">
+                <label>कार्यालयाचे नाव *</label>
+                <input type="text" id="formOffice" class="form-control" list="previousNamesList" placeholder="कार्यालयाचे नाव टाका किंवा निवडा" autocomplete="off">
+            </div>
+            <div class="form-group ow-mbd-inline-12" id="formSizeDiv">
+                <label>M.B. आकार *</label>
+                <select id="formSize" class="form-control">
+                    <option value="लहान">लहान M.B.</option>
+                    <option value="मोठी">मोठी M.B.</option>
+                </select>
+            </div>
+            <button class="btn-search-main ow-mbd-inline-11" onclick="saveActionForm()">सेव्ह करा (Save)</button>
+        </div>
+    </div>
+
+    <!-- 🌟 ५. इतिहास मोडल (History) -->
+    <div id="historyModal" class="custom-modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-clock-rotate-left"></i> M.B. इतिहास</h3>
+                <button class="btn-icon btn-close-modal" onclick="closeModal('historyModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="historyList" class="ow-mbd-inline-13"></div>
+        </div>
+    </div>
+
+    <!-- 🌟 ६. रिपोर्ट जनरेटर मोडल (Report Generator) -->
+    <div id="reportGeneratorModal" class="custom-modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-chart-pie"></i> सविस्तर अहवाल</h3>
+                <button class="btn-icon btn-close-modal" onclick="closeModal('reportGeneratorModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div class="form-group">
+                <label>मुख्य घटक निवडा (कोणाकडून मिळाली)</label>
+                <select id="reportMainComp" class="form-control" onchange="updateReportSubComp()">
+                    <option value="">-- निवडा --</option>
+                    <option value="AllSources">सर्व घटक (All Sources)</option>
+                    <option value="JE">JE (कनिष्ठ अभियंता)</option>
+                    <option value="Office">विभागीय कार्यालय</option>
+                    <option value="Bhandarpal">भांडारपाल</option>
+                </select>
+            </div>
+
+            <div class="form-group ow-mbd-inline-12" id="reportSubGroup">
+                <label>उप घटक निवडा (नाव)</label>
+                <select id="reportSubComp" class="form-control"></select>
+            </div>
+
+            <div class="form-group">
+                <label>MB आकार निवडा</label>
+                <select id="reportSizeComp" class="form-control">
+                    <option value="All">सर्व MB (All)</option>
+                    <option value="लहान">लहान MB</option>
+                    <option value="मोठी">मोठी MB</option>
+                </select>
+            </div>
+            
+            <div class="date-row">
+                <div class="date-group">
+                    <label>दिनांक पासून *</label>
+                    <div class="date-wrapper">
+                        <input type="date" id="reportDateFrom" class="form-control" onchange="toggleDateClass(this)" oninput="toggleDateClass(this)">
+                        <span class="fake-placeholder">दिनांक निवडा</span>
+                    </div>
+                </div>
+                <div class="date-group">
+                    <label>दिनांक पर्यंत *</label>
+                    <div class="date-wrapper">
+                        <input type="date" id="reportDateTo" class="form-control" onchange="toggleDateClass(this)" oninput="toggleDateClass(this)">
+                        <span class="fake-placeholder">दिनांक निवडा</span>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn-search-main ow-mbd-inline-11" onclick="generateDetailedReport()"><i class="fa-solid fa-file-invoice"></i> अहवाल काढा (Generate)</button>
+        </div>
+    </div>
+
+    <!-- 🌟 ७. रिपोर्ट रिझल्ट मोडल (Report Result) -->
+    <div id="reportResultModal" class="custom-modal">
+        <div class="modal-box ow-mbd-inline-14">
+            <div class="modal-header">
+                <h3 id="reportResultTitle"><i class="fa-solid fa-file-invoice"></i> अहवाल</h3>
+                <button class="btn-icon btn-close-modal" onclick="closeModal('reportResultModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="reportResultContent" class="ow-mbd-inline-15"></div>
+            <button class="btn-search-main ow-mbd-inline-16" onclick="printGeneratedReport()"><i class="fa-solid fa-print"></i> प्रिंट करा</button>
+        </div>
+    </div>
+
+    <!-- 🌟 ८. नवीन बल्क ऍक्शन मोडल (Bulk Add / Transfer) -->
+    <div id="bulkActionModal" class="custom-modal ow-mbd-inline-17">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="bulkModalTitle">Bulk Action</h3>
+                <button class="btn-icon btn-close-modal" onclick="closeModal('bulkActionModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div class="modal-body ow-mbd-inline-18">
+                
+                <!-- Bulk Add UI -->
+                <div id="bulkAddUI" class="ow-mbd-inline-12">
+                    <div class="form-group">
+                        <label>कुणाकडून मिळाली? *</label>
+                        <select id="bulkSourceType" class="form-control" onchange="toggleBulkSource()">
+                            <option value="" disabled selected>-- मुख्य घटक निवडा --</option>
+                            <option value="JE">JE (कनिष्ठ अभियंता)</option>
+                            <option value="Office">विभागीय कार्यालय</option>
+                            <option value="Bhandarpal">भांडारपाल</option>
+                        </select>
+                    </div>
+                    <div class="form-group ow-mbd-inline-12" id="bulkSourceNameDiv">
+                        <label id="bulkSourceNameLabel">नाव *</label>
+                        <input type="text" id="bulkSourceName" class="form-control" list="previousNamesList" placeholder="नाव टाका किंवा निवडा">
+                    </div>
+                    <div class="form-group ow-mbd-inline-12" id="bulkSourceJEDiv">
+                        <label>JE निवडा *</label>
+                        <select id="bulkSourceJE" class="form-control"></select>
+                    </div>
+
+                    <div class="date-row ow-mbd-inline-19">
+                        <div class="date-group ow-mbd-inline-20">
+                            <select id="bulkSizeSelect" class="form-control ow-mbd-inline-21">
+                                <option value="लहान">लहान M.B.</option>
+                                <option value="मोठी">मोठी M.B.</option>
+                            </select>
+                        </div>
+                        <div class="date-group ow-mbd-inline-20">
+                            <div class="date-wrapper">
+                                <input type="date" id="bulkDateInput" class="form-control" onchange="toggleDateClass(this)" oninput="toggleDateClass(this)">
+                                <span class="fake-placeholder">दिनांक निवडा</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bulk-input-group">
+                        <input type="text" id="bulkMbInput" placeholder="M.B. क्रमांक टाका" onkeypress="if(event.key === 'Enter') addMbNumber()">
+                        <button class="btn-add-number" onclick="addMbNumber()"><i class="fa-solid fa-plus"></i></button>
+                    </div>
+                    
+                    <div class="vertical-list-box" id="bulkListContainer">
+                        <table class="vertical-list-table" id="bulkListTable"></table>
+                    </div>
+                    
+                    <button class="btn-search-main ow-mbd-inline-22" onclick="previewBulkAdd()">पुढील (Preview) <i class="fa-solid fa-arrow-right"></i></button>
+                </div>
+
+                <!-- Bulk Transfer UI -->
+                <div id="bulkTransferUI" class="ow-mbd-inline-12">
+                    <div class="form-group">
+                        <label>दिनांक *</label>
+                        <div class="date-wrapper">
+                            <input type="date" id="transferDateInput" class="form-control" onchange="toggleDateClass(this)" oninput="toggleDateClass(this)">
+                            <span class="fake-placeholder">दिनांक निवडा</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>कोणाला द्यायचे? *</label>
+                        <select id="transferTargetType" class="form-control" onchange="toggleTransferTarget()">
+                            <option value="">-- निवडा --</option>
+                            <option value="JE">JE (कनिष्ठ अभियंता)</option>
+                            <option value="Office">विभागीय कार्यालय</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group ow-mbd-inline-12" id="transferJeDiv">
+                        <select id="transferJE" class="form-control"></select>
+                    </div>
+                    <div class="form-group ow-mbd-inline-12" id="transferOfficeDiv">
+                        <input type="text" id="transferOfficeName" class="form-control" list="previousNamesList" placeholder="कार्यालयाचे नाव टाका">
+                    </div>
+                    
+                    <div class="table-container ow-mbd-inline-23">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th class="ow-mbd-inline-24"><input type="checkbox" class="custom-checkbox" id="selectAllTransfer" onchange="toggleAllTransfer(this)"></th>
+                                    <th>M.B. क्र.</th>
+                                    <th>आकार</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transferTableBody"></tbody>
+                        </table>
+                    </div>
+                    <button class="btn-search-main ow-mbd-inline-25" onclick="confirmBulkTransfer()">हस्तांतरित करा (Transfer)</button>
+                </div>
+
+                <!-- Bulk Preview UI -->
+                <div id="bulkPreviewUI" class="ow-mbd-inline-12">
+                    <p class="ow-mbd-inline-26">तुम्ही खालील क्रमांक ॲड करत आहात:</p>
+                    <div class="vertical-list-box ow-mbd-inline-27" id="previewListContainer">
+                        <table class="vertical-list-table" id="previewListTable"></table>
+                    </div>
+                    <div class="side-by-side-btns">
+                        <button class="btn-half btn-half-back" onclick="backToBulkAdd()">मागे जा (Back)</button>
+                        <button class="btn-half btn-half-confirm" onclick="saveBulkAdd()">होय, जतन करा (Save)</button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- 🌟 ९. कन्फर्मेशन मोडल -->
+    <div id="confirmActionModal" class="custom-modal ow-mbd-inline-28">
+        <div class="modal-box ow-mbd-inline-29">
+            <i class="fa-solid fa-triangle-exclamation ow-mbd-inline-30"></i>
+            <h3 id="confirmActionText" class="ow-mbd-inline-31">तुम्हाला नक्की हे करायचे आहे का?</h3>
+            <div class="side-by-side-btns">
+                <button class="btn-half btn-half-back" onclick="closeConfirmModal()">रद्द करा</button>
+                <button class="btn-half btn-half-confirm ow-mbd-inline-32" id="confirmActionBtn">होय</button>
+            </div>
+        </div>
+    </div>
+
+    <datalist id="previousNamesList"></datalist>
+
+    <div id="toast">यशस्वी!</div>
+
+    <script src="common.js"></script>
+    <script>
+        checkAuth();
+        let mbRecords = [];
+        let jeRecords = [];
+        let currentActiveMB = '';
+        let currentActivePerson = '';
+        
+        let currentModalType = '';
+        let isDeleteMode = false;
+        let tempBulkList = [];
+        let deleteTargets = [];
+        let confirmCallback = null;
+        let searchTimeout = null;
+
+        window.onpopstate = function(event) {
+            let openModals = document.querySelectorAll('.custom-modal[style*="display: flex"]');
+            if (openModals.length > 0) {
+                openModals[openModals.length - 1].style.display = 'none';
+                history.pushState({ modalOpen: true }, '');
+            } else {
+                window.location.href = 'establishment.html';
+            }
+        };
+
+        function openModal(modalId) {
+            document.getElementById(modalId).style.display = 'flex';
+            history.pushState({ modalOpen: true }, '');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+            if(modalId === 'searchResultModal' || modalId === 'actionCenterModal' || modalId === 'reportGeneratorModal') {
+                document.getElementById('smartSearchInput').value = '';
+                document.getElementById('suggestionBox').style.display = 'none';
+            }
+            if(modalId === 'bulkActionModal') {
+                isDeleteMode = false; 
+            }
+        }
+
+        function showToast(msg, isError = false) {
+            let toast = document.getElementById("toast");
+            toast.innerText = msg;
+            toast.className = isError ? "show error" : "show";
+            setTimeout(function(){ toast.className = toast.className.replace("show", "").replace("error", ""); }, 2500);
+        }
+
+        function toggleDateClass(input) {
+            if (input.value) {
+                input.classList.add('has-value');
+            } else {
+                input.classList.remove('has-value');
+            }
+        }
+
+        function loadData() {
+            let rawJEs = localStorage.getItem('mb_je_records');
+            jeRecords = rawJEs ? JSON.parse(rawJEs) : [];
+            let rawMBs = localStorage.getItem('mb_records');
+            mbRecords = rawMBs ? JSON.parse(rawMBs) : [];
+            
+            mbRecords.forEach(rec => {
+                if(!rec.mbNo) rec.mbNo = "अज्ञात-" + Math.floor(Math.random() * 1000);
+            });
+
+            updateDashboard();
+            populateJEList();
+            populateDatalist(); 
+            
+            document.querySelectorAll('input[type="date"]').forEach(input => {
+                toggleDateClass(input);
+            });
+        }
+
+        function updateDashboard() {
+            let uniqueMBs = {};
+            mbRecords.forEach(rec => { uniqueMBs[rec.mbNo] = rec; });
+            let total = 0, issued = 0, avail = 0;
+            for (let mbNo in uniqueMBs) {
+                total++;
+                if (uniqueMBs[mbNo].type === 'दिली') issued++;
+                else if (uniqueMBs[mbNo].type === 'मिळाली') avail++;
+            }
+            document.getElementById('statTotalMB').innerText = total;
+            document.getElementById('statIssuedMB').innerText = issued;
+            document.getElementById('statAvailMB').innerText = avail;
+        }
+
+        function populateJEList() {
+            let options = '<option value="">-- JE निवडा --</option>';
+            jeRecords.forEach(je => { options += `<option value="${je.name}">${je.name}</option>`; });
+            document.getElementById('formJE').innerHTML = options;
+            document.getElementById('bulkSourceJE').innerHTML = options;
+            document.getElementById('transferJE').innerHTML = options;
+        }
+
+        function populateDatalist() {
+            let previousNames = new Set();
+            mbRecords.forEach(rec => {
+                if (rec.sourceType !== 'JE' && rec.detail) {
+                    previousNames.add(rec.detail);
+                }
+            });
+            let dataListHTML = '';
+            previousNames.forEach(name => {
+                dataListHTML += `<option value="${name}">`;
+            });
+            document.getElementById('previousNamesList').innerHTML = dataListHTML;
+        }
+
+        function debouncedSmartSearch() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                handleSmartSearch();
+            }, 300);
+        }
+
+        function handleSmartSearch() {
+            let query = document.getElementById('smartSearchInput').value.trim().toLowerCase();
+            let box = document.getElementById('suggestionBox');
+            if (!query) { box.style.display = 'none'; return; }
+            let uniqueMBs = {};
+            mbRecords.forEach(rec => { uniqueMBs[rec.mbNo] = rec; });
+            let matches = [];
+            for (let mbNo in uniqueMBs) {
+                if (mbNo.toLowerCase().includes(query) || uniqueMBs[mbNo].detail.toLowerCase().includes(query)) matches.push(mbNo);
+            }
+            if (matches.length === 0) { box.style.display = 'none'; return; }
+            
+            box.innerHTML = '';
+            matches.forEach((mbNo) => {
+                let div = document.createElement('div');
+                div.className = 'suggestion-item';
+                let regex = new RegExp(`(${query})`, "gi");
+                div.innerHTML = mbNo.replace(regex, "<mark>$1</mark>");
+                
+                div.onclick = function() { 
+                    document.getElementById('smartSearchInput').value = mbNo;
+                    box.style.display = 'none';
+                    openActionCenter(mbNo); 
+                };
+                box.appendChild(div);
+            });
+            box.style.display = 'flex';
+        }
+
+        function performSearch() {
+            let query = document.getElementById('smartSearchInput').value.trim().toLowerCase();
+            let dateFrom = document.getElementById('searchDateFrom').value;
+            let dateTo = document.getElementById('searchDateTo').value;
+            let uniqueMBs = {};
+            mbRecords.forEach(rec => { uniqueMBs[rec.mbNo] = rec; });
+            let results = [];
+            for (let mbNo in uniqueMBs) {
+                let rec = uniqueMBs[mbNo];
+                let match = true;
+                if(query && !mbNo.toLowerCase().includes(query) && !rec.detail.toLowerCase().includes(query)) match = false;
+                if(dateFrom && rec.date < dateFrom) match = false;
+                if(dateTo && rec.date > dateTo) match = false;
+                if (match) results.push(rec);
+            }
+            let tbody = document.getElementById('searchResultBody');
+            tbody.innerHTML = '';
+            if (results.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#d32f2f;">कोणतीही नोंद सापडली नाही.</td></tr>';
+            } else {
+                results.forEach((rec, i) => {
+                    let holder = rec.type === 'दिली' ? rec.detail : 'कार्यालयात उपलब्ध';
+                    let holderColor = rec.type === 'दिली' ? '#f57c00' : '#2e7d32';
+                    
+                    let safeMbNo = rec.mbNo || "क्र. नाही";
+                    let mbHtml = rec.mbNo ? `<span class="link-mb" onclick="openActionCenter('${rec.mbNo}')">${rec.mbNo}</span>` : `<span style="color:#d32f2f; font-weight:bold;">${safeMbNo}</span>`;
+                    
+                    let holderHtml = rec.type === 'दिली' ? `<span class="link-name" onclick="openPersonActionCenter('${rec.detail}')">${rec.detail}</span>` : holder;
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${i + 1}</td>
+                            <td>${mbHtml}</td>
+                            <td>${rec.size}</td>
+                            <td>${formatDate(rec.date)}</td>
+                            <td style="color:${holderColor}; font-weight:bold;">${holderHtml}</td>
+                        </tr>
+                    `;
+                });
+            }
+            openModal('searchResultModal');
+        }
+
+        function resetSearchForm() {
+            document.getElementById('smartSearchInput').value = '';
+            document.getElementById('suggestionBox').style.display = 'none';
+            let inputFrom = document.getElementById('searchDateFrom');
+            inputFrom.value = ''; inputFrom.classList.remove('has-value');
+            let inputTo = document.getElementById('searchDateTo');
+            inputTo.value = ''; inputTo.classList.remove('has-value');
+        }
+
+        function openListModal(type) {
+            currentModalType = type;
+            isDeleteMode = false;
+            deleteTargets = [];
+            document.getElementById('deleteActionBar').style.display = 'none';
+
+            let plusBtn = document.getElementById('btnPlusHeader');
+            if (type === 'avail') {
+                plusBtn.style.display = 'none';
+            } else {
+                plusBtn.style.display = 'flex';
+            }
+
+            let title = "M.B.";
+            if(type === 'total') title = "एकूण M.B.";
+            else if(type === 'issued') title = "दिलेली M.B.";
+            else if(type === 'avail') title = "उपलब्ध M.B.";
+            document.getElementById('listModalTitle').innerHTML = `<i class="fa-solid fa-list"></i> ${title}`;
+
+            renderListTable();
+            openModal('listModal');
+        }
+
+        function renderListTable() {
+            let uniqueMBs = {};
+            mbRecords.forEach(rec => { uniqueMBs[rec.mbNo] = rec; });
+
+            let results = [];
+            for (let mbNo in uniqueMBs) {
+                let rec = uniqueMBs[mbNo];
+                if (currentModalType === 'total') results.push(rec);
+                else if (currentModalType === 'issued' && rec.type === 'दिली') results.push(rec);
+                else if (currentModalType === 'avail' && rec.type === 'मिळाली') results.push(rec);
+            }
+
+            results.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            let tbody = document.getElementById('listModalBody');
+            let thead = document.getElementById('listTableHead');
+            
+            if(isDeleteMode) {
+                thead.innerHTML = `<tr>
+                    <th style="width:40px;"><input type="checkbox" class="custom-checkbox" onchange="toggleAllDelete(this)"></th>
+                    <th>M.B. क्र.</th><th>आकार</th><th>दिनांक</th><th>धारक</th>
+                </tr>`;
+            } else {
+                thead.innerHTML = `<tr><th>अ.क्र.</th><th>M.B. क्र.</th><th>आकार</th><th>दिनांक</th><th>धारक</th><th class="sticky-action">Action</th></tr>`;
+            }
+
+            tbody.innerHTML = '';
+            
+            if (results.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${isDeleteMode ? 5 : 6}" style="text-align:center; color:#d32f2f; padding:20px;">कोणतीही नोंद सापडली नाही.</td></tr>`;
+            } else {
+                results.forEach((rec, i) => {
+                    let holder = rec.type === 'दिली' ? rec.detail : 'कार्यालयात उपलब्ध';
+                    let holderColor = rec.type === 'दिली' ? '#f57c00' : '#2e7d32';
+                    let safeMbNo = rec.mbNo || "क्र. नाही";
+                    let mbHtml = rec.mbNo ? `<span class="link-mb" onclick="openActionCenter('${rec.mbNo}')">${rec.mbNo}</span>` : `<span style="color:#d32f2f; font-weight:bold;">${safeMbNo}</span>`;
+                    
+                    let holderHtml = rec.type === 'दिली' ? `<span class="link-name" onclick="openPersonActionCenter('${rec.detail}')">${rec.detail}</span>` : holder;
+
+                    if(isDeleteMode) {
+                        let originalIndex = mbRecords.indexOf(rec);
+                        tbody.innerHTML += `
+                            <tr>
+                                <td><input type="checkbox" class="custom-checkbox delete-cb" value="${originalIndex}" onchange="updateDeleteTargets()"></td>
+                                <td>${mbHtml}</td>
+                                <td>${rec.size}</td>
+                                <td>${formatDate(rec.date)}</td>
+                                <td style="color:${holderColor}; font-weight:bold; font-size:11px;">${holderHtml}</td>
+                            </tr>
+                        `;
+                    } else {
+                        tbody.innerHTML += `
+                            <tr>
+                                <td>${i + 1}</td>
+                                <td>${mbHtml}</td>
+                                <td>${rec.size}</td>
+                                <td>${formatDate(rec.date)}</td>
+                                <td style="color:${holderColor}; font-weight:bold; font-size:11px;">${holderHtml}</td>
+                                <td class="sticky-action" style="white-space:nowrap;">
+                                    <button class="btn-edit-row" onclick="editMBEntry('${rec.mbNo}')"><i class="fa-solid fa-pen"></i></button>
+                                    <button class="btn-delete-row" onclick="deleteMBEntry('${rec.mbNo}')"><i class="fa-solid fa-trash"></i></button>
+                                </td>
+                            </tr>
+                        `;
+                    }
+                });
+            }
+        }
+
+        function toggleDeleteMode() {
+            isDeleteMode = !isDeleteMode;
+            deleteTargets = [];
+            document.getElementById('deleteActionBar').style.display = isDeleteMode ? 'block' : 'none';
+            renderListTable();
+        }
+
+        function toggleAllDelete(cb) {
+            let cbs = document.querySelectorAll('.delete-cb');
+            cbs.forEach(c => c.checked = cb.checked);
+            updateDeleteTargets();
+        }
+
+        function updateDeleteTargets() {
+            deleteTargets = Array.from(document.querySelectorAll('.delete-cb:checked')).map(cb => parseInt(cb.value));
+        }
+
+        function confirmBulkDelete() {
+            if (deleteTargets.length === 0) {
+                showToast('कृपया डिलीट करण्यासाठी किमान एक नोंद निवडा!', true);
+                return;
+            }
+            showConfirm(`तुम्हाला नक्की ${deleteTargets.length} नोंदी डिलीट करायच्या आहेत का?`, () => {
+                deleteTargets.sort((a, b) => b - a).forEach(idx => {
+                    mbRecords.splice(idx, 1);
+                });
+                localStorage.setItem('mb_records', JSON.stringify(mbRecords));
+                loadData();
+                closeConfirmModal();
+                isDeleteMode = false;
+                document.getElementById('deleteActionBar').style.display = 'none';
+                renderListTable();
+                showToast('नोंदी यशस्वीरित्या डिलीट झाल्या!');
+            });
+        }
+
+        function editMBEntry(mbNo) {
+            closeModal('listModal');
+            currentActiveMB = mbNo;
+            openEditMBForm();
+        }
+
+        function deleteMBEntry(mbNo) {
+            showConfirm(`तुम्हाला M.B. क्रमांक ${mbNo} च्या सर्व नोंदी नक्की डिलीट करायच्या आहेत का?`, () => {
+                mbRecords = mbRecords.filter(rec => rec.mbNo !== mbNo);
+                localStorage.setItem('mb_records', JSON.stringify(mbRecords));
+                closeConfirmModal();
+                showToast('नोंद यशस्वीरित्या डिलीट झाली!');
+                loadData();
+                renderListTable();
+            });
+        }
+
+        function openBulkAction() {
+            tempBulkList = [];
+            document.getElementById('bulkMbInput').value = '';
+            document.getElementById('bulkSourceName').value = '';
+            document.getElementById('bulkSourceType').value = ''; // Reset to placeholder
+            toggleBulkSource();
+            
+            renderBulkListContainer();
+            
+            document.getElementById('bulkAddUI').style.display = 'none';
+            document.getElementById('bulkTransferUI').style.display = 'none';
+            document.getElementById('bulkPreviewUI').style.display = 'none';
+
+            if (currentModalType === 'issued') {
+                document.getElementById('bulkModalTitle').innerText = 'M.B. हस्तांतरित करा (Bulk)';
+                setupBulkTransfer();
+                document.getElementById('bulkTransferUI').style.display = 'block';
+            } else {
+                document.getElementById('bulkModalTitle').innerText = 'नवीन M.B. नोंदवा (Bulk)';
+                
+                let bDate = document.getElementById('bulkDateInput');
+                bDate.value = new Date().toISOString().split('T')[0];
+                toggleDateClass(bDate);
+
+                document.getElementById('bulkAddUI').style.display = 'block';
+            }
+            openModal('bulkActionModal');
+        }
+
+        function toggleBulkSource() {
+            let type = document.getElementById('bulkSourceType').value;
+            if (type === 'JE') {
+                document.getElementById('bulkSourceNameDiv').style.display = 'none';
+                document.getElementById('bulkSourceJEDiv').style.display = 'block';
+            } else if (type === 'Office' || type === 'Bhandarpal') {
+                document.getElementById('bulkSourceNameDiv').style.display = 'block';
+                document.getElementById('bulkSourceJEDiv').style.display = 'none';
+                document.getElementById('bulkSourceNameLabel').innerText = (type === 'Bhandarpal' ? 'भांडारपाल' : 'कार्यालय') + ' यांचे नाव *';
+            } else {
+                document.getElementById('bulkSourceNameDiv').style.display = 'none';
+                document.getElementById('bulkSourceJEDiv').style.display = 'none';
+            }
+        }
+
+        function addMbNumber() {
+            let input = document.getElementById('bulkMbInput');
+            let val = input.value.trim();
+            if (!val) return;
+
+            if (tempBulkList.includes(val)) {
+                showToast('हा क्रमांक आधीच यादीत आहे!', true); return;
+            }
+            let existingRec = mbRecords.find(r => r.mbNo === val);
+            if (existingRec) {
+                showConfirm(`हा M.B. क्रमांक (${val}) आधीच सिस्टीममध्ये नोंदवलेला आहे. त्याची सविस्तर माहिती पाहायची आहे का?`, () => {
+                    closeConfirmModal();
+                    closeModal('bulkActionModal');
+                    openActionCenter(val);
+                });
+                return;
+            }
+
+            tempBulkList.push(val);
+            input.value = '';
+            input.focus();
+            renderBulkListContainer();
+        }
+
+        function renderBulkListContainer() {
+            let container = document.getElementById('bulkListContainer');
+            let table = document.getElementById('bulkListTable');
+            if (tempBulkList.length === 0) {
+                table.innerHTML = '';
+                return;
+            }
+            table.innerHTML = tempBulkList.map((num, i) => `
+                <tr>
+                    <td style="width: 80%;">${num}</td>
+                    <td style="text-align: center; width: 20%;"><i class="fa-solid fa-circle-xmark" onclick="removeBulkNumber(${i})"></i></td>
+                </tr>
+            `).join('');
+        }
+
+        function removeBulkNumber(index) {
+            tempBulkList.splice(index, 1);
+            renderBulkListContainer();
+        }
+
+        function previewBulkAdd() {
+            if (tempBulkList.length === 0) {
+                showToast('कृपया आधी किमान एक क्रमांक ॲड करा!', true); return;
+            }
+            document.getElementById('bulkAddUI').style.display = 'none';
+            document.getElementById('bulkPreviewUI').style.display = 'block';
+
+            let table = document.getElementById('previewListTable');
+            table.innerHTML = tempBulkList.map(num => `<tr><td>${num}</td></tr>`).join('');
+        }
+
+        function backToBulkAdd() {
+            document.getElementById('bulkPreviewUI').style.display = 'none';
+            document.getElementById('bulkAddUI').style.display = 'block';
+        }
+
+        function saveBulkAdd() {
+            let size = document.getElementById('bulkSizeSelect').value;
+            let dateVal = document.getElementById('bulkDateInput').value;
+            if(!dateVal) { showToast('कृपया दिनांक निवडा!', true); return; }
+            
+            let sourceType = document.getElementById('bulkSourceType').value;
+            if(!sourceType) { showToast('कृपया मुख्य घटक निवडा!', true); return; }
+            
+            let detail = '';
+            if (sourceType === 'JE') {
+                detail = document.getElementById('bulkSourceJE').value;
+                if(!detail) { showToast('कृपया JE निवडा!', true); return; }
+            } else {
+                detail = document.getElementById('bulkSourceName').value.trim();
+                if(!detail) { showToast('कृपया नाव टाका!', true); return; }
+            }
+
+            showConfirm(`तुम्हाला नक्की ${tempBulkList.length} M.B. नोंदी जमा करायच्या आहेत का?`, () => {
+                tempBulkList.forEach(num => {
+                    mbRecords.push({
+                        type: 'मिळाली', size: size, mbNo: num, detail: detail, sourceType: sourceType, date: dateVal
+                    });
+                });
+                localStorage.setItem('mb_records', JSON.stringify(mbRecords));
+                loadData();
+                closeConfirmModal();
+                closeModal('bulkActionModal');
+                renderListTable();
+                showToast('M.B. नोंदी यशस्वीरित्या झाल्या!');
+            });
+        }
+
+        function setupBulkTransfer() {
+            let tDate = document.getElementById('transferDateInput');
+            tDate.value = new Date().toISOString().split('T')[0];
+            toggleDateClass(tDate);
+
+            let available = mbRecords.filter(r => r.type === 'मिळाली');
+            let tbody = document.getElementById('transferTableBody');
+            
+            if (available.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;">उपलब्ध M.B. नाहीत.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = available.map((rec, i) => {
+                let originalIndex = mbRecords.indexOf(rec);
+                return `<tr>
+                    <td><input type="checkbox" class="custom-checkbox transfer-cb" value="${originalIndex}"></td>
+                    <td><b>${rec.mbNo}</b></td>
+                    <td>${rec.size}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function toggleTransferTarget() {
+            let type = document.getElementById('transferTargetType').value;
+            if (type === 'JE') {
+                document.getElementById('transferJeDiv').style.display = 'block';
+                document.getElementById('transferOfficeDiv').style.display = 'none';
+            } else if(type === 'Office') {
+                document.getElementById('transferJeDiv').style.display = 'none';
+                document.getElementById('transferOfficeDiv').style.display = 'block';
+            } else {
+                document.getElementById('transferJeDiv').style.display = 'none';
+                document.getElementById('transferOfficeDiv').style.display = 'none';
+            }
+        }
+
+        function toggleAllTransfer(cb) {
+            let cbs = document.querySelectorAll('.transfer-cb');
+            cbs.forEach(c => c.checked = cb.checked);
+        }
+
+        function confirmBulkTransfer() {
+            let selected = Array.from(document.querySelectorAll('.transfer-cb:checked')).map(cb => parseInt(cb.value));
+            if (selected.length === 0) { showToast('कृपया M.B. निवडा!', true); return; }
+
+            let targetType = document.getElementById('transferTargetType').value;
+            if (!targetType) { showToast('कृपया कोणाला द्यायचे ते निवडा!', true); return; }
+
+            let finalTarget = '';
+            if (targetType === 'JE') {
+                finalTarget = document.getElementById('transferJE').value;
+                if (!finalTarget) { showToast('कृपया JE निवडा!', true); return; }
+            } else {
+                finalTarget = document.getElementById('transferOfficeName').value.trim();
+                if (!finalTarget) { showToast('कृपया कार्यालयाचे नाव टाका!', true); return; }
+            }
+
+            let dateVal = document.getElementById('transferDateInput').value;
+            if(!dateVal) { showToast('कृपया दिनांक निवडा!', true); return; }
+
+            showConfirm(`तुम्हाला नक्की ${selected.length} M.B. ${finalTarget} यांना द्यायच्या आहेत का?`, () => {
+                selected.forEach(idx => {
+                    if(mbRecords[idx]) {
+                        mbRecords[idx].type = 'दिली';
+                        mbRecords[idx].detail = finalTarget;
+                        mbRecords[idx].sourceType = targetType;
+                        mbRecords[idx].date = dateVal;
+                    }
+                });
+                localStorage.setItem('mb_records', JSON.stringify(mbRecords));
+                loadData();
+                closeConfirmModal();
+                closeModal('bulkActionModal');
+                renderListTable();
+                showToast('M.B. यशस्वीरित्या हस्तांतरित झाल्या!');
+            });
+        }
+
+        function openReportGenerator() {
+            closeModal('listModal');
+            document.getElementById('reportMainComp').value = '';
+            document.getElementById('reportSizeComp').value = 'All';
+            document.getElementById('reportSubGroup').style.display = 'none';
+            document.getElementById('reportSubComp').innerHTML = '';
+            
+            let rDateFrom = document.getElementById('reportDateFrom');
+            rDateFrom.value = ''; toggleDateClass(rDateFrom);
+            let rDateTo = document.getElementById('reportDateTo');
+            rDateTo.value = ''; toggleDateClass(rDateTo);
+
+            openModal('reportGeneratorModal');
+        }
+
+        function updateReportSubComp() {
+            let mainComp = document.getElementById('reportMainComp').value;
+            let subGroup = document.getElementById('reportSubGroup');
+            let subSelect = document.getElementById('reportSubComp');
+            
+            subSelect.innerHTML = '';
+            if (!mainComp || mainComp === 'AllSources') { subGroup.style.display = 'none'; return; }
+            subGroup.style.display = 'block';
+            
+            let uniqueNames = new Set();
+
+            if (mainComp === 'JE') {
+                subSelect.innerHTML = '<option value="All">सर्व JE (All JE)</option>';
+                jeRecords.forEach(je => { 
+                    if(je.name && je.name.trim() !== '') subSelect.innerHTML += `<option value="${je.name.trim()}">${je.name.trim()}</option>`; 
+                });
+                return; 
+            } 
+            
+            mbRecords.forEach(rec => {
+                if (rec.type === 'मिळाली' && rec.detail) {
+                    let detailTrimmed = rec.detail.trim();
+                    if (mainComp === 'Office') {
+                        let isOffice = (rec.sourceType === 'Office') || 
+                                       (!rec.sourceType && !jeRecords.some(j => j.name === detailTrimmed) && detailTrimmed !== 'भांडारपाल');
+                        if (isOffice && detailTrimmed !== '') uniqueNames.add(detailTrimmed);
+                    } else if (mainComp === 'Bhandarpal') {
+                        let isBhandarpal = (rec.sourceType === 'Bhandarpal') || 
+                                            (!rec.sourceType && !jeRecords.some(j => j.name === detailTrimmed));
+                        if (isBhandarpal && detailTrimmed !== '') uniqueNames.add(detailTrimmed);
+                    }
+                }
+            });
+
+            if (uniqueNames.size === 0) {
+                subSelect.innerHTML = '<option value="" disabled selected>नोंद उपलब्ध नाही</option>';
+            } else {
+                let allLabel = mainComp === 'Office' ? 'सर्व कार्यालये (All)' : 'सर्व भांडारपाल (All)';
+                subSelect.innerHTML = `<option value="All">${allLabel}</option>`;
+                uniqueNames.forEach(name => {
+                    subSelect.innerHTML += `<option value="${name}">${name}</option>`;
+                });
+            }
+        }
+
+        function generateDetailedReport() {
+            let mainComp = document.getElementById('reportMainComp').value;
+            let subComp = document.getElementById('reportSubComp').value;
+            let sizeFilter = document.getElementById('reportSizeComp').value;
+            let dateFrom = document.getElementById('reportDateFrom').value;
+            let dateTo = document.getElementById('reportDateTo').value;
+            
+            if (!mainComp) { showToast('कृपया मुख्य घटक निवडा!', true); return; }
+            if (mainComp !== 'AllSources' && subComp === '') { showToast('कृपया उप घटक निवडा!', true); return; }
+
+            let filteredList = [];
+            mbRecords.forEach(rec => {
+                if (rec.type !== 'मिळाली') return;
+                if (sizeFilter !== 'All' && rec.size !== sizeFilter) return;
+                
+                if(dateFrom && rec.date < dateFrom) return;
+                if(dateTo && rec.date > dateTo) return;
+
+                let match = false;
+                if (mainComp === 'AllSources') match = true; 
+                else if (mainComp === 'JE') {
+                    let isJE = (rec.sourceType === 'JE' || jeRecords.some(je => je.name === rec.detail));
+                    if (isJE && (subComp === 'All' || rec.detail === subComp)) match = true;
+                } 
+                else if (mainComp === 'Office') {
+                    let isOffice = (rec.sourceType === 'Office') || (!rec.sourceType && !jeRecords.some(j => j.name === rec.detail) && rec.detail !== 'भांडारपाल');
+                    if (isOffice && (subComp === 'All' || rec.detail === subComp)) match = true;
+                } 
+                else if (mainComp === 'Bhandarpal') {
+                    let isBhandarpal = (rec.sourceType === 'Bhandarpal') || (!rec.sourceType && !jeRecords.some(j => j.name === rec.detail));
+                    if (isBhandarpal && (subComp === 'All' || rec.detail === subComp)) match = true;
+                }
+
+                if (match) filteredList.push(rec);
+            });
+
+            let title = "अहवाल: " + (mainComp === 'AllSources' ? "सर्व घटक" : (subComp === 'All' ? "सर्व " + mainComp : subComp));
+            if (sizeFilter !== 'All') title += " (" + sizeFilter + ")";
+            if(dateFrom || dateTo) title += " [दिनांक: " + (dateFrom ? formatDate(dateFrom) : 'सुरुवात') + " ते " + (dateTo ? formatDate(dateTo) : 'आज') + "]";
+            
+            document.getElementById('reportResultTitle').innerHTML = `<i class="fa-solid fa-file-invoice"></i> ${title}`;
+
+            let html = `<p style="font-size:12px; margin-bottom:10px;">एकूण नोंदी: <b>${filteredList.length}</b></p>`;
+            if (filteredList.length === 0) {
+                html += `<p style="text-align:center; color:#d32f2f;">कोणतीही नोंद सापडली नाही.</p>`;
+            } else {
+                html += `<table class="data-table" id="reportTable">
+                            <thead><tr><th>अ.क्र.</th><th>M.B. क्र.</th><th>आकार</th><th>दिनांक</th><th>कोणाकडून मिळाली</th></tr></thead><tbody>`;
+                filteredList.forEach((rec, i) => {
+                    html += `<tr>
+                        <td>${i + 1}</td>
+                        <td>${rec.mbNo || 'क्र. नाही'}</td>
+                        <td>${rec.size}</td>
+                        <td>${formatDate(rec.date)}</td>
+                        <td>${rec.detail}</td>
+                    </tr>`;
+                });
+                html += `</tbody></table>`;
+            }
+
+            document.getElementById('reportResultContent').innerHTML = html;
+            closeModal('reportGeneratorModal');
+            openModal('reportResultModal');
+        }
+
+        function printGeneratedReport() {
+            let content = document.getElementById('reportResultContent').innerHTML;
+            let title = document.getElementById('reportResultTitle').innerText;
+            
+            let printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html><head><title>${title}</title>
+                <style>
+                    body { font-family: Arial; padding: 20px; }
+                    h2 { text-align: center; color: #0d47a1; }
+                    table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 12px; }
+                    th, td { border: 1px solid #333; padding: 8px; text-align: left; }
+                    th { background-color: #f2f2f2; }
+                </style></head><body>
+                <h2>${title}</h2>
+                ${content}
+                <p style="text-align:right; margin-top:30px; font-size:10px;">Created by Vitthal Kokate Patil<br>Mob: 8446556141</p>
+                </body></html>
+            `);
+            printWindow.document.close();
+            printWindow.focus();
+            setTimeout(() => { printWindow.print(); printWindow.close(); }, 500);
+        }
+
+        function openPersonActionCenter(personName) {
+            currentActivePerson = personName;
+            let filtered = mbRecords.filter(rec => rec.type === 'दिली' && rec.detail === personName);
+            
+            let uniqueMBs = {};
+            filtered.forEach(rec => { uniqueMBs[rec.mbNo] = rec; });
+            let currentHoldings = Object.values(uniqueMBs);
+
+            let smallCount = currentHoldings.filter(r => r.size === 'लहान').length;
+            let bigCount = currentHoldings.filter(r => r.size === 'मोठी').length;
+
+            document.getElementById('pacName').innerText = personName;
+            document.getElementById('pacSmallCount').innerText = smallCount;
+            document.getElementById('pacBigCount').innerText = bigCount;
+
+            let tbody = document.getElementById('pacTableBody');
+            if(currentHoldings.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;">सध्या कोणतीही M.B. नाही.</td></tr>`;
+            } else {
+                tbody.innerHTML = currentHoldings.map(rec => `
+                    <tr>
+                        <td><span class="link-mb" onclick="closeModal('personActionCenterModal'); openActionCenter('${rec.mbNo}')">${rec.mbNo}</span></td>
+                        <td>${rec.size}</td>
+                        <td>${formatDate(rec.date)}</td>
+                    </tr>
+                `).join('');
+            }
+
+            closeModal('actionCenterModal');
+            openModal('personActionCenterModal');
+        }
+
+        function printPersonReport() {
+            let name = currentActivePerson;
+            let content = document.getElementById('pacTableBody').innerHTML;
+            let printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html><head><title>Person MB Report</title>
+                <style>body{font-family:Arial;padding:20px;} h2{text-align:center;} table{width:100%; border-collapse:collapse; margin-top:20px;} th,td{border:1px solid #333; padding:8px; text-align:left;}</style></head><body>
+                <h2>M.B. स्थिती अहवाल - ${name}</h2>
+                <table>
+                    <thead><tr><th>M.B. क्र.</th><th>आकार</th><th>दिनांक</th></tr></thead>
+                    <tbody>${content}</tbody>
+                </table>
+                <p style="text-align:right; margin-top:30px; font-size:12px;">Created by Vitthal Kokate Patil<br>Mob: 8446556141</p>
+                </body></html>
+            `);
+            printWindow.document.close();
+            printWindow.focus();
+            setTimeout(() => { printWindow.print(); printWindow.close(); }, 500);
+        }
+
+        function showConfirm(text, callback) {
+            document.getElementById('confirmActionText').innerText = text;
+            document.getElementById('confirmActionModal').style.display = 'flex';
+            confirmCallback = callback;
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmActionModal').style.display = 'none';
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirmActionBtn').addEventListener('click', function() {
+            if (confirmCallback) confirmCallback();
+        });
+
+        function openActionCenter(mbNo) {
+            currentActiveMB = mbNo;
+            let latestRec = null;
+            mbRecords.forEach(rec => { if (rec.mbNo === mbNo) latestRec = rec; });
+            if (!latestRec) return;
+
+            document.getElementById('acMbNo').innerText = latestRec.mbNo;
+            document.getElementById('acMbSize').innerText = latestRec.size;
+            document.getElementById('acDate').innerText = formatDate(latestRec.date);
+            if(latestRec.type === 'दिली') {
+                document.getElementById('acHolder').innerHTML = `<span class="link-name" onclick="openPersonActionCenter('${latestRec.detail}')">${latestRec.detail}</span>`;
+                document.getElementById('acHolder').style.color = '#f57c00';
+                document.getElementById('acStatus').innerText = 'M.B. दिली';
+            } else {
+                document.getElementById('acHolder').innerText = 'कार्यालयात उपलब्ध';
+                document.getElementById('acHolder').style.color = '#2e7d32';
+                document.getElementById('acStatus').innerText = 'M.B. मिळाली';
+            }
+            
+            document.getElementById('smartSearchInput').value = latestRec.mbNo;
+            document.getElementById('suggestionBox').style.display = 'none';
+            
+            closeModal('searchResultModal');
+            closeModal('listModal');
+            openModal('actionCenterModal');
+        }
+
+        function openTransferForm() {
+            document.getElementById('actionFormTitle').innerText = 'M.B. हस्तांतरण (Transfer)';
+            document.getElementById('formActionType').value = 'दिली';
+            document.getElementById('formMbNo').value = currentActiveMB;
+            let dateInput = document.getElementById('formDate');
+            dateInput.value = new Date().toISOString().split('T')[0];
+            toggleDateClass(dateInput);
+            document.getElementById('formTypeDiv').style.display = 'block';
+            document.getElementById('formSizeDiv').style.display = 'none';
+            document.getElementById('formTargetLabel').innerText = 'कुणाला देत आहात? *';
+            document.getElementById('formTargetType').value = 'JE';
+            toggleFormTarget();
+            closeModal('actionCenterModal');
+            openModal('actionFormModal');
+        }
+
+        function openReceiveForm() {
+            document.getElementById('actionFormTitle').innerText = 'M.B. घेणे (Receive)';
+            document.getElementById('formActionType').value = 'मिळाली';
+            document.getElementById('formMbNo').value = currentActiveMB;
+            let dateInput = document.getElementById('formDate');
+            dateInput.value = new Date().toISOString().split('T')[0];
+            toggleDateClass(dateInput);
+            document.getElementById('formTypeDiv').style.display = 'block';
+            document.getElementById('formSizeDiv').style.display = 'none';
+            document.getElementById('formTargetLabel').innerText = 'कोणाकडून घेत आहात? *';
+            document.getElementById('formTargetType').value = 'JE';
+            toggleFormTarget();
+            closeModal('actionCenterModal');
+            openModal('actionFormModal');
+        }
+
+        function openEditMBForm() {
+            let latestRec = null;
+            mbRecords.forEach(rec => { if (rec.mbNo === currentActiveMB) latestRec = rec; });
+            if(!latestRec) return;
+            document.getElementById('actionFormTitle').innerText = 'M.B. दुरुस्ती (Edit)';
+            document.getElementById('formActionType').value = 'दुरुस्ती';
+            document.getElementById('formMbNo').value = currentActiveMB;
+            let dateInput = document.getElementById('formDate');
+            dateInput.value = latestRec.date;
+            toggleDateClass(dateInput);
+            document.getElementById('formTypeDiv').style.display = 'none';
+            document.getElementById('formJeDiv').style.display = 'none';
+            document.getElementById('formOfficeDiv').style.display = 'none';
+            document.getElementById('formSizeDiv').style.display = 'block';
+            document.getElementById('formSize').value = latestRec.size;
+            closeModal('actionCenterModal');
+            openModal('actionFormModal');
+        }
+
+        function toggleFormTarget() {
+            let type = document.getElementById('formTargetType').value;
+            if (type === 'JE') {
+                document.getElementById('formJeDiv').style.display = 'block';
+                document.getElementById('formOfficeDiv').style.display = 'none';
+            } else {
+                document.getElementById('formJeDiv').style.display = 'none';
+                document.getElementById('formOfficeDiv').style.display = 'block';
+            }
+        }
+
+        function saveActionForm() {
+            let type = document.getElementById('formActionType').value;
+            let mbNo = document.getElementById('formMbNo').value;
+            let date = document.getElementById('formDate').value;
+            if (!date) { showToast('कृपया दिनांक निवडा!', true); return; }
+
+            if (type === 'दुरुस्ती') {
+                let newSize = document.getElementById('formSize').value;
+                mbRecords.forEach(rec => { if (rec.mbNo === mbNo) rec.size = newSize; });
+                localStorage.setItem('mb_records', JSON.stringify(mbRecords));
+                closeModal('actionFormModal');
+                loadData();
+                showToast('दुरुस्ती यशस्वीरित्या झाली!');
+                openActionCenter(mbNo);
+                return;
+            }
+
+            let targetType = document.getElementById('formTargetType').value;
+            let detail = '';
+            let sourceType = '';
+            
+            if (targetType === 'JE') {
+                detail = document.getElementById('formJE').value;
+                sourceType = 'JE';
+                if (!detail) { showToast('कृपया JE निवडा!', true); return; }
+            } else {
+                detail = document.getElementById('formOffice').value.trim();
+                sourceType = 'Office';
+                if (!detail) { showToast('कृपया कार्यालयाचे नाव टाका!', true); return; }
+            }
+
+            let size = 'लहान';
+            mbRecords.forEach(rec => { if (rec.mbNo === mbNo) size = rec.size; });
+            
+            mbRecords.push({ type: type, size: size, mbNo: mbNo, detail: detail, sourceType: sourceType, date: date });
+            localStorage.setItem('mb_records', JSON.stringify(mbRecords));
+            
+            closeModal('actionFormModal');
+            loadData();
+            showToast('यशस्वीरित्या नोंद झाली!');
+            openActionCenter(mbNo);
+        }
+
+        function showHistory() {
+            let historyList = document.getElementById('historyList');
+            historyList.innerHTML = '';
+            let filtered = mbRecords.filter(rec => rec.mbNo === currentActiveMB);
+            if (filtered.length === 0) {
+                historyList.innerHTML = '<p style="text-align:center;">इतिहास उपलब्ध नाही.</p>';
+            } else {
+                filtered.forEach((rec) => {
+                    let actionText = rec.type === 'दिली' ? `दिली (${rec.detail})` : `मिळाली (${rec.detail})`;
+                    let bgColor = rec.type === 'दिली' ? '#fff3e0' : '#e8f5e9';
+                    let borderColor = rec.type === 'दिली' ? '#f57c00' : '#2e7d32';
+                    historyList.innerHTML += `
+                        <div class="history-item" style="background:${bgColor}; border-left-color:${borderColor};">
+                            <div style="font-size:12px; color:#666; margin-bottom:4px;">दिनांक: ${formatDate(rec.date)}</div>
+                            <div style="font-weight:bold; font-size:13px;">${actionText}</div>
+                        </div>
+                    `;
+                });
+            }
+            closeModal('actionCenterModal');
+            openModal('historyModal');
+        }
+
+        function goToPage(url) { window.location.href = url; }
+
+        function printMBReport() {
+            let latestRec = null;
+            mbRecords.forEach(rec => { if (rec.mbNo === currentActiveMB) latestRec = rec; });
+            if(!latestRec) return;
+            let printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html><head><title>MB Report</title><style>body{font-family:Arial;padding:20px;} h2{text-align:center;} table{width:100%; border-collapse:collapse; margin-top:20px;} th,td{border:1px solid #333; padding:8px; text-align:left;}</style></head><body>
+                <h2>मोजमाप पुस्तिका (M.B.) तपशील</h2>
+                <table>
+                    <tr><th>M.B. क्रमांक</th><td>${latestRec.mbNo}</td></tr>
+                    <tr><th>आकार</th><td>${latestRec.size}</td></tr>
+                    <tr><th>सध्याची स्थिती</th><td>${latestRec.type} (${latestRec.detail})</td></tr>
+                    <tr><th>दिनांक</th><td>${formatDate(latestRec.date)}</td></tr>
+                </table>
+                <p style="text-align:right; margin-top:30px; font-size:12px;">Created by Vitthal Kokate Patil<br>Mob: 8446556141</p>
+                </body></html>
+            `);
+            printWindow.document.close();
+            printWindow.focus();
+            setTimeout(() => { printWindow.print(); printWindow.close(); }, 500);
+        }
+
+        window.onclick = function(event) {
+            if (event.target.classList.contains('custom-modal')) {
+                event.target.style.display = 'none';
+                if(event.target.id === 'searchResultModal') document.getElementById('smartSearchInput').value = '';
+            }
+        }
+        
+        history.pushState({ modalOpen: false }, '');
+        window.onload = loadData;
+    </script>
+</body>
+</html>
