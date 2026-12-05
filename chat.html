@@ -26,11 +26,6 @@
     </section>
 
     <section class="panel ow-chat-main-panel" aria-label="Office Chat संदेश">
-      <div class="ow-chat-conversation-bar">
-        <div class="ow-chat-conversation-title" id="conversationTitle">Common Chat</div>
-        <div class="ow-chat-conversation-subtitle" id="conversationSubtitle">सामायिक कार्यालयीन संवाद</div>
-      </div>
-
       <div class="chatbox ow-chat-message-list" id="messages" role="log" aria-live="polite" aria-relevant="additions text"></div>
 
       <div class="ow-chat-reply-preview" id="replyPreview" hidden>
@@ -198,17 +193,6 @@
     });
   }
 
-  function updateConversationHeading() {
-    const target = $('target').value;
-    if (mode === 'common') {
-      $('conversationTitle').textContent = 'Common Chat';
-      $('conversationSubtitle').textContent = 'सामायिक कार्यालयीन संवाद';
-    } else {
-      $('conversationTitle').textContent = isAdmin ? getUserName(target) : 'Admin';
-      $('conversationSubtitle').textContent = 'वैयक्तिक संदेश';
-    }
-  }
-
   function initUsers() {
     const users = getUsers();
     const target = $('target');
@@ -237,7 +221,6 @@
     replyTo = null;
     updateReplyPreview();
     $('emojiPicker').hidden = true;
-    updateConversationHeading();
     render();
   };
 
@@ -351,8 +334,7 @@
     const messages = currentConversationMessages();
     if (!messages.length) {
       box.innerHTML = '<div class="empty ow-chat-empty"><i class="fa-regular fa-comments" aria-hidden="true"></i><strong>अद्याप संदेश नाहीत</strong><span>संवाद सुरू करण्यासाठी खाली संदेश लिहा.</span></div>';
-      updateConversationHeading();
-      return;
+        return;
     }
 
     const parts = [];
@@ -392,7 +374,6 @@
     }
     box.innerHTML = parts.join('');
     box.scrollTop = box.scrollHeight;
-    updateConversationHeading();
   }
 
   function updateReplyPreview() {
@@ -525,7 +506,7 @@
   }
 
   $('sendForm').addEventListener('submit', sendMessage);
-  $('target').addEventListener('change', () => { replyTo = null; updateReplyPreview(); updateConversationHeading(); render(); });
+  $('target').addEventListener('change', () => { replyTo = null; updateReplyPreview(); render(); });
   $('cancelReply').addEventListener('click', () => { replyTo = null; updateReplyPreview(); });
   $('imageButton').addEventListener('click', () => $('imageInput').click());
   $('pdfButton').addEventListener('click', () => $('pdfInput').click());
