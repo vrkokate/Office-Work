@@ -2,7 +2,7 @@
 <html lang="mr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
   <title>Office Chat</title>
   <meta name="theme-color" content="#020d1b">
   <script src="app-shell.js" defer></script>
@@ -26,7 +26,7 @@
       <div class="ow-chat-conversation-bar" id="conversationBar">
         <button type="button" class="ow-chat-conversation-back" id="conversationBack" aria-label="चॅट यादीकडे परत जा"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
         <span id="conversationAvatar" class="ow-chat-conversation-avatar"><i class="fa-solid fa-people-group" aria-hidden="true"></i></span>
-        <span class="ow-chat-conversation-title" id="conversationTitle">PWD Group</span>
+        <span class="ow-chat-conversation-title" id="conversationTitle">Chat Box</span>
       </div>
       <div class="chatbox ow-chat-message-list" id="messages" role="log" aria-live="polite" aria-relevant="additions text"></div>
 
@@ -40,14 +40,27 @@
       </div>
 
       <div class="ow-chat-attachment-preview" id="attachmentPreview" hidden aria-live="polite"></div>
+      <div class="ow-chat-recording-status" id="voiceRecordingStatus" hidden aria-live="polite">
+        <span class="ow-chat-recording-dot" aria-hidden="true"></span>
+        <span id="voiceRecordingText">व्हॉइस मेसेज रेकॉर्ड होत आहे...</span>
+        <button type="button" id="cancelVoiceRecording" aria-label="रेकॉर्डिंग रद्द करा" title="रद्द करा"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      </div>
 
       <form id="sendForm" class="ow-chat-composer" autocomplete="off">
         <div class="ow-chat-composer-tools">
           <div class="ow-chat-emoji-wrap">
             <button type="button" id="emojiButton" class="ow-chat-icon-button" aria-label="इमोजी निवडा" title="इमोजी"><i class="fa-regular fa-face-smile" aria-hidden="true"></i></button>
             <div class="ow-chat-emoji-picker" id="emojiPicker" hidden aria-label="इमोजी निवडा">
-              <button type="button">😀</button><button type="button">😃</button><button type="button">😊</button><button type="button">🙏</button><button type="button">👍</button><button type="button">👏</button>
-              <button type="button">❤️</button><button type="button">🎉</button><button type="button">✅</button><button type="button">🌹</button><button type="button">🙂</button><button type="button">😄</button>
+              <div class="ow-chat-emoji-heading">वारंवार वापरले जाणारे इमोजी</div>
+              <div class="ow-chat-emoji-grid">
+                <button type="button">😀</button><button type="button">😃</button><button type="button">😄</button><button type="button">😁</button><button type="button">😆</button><button type="button">😂</button>
+                <button type="button">🤣</button><button type="button">😊</button><button type="button">🙂</button><button type="button">😉</button><button type="button">😍</button><button type="button">🥰</button>
+                <button type="button">😘</button><button type="button">😎</button><button type="button">🤔</button><button type="button">😢</button><button type="button">😭</button><button type="button">😡</button>
+                <button type="button">🙏</button><button type="button">👍</button><button type="button">👎</button><button type="button">👏</button><button type="button">🙌</button><button type="button">🤝</button>
+                <button type="button">❤️</button><button type="button">🧡</button><button type="button">💛</button><button type="button">💚</button><button type="button">💙</button><button type="button">💔</button>
+                <button type="button">🎉</button><button type="button">🎂</button><button type="button">🌹</button><button type="button">🌞</button><button type="button">✅</button><button type="button">❌</button>
+                <button type="button">💯</button><button type="button">🔥</button><button type="button">⭐</button><button type="button">🏆</button><button type="button">☕</button><button type="button">🙏</button>
+              </div>
             </div>
           </div>
           <button type="button" id="imageButton" class="ow-chat-icon-button" aria-label="फोटो निवडा" title="फोटो निवडा"><i class="fa-regular fa-image" aria-hidden="true"></i></button>
@@ -59,7 +72,7 @@
         <input id="cameraInput" class="ow-chat-hidden-input" type="file" accept="image/*" capture="environment">
         <label for="message" class="ow-chat-visually-hidden">संदेश लिहा</label>
         <textarea id="message" class="ow-chat-message-input" rows="1" placeholder="संदेश लिहा..." aria-label="संदेश लिहा"></textarea>
-        <button class="ow-chat-send-button" type="submit" id="sendButton" aria-label="संदेश पाठवा" title="पाठवा"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></button>
+        <button class="ow-chat-send-button" type="submit" id="sendButton" aria-label="व्हॉइस मेसेज रेकॉर्ड करा" title="व्हॉइस मेसेज रेकॉर्ड करा"><i id="sendButtonIcon" class="fa-solid fa-microphone" aria-hidden="true"></i></button>
       </form>
     </section>
   </main>
@@ -95,6 +108,11 @@
   let replyTo = null;
   let dbPromise = null;
   let activeObjectUrls = [];
+  let voiceRecorder = null;
+  let voiceStream = null;
+  let voiceChunks = [];
+  let voiceDiscardOnStop = false;
+  let voiceProcessing = false;
 
   const $ = (id) => document.getElementById(id);
 
@@ -132,9 +150,23 @@
   if (chatMainPanel) chatHeadingObserver.observe(chatMainPanel, { childList: true, subtree: true });
   window.addEventListener('pageshow', removeLegacyConversationHeading);
 
-  // Keep the Office Chat shell aligned to the visible screen area when the
-  // Android/iOS on-screen keyboard opens. Only the message list is allowed to
-  // shrink/scroll; the shared header and composer stay in their fixed places.
+  function scrollMessagesToBottom() {
+    const box = $('messages');
+    if (!box || $('chatMainPanel')?.hidden) return;
+    const moveToLatest = () => { box.scrollTop = box.scrollHeight; };
+    requestAnimationFrame(() => {
+      moveToLatest();
+      requestAnimationFrame(() => {
+        moveToLatest();
+        // Some Android WebViews finish keyboard/composer reflow one frame later.
+        setTimeout(moveToLatest, 90);
+      });
+    });
+  }
+
+  // Keep the Office Chat shell aligned to the actually visible screen area.
+  // Android WebView can resize the visual viewport in a separate frame after
+  // the keyboard opens/closes, so reflow and bottom-scroll are synchronized.
   const syncChatVisibleViewport = () => {
     const viewport = window.visualViewport;
     const visibleHeight = viewport && viewport.height ? viewport.height :
@@ -142,6 +174,7 @@
     const visibleTop = viewport ? viewport.offsetTop : 0;
     document.documentElement.style.setProperty('--ow-chat-visible-height', `${Math.max(1, Math.round(visibleHeight))}px`);
     document.documentElement.style.setProperty('--ow-chat-visible-top', `${Math.max(0, Math.round(visibleTop))}px`);
+    if (document.activeElement === $('message')) scrollMessagesToBottom();
   };
   syncChatVisibleViewport();
   window.addEventListener('resize', syncChatVisibleViewport, { passive: true });
@@ -305,8 +338,10 @@
       const type = String(first.type || '').toLowerCase();
       const name = String(first.name || '').toLowerCase();
       if (type.startsWith('image/')) preview = '📷 फोटो';
-      else if (type.startsWith('video/') || /\.(mp4|m4v|webm|mov|ogv)$/.test(name)) preview = '🎬 व्हिडिओ';
-      else preview = '📎 PDF / फाईल';
+      else if (type.startsWith('audio/')) preview = '🎤 व्हॉइस मेसेज';
+      else if (type.startsWith('video/') || /\.(mp4|m4v|mov|ogv)$/.test(name)) preview = '🎬 व्हिडिओ';
+      else if (type === 'application/pdf' || name.endsWith('.pdf')) preview = '📄 PDF';
+      else preview = '📎 फाईल';
       if (message.attachments.length > 1) preview += ` आणि ${message.attachments.length - 1} फाईल`;
     }
     if (!preview) preview = 'संदेश';
@@ -335,12 +370,12 @@
     const commonPreview = lastCommon && lastCommon.from !== me
       ? `${getUserName(lastCommon.from)}: ${contactMessagePreview(lastCommon).replace(/^तुम्ही:\s*/, '')}`
       : contactMessagePreview(lastCommon);
-    const commonSearch = `PWD Group Common Chat सामायिक कार्यालयीन संवाद ${commonPreview}`.toLocaleLowerCase('mr');
+    const commonSearch = `Chat Box Common Chat सामायिक कार्यालयीन संवाद ${commonPreview}`.toLocaleLowerCase('mr');
     if (!query || commonSearch.includes(query)) {
       const unreadMarkup = commonUnread ? `<span class="ow-chat-user-unread">${commonUnread > 99 ? '99+' : commonUnread}</span>` : '';
       const time = lastCommon ? formatContactTime(lastCommon.time) : '';
       const ticks = lastCommon?.from === me ? `<span class="ow-chat-list-ticks${Array.isArray(lastCommon.readBy) && lastCommon.readBy.length ? ' is-read' : ''}">✓✓</span>` : '';
-      items.push(`<button type="button" class="ow-chat-user-row ow-chat-group-row" data-open-common="true"><span class="ow-chat-group-avatar" aria-hidden="true"><i class="fa-solid fa-people-group"></i></span><span class="ow-chat-user-copy"><strong>PWD Group</strong><span>${ticks}${escapeHtml(commonPreview)}</span></span><span class="ow-chat-user-trailing"><time>${escapeHtml(time)}</time>${unreadMarkup}</span></button>`);
+      items.push(`<button type="button" class="ow-chat-user-row ow-chat-group-row" data-open-common="true"><span class="ow-chat-group-avatar" aria-hidden="true"><i class="fa-solid fa-people-group"></i></span><span class="ow-chat-user-copy"><strong>Chat Box</strong><span>${ticks}${escapeHtml(commonPreview)}</span></span><span class="ow-chat-user-trailing"><time>${escapeHtml(time)}</time>${unreadMarkup}</span></button>`);
     }
 
     if (isAdmin) {
@@ -414,18 +449,68 @@
     conversationOpen = false;
     activeTarget = '';
     mode = 'common';
+    replyTo = null;
+    updateReplyPreview();
     $('privateUserList').hidden = false;
     $('chatMainPanel').hidden = true;
     $('privateUserSearch').value = $('privateUserSearch').value || '';
     renderConversationList();
   }
 
+  // Treat an open conversation as one history step. This makes the Android
+  // system Back, browser Back, and the app header Back all return to the chat
+  // list first; only the next Back leaves Office Chat for the dashboard.
+  function pushConversationHistoryState() {
+    if (history.state && history.state.__owChatConversation) return;
+    try {
+      const nextState = Object.assign({}, history.state || {}, { __owChatConversation: true });
+      history.pushState(nextState, '', location.href);
+    } catch (error) {
+      console.warn('Chat conversation Back state जोडता आले नाही:', error);
+    }
+  }
+
+  function requestConversationBack() {
+    if (!conversationOpen) return false;
+    if (history.state && history.state.__owChatConversation) {
+      history.back();
+    } else {
+      // Safe fallback for browsers/WebViews that do not retain pushState.
+      showConversationList();
+    }
+    return true;
+  }
+
+  // Called by app-shell.js after any modal has had the first chance to close.
+  // It consumes the Back event only while a conversation is actually open.
+  window.__officeWorkHandlePageBack = function () {
+    if (!conversationOpen) return false;
+    showConversationList();
+    return true;
+  };
+  // The shared blue header has its own Back control; let it consume the
+  // conversation history step instead of jumping straight to the dashboard.
+  window.__officeWorkHandleBackButton = requestConversationBack;
+
+  // If the user chooses the Home icon directly, keep the cached Chat page in
+  // its list view so opening Chat again never restores a stale conversation.
+  window.addEventListener('pagehide', function () {
+    if (!conversationOpen) return;
+    if (history.state && history.state.__owChatConversation) {
+      const nextState = Object.assign({}, history.state);
+      delete nextState.__owChatConversation;
+      try { history.replaceState(nextState, '', location.href); }
+      catch (error) { console.warn('Chat history state reset करता आले नाही:', error); }
+    }
+    showConversationList();
+  });
+
   function setConversationHeader(type, userId = '') {
     const avatar = $('conversationAvatar');
     const title = $('conversationTitle');
     if (type === 'common') {
       avatar.innerHTML = '<i class="fa-solid fa-people-group" aria-hidden="true"></i>';
-      title.textContent = 'PWD Group';
+      title.textContent = 'Chat Box';
       return;
     }
     const user = getUsers()[userId] || {};
@@ -436,6 +521,7 @@
   }
 
   function openCommonConversation() {
+    pushConversationHistoryState();
     mode = 'common';
     conversationOpen = true;
     setConversationHeader('common');
@@ -450,6 +536,7 @@
 
   function openPrivateConversation(userId) {
     if (!isAdmin) return;
+    pushConversationHistoryState();
     mode = 'private';
     activeTarget = userId;
     conversationOpen = true;
@@ -462,7 +549,7 @@
     render();
   }
 
-  window.setMode = () => showConversationList();
+  window.setMode = () => requestConversationBack();
 
 
   function currentConversationMessages() {
@@ -561,18 +648,35 @@
     }).join('');
   }
 
+  function messageAttachmentSummary(message) {
+    const attachments = Array.isArray(message?.attachments) ? message.attachments : [];
+    if (!attachments.length) return message?.text ? String(message.text) : 'संदेश';
+    const first = attachments[0] || {};
+    const type = String(first.type || '').toLowerCase();
+    const name = String(first.name || '').toLowerCase();
+    if (type.startsWith('image/')) return '📷 फोटो';
+    if (type.startsWith('video/') || /\.(mp4|m4v|mov|ogv)$/.test(name)) return '🎥 व्हिडिओ';
+    if (type.startsWith('audio/') || /\.(webm|ogg|mp3|m4a|wav|aac|opus)$/.test(name)) return '🎤 व्हॉइस मेसेज';
+    if (type === 'application/pdf' || name.endsWith('.pdf')) return '📄 PDF';
+    return '📎 फाईल';
+  }
+
   function attachmentMarkup(attachment, url) {
     const name = escapeHtml(attachment.name || 'फाईल');
     const size = formatSize(Number(attachment.size) || 0);
     const type = String(attachment.type || '').toLowerCase();
     const lowerName = String(attachment.name || '').toLowerCase();
     const isImage = type.startsWith('image/');
-    const isVideo = type.startsWith('video/') || /\.(mp4|m4v|webm|mov|ogv)$/.test(lowerName);
+    const isAudio = type.startsWith('audio/') || /\.(ogg|mp3|m4a|wav|aac|opus)$/.test(lowerName) || (type.includes('webm') && !type.startsWith('video/'));
+    const isVideo = type.startsWith('video/') || (!isAudio && /\.(mp4|m4v|webm|mov|ogv)$/.test(lowerName));
     if (isImage) {
       return `<div class=\"ow-chat-image-attachment\"><button type=\"button\" class=\"ow-chat-image-open\" data-image-url=\"${escapeHtml(url)}\" data-image-name=\"${name}\" aria-label=\"${name} फोटो उघडा\"><img src=\"${escapeHtml(url)}\" alt=\"${name}\" loading=\"lazy\"></button><a class=\"ow-chat-download\" href=\"${escapeHtml(url)}\" download=\"${name}\" aria-label=\"${name} डाउनलोड करा\" title=\"डाउनलोड करा\"><i class=\"fa-solid fa-download\"></i></a></div>`;
     }
     if (isVideo) {
       return `<div class=\"ow-chat-video-attachment\"><video controls playsinline preload=\"metadata\" src=\"${escapeHtml(url)}\" aria-label=\"${name}\"></video><a class=\"ow-chat-download\" href=\"${escapeHtml(url)}\" download=\"${name}\" aria-label=\"${name} डाउनलोड करा\" title=\"डाउनलोड करा\"><i class=\"fa-solid fa-download\"></i></a></div>`;
+    }
+    if (isAudio) {
+      return `<div class="ow-chat-audio-attachment"><span class="ow-chat-audio-icon"><i class="fa-solid fa-microphone" aria-hidden="true"></i></span><audio controls preload="metadata" src="${escapeHtml(url)}" aria-label="${name}"></audio><a class="ow-chat-audio-download" href="${escapeHtml(url)}" download="${name}" aria-label="व्हॉइस मेसेज डाउनलोड करा" title="डाउनलोड करा"><i class="fa-solid fa-download"></i></a></div>`;
     }
     return `<div class=\"ow-chat-pdf-attachment\"><span class=\"ow-chat-pdf-icon\"><i class=\"fa-solid fa-file-pdf\"></i></span><span class=\"ow-chat-file-info\"><strong>${name}</strong><small>${size} • PDF</small></span><a class=\"ow-chat-file-open\" href=\"${escapeHtml(url)}\" target=\"_blank\" rel=\"noopener\" aria-label=\"PDF उघडा\" title=\"PDF उघडा\"><i class=\"fa-solid fa-arrow-up-right-from-square\"></i></a><a class=\"ow-chat-download\" href=\"${escapeHtml(url)}\" download=\"${name}\" aria-label=\"${name} डाउनलोड करा\" title=\"डाउनलोड करा\"><i class=\"fa-solid fa-download\"></i></a></div>`;
   }
@@ -585,7 +689,8 @@
     const messages = currentConversationMessages();
     if (!messages.length) {
       box.innerHTML = '<div class="empty ow-chat-empty"><i class="fa-regular fa-comments" aria-hidden="true"></i><strong>अद्याप संदेश नाहीत</strong><span>संवाद सुरू करण्यासाठी खाली संदेश लिहा.</span></div>';
-        return;
+      scrollMessagesToBottom();
+      return;
     }
 
     const parts = [];
@@ -601,7 +706,7 @@
       let replyMarkup = '';
       if (message.replyTo) {
         const parent = getMsgs().find((item) => item.id === message.replyTo);
-        if (parent) replyMarkup = `<div class="ow-chat-quoted-message"><strong>${escapeHtml(getUserName(parent.from))}</strong><span>${escapeHtml(parent.text || (parent.attachments?.length ? 'फाईल' : 'संदेश'))}</span></div>`;
+        if (parent) replyMarkup = `<button type="button" class="ow-chat-quoted-message" data-jump-to="${escapeHtml(parent.id)}" aria-label="मूळ संदेश पहा"><strong>${escapeHtml(getUserName(parent.from))}</strong><span>${escapeHtml(messageAttachmentSummary(parent))}</span></button>`;
       }
       let filesMarkup = '';
       for (const attachment of (Array.isArray(message.attachments) ? message.attachments : [])) {
@@ -622,10 +727,10 @@
       const linkMarkup = linkPreviewMarkup(message.text);
       const hasMedia = Boolean(filesMarkup || linkMarkup);
       const senderAvatar = mode === 'common' && !mine ? messageAvatarMarkup(message.from) : '';
-      parts.push(`<article class="ow-chat-message-row ${mine ? 'is-mine' : 'is-theirs'}" data-message-id="${escapeHtml(message.id)}">${senderAvatar}<div class="ow-chat-bubble ${mine ? 'ow-chat-bubble--mine' : 'ow-chat-bubble--theirs'}${hasMedia ? ' has-media' : ''}">${mode === 'common' && !mine ? `<div class="ow-chat-sender">${escapeHtml(sender)}</div>` : ''}${replyMarkup}${message.text ? `<div class="ow-chat-message-text">${renderTextWithLinks(message.text)}</div>` : ''}${linkMarkup ? `<div class="ow-chat-link-previews">${linkMarkup}</div>` : ''}${filesMarkup ? `<div class="ow-chat-message-files">${filesMarkup}</div>` : ''}${reactionsMarkup}<div class="ow-chat-message-meta"><time>${escapeHtml(time)}</time></div></div></article>`);
+      parts.push(`<article class="ow-chat-message-row ${mine ? 'is-mine' : 'is-theirs'}" data-message-id="${escapeHtml(message.id)}">${senderAvatar}<div class="ow-chat-bubble ${mine ? 'ow-chat-bubble--mine' : 'ow-chat-bubble--theirs'}${hasMedia ? ' has-media' : ''}">${mode === 'common' && !mine ? `<div class="ow-chat-sender">${escapeHtml(sender)}</div>` : ''}${replyMarkup}${message.text ? `<div class="ow-chat-message-text">${renderTextWithLinks(message.text)}</div>` : ''}${linkMarkup ? `<div class="ow-chat-link-previews">${linkMarkup}</div>` : ''}${filesMarkup ? `<div class="ow-chat-message-files">${filesMarkup}</div>` : ''}${reactionsMarkup}<div class="ow-chat-message-actions"><button type="button" class="ow-chat-inline-reply" data-reply-id="${escapeHtml(message.id)}" aria-label="या संदेशाला उत्तर द्या" title="उत्तर द्या"><i class="fa-solid fa-reply" aria-hidden="true"></i><span>उत्तर</span></button><time>${escapeHtml(time)}</time></div></div></article>`);
     }
     box.innerHTML = parts.join('');
-    box.scrollTop = box.scrollHeight;
+    scrollMessagesToBottom();
   }
 
   function updateReplyPreview() {
@@ -634,7 +739,7 @@
     const parent = getMsgs().find((item) => item.id === replyTo);
     if (!parent) { replyTo = null; preview.hidden = true; return; }
     $('replyName').textContent = getUserName(parent.from);
-    $('replyText').textContent = parent.text || (parent.attachments?.length ? 'फाईल' : 'संदेश');
+    $('replyText').textContent = messageAttachmentSummary(parent);
     preview.hidden = false;
   }
 
@@ -654,10 +759,12 @@
       const lowerName = file.name.toLowerCase();
       const isImage = file.type.startsWith('image/');
       const isPdf = file.type === 'application/pdf' || lowerName.endsWith('.pdf');
-      const isVideo = file.type.startsWith('video/') || /\.(mp4|m4v|webm|mov|ogv)$/.test(lowerName);
-      if (!isImage && !isPdf && !isVideo) return `${file.name}: फक्त फोटो, PDF किंवा व्हिडिओ फाईल जोडता येईल.`;
+      const isAudio = file.type.startsWith('audio/') || /\.(ogg|mp3|m4a|wav|aac|opus)$/.test(lowerName) || (file.type.includes('webm') && !file.type.startsWith('video/'));
+      const isVideo = file.type.startsWith('video/') || (!isAudio && /\.(mp4|m4v|webm|mov|ogv)$/.test(lowerName));
+      if (!isImage && !isPdf && !isVideo && !isAudio) return `${file.name}: फक्त फोटो, PDF, व्हिडिओ किंवा व्हॉइस मेसेज जोडता येईल.`;
       if (isImage && file.size > MAX_IMAGE_BYTES) return `${file.name}: फोटोची मर्यादा 10 MB आहे.`;
       if (isPdf && file.size > MAX_PDF_BYTES) return `${file.name}: PDF ची मर्यादा 25 MB आहे.`;
+      if (isAudio && file.size > MAX_IMAGE_BYTES) return `${file.name}: ऑडिओची मर्यादा 10 MB आहे.`;
       if (isVideo && file.size > MAX_TOTAL_BYTES) return `${file.name}: व्हिडिओची मर्यादा 50 MB आहे.`;
       total += file.size;
     }
@@ -676,21 +783,164 @@
 
   function renderStagedFiles() {
     const wrap = $('attachmentPreview');
-    if (!stagedFiles.length) { wrap.hidden = true; wrap.innerHTML = ''; return; }
+    if (!stagedFiles.length) { wrap.hidden = true; wrap.innerHTML = ''; updateComposerAction(); return; }
     wrap.hidden = false;
     wrap.innerHTML = stagedFiles.map((file, index) => {
       const lowerName = file.name.toLowerCase();
       const isImage = file.type.startsWith('image/');
-      const isVideo = file.type.startsWith('video/') || /\.(mp4|m4v|webm|mov|ogv)$/.test(lowerName);
-      const icon = isImage ? 'fa-image' : (isVideo ? 'fa-video' : 'fa-file-pdf');
+      const isAudio = file.type.startsWith('audio/') || /\.(ogg|mp3|m4a|wav|aac|opus)$/.test(lowerName) || (file.type.includes('webm') && !file.type.startsWith('video/'));
+      const isVideo = file.type.startsWith('video/') || (!isAudio && /\.(mp4|m4v|webm|mov|ogv)$/.test(lowerName));
+      const icon = isImage ? 'fa-image' : (isAudio ? 'fa-microphone' : (isVideo ? 'fa-video' : 'fa-file-pdf'));
       return `<div class="ow-chat-staged-file"><i class="fa-solid ${icon}" aria-hidden="true"></i><span>${escapeHtml(file.name)} <small>${formatSize(file.size)}</small></span><button type="button" data-remove-staged="${index}" aria-label="${escapeHtml(file.name)} काढा"><i class="fa-solid fa-xmark"></i></button></div>`;
     }).join('');
+    updateComposerAction();
+  }
+
+  function updateComposerAction() {
+    const button = $('sendButton');
+    const icon = $('sendButtonIcon');
+    if (!button || !icon) return;
+    const isRecording = !!(voiceRecorder && voiceRecorder.state === 'recording');
+    const hasContent = Boolean($('message').value.trim() || stagedFiles.length);
+    if (voiceProcessing) {
+      icon.className = 'fa-solid fa-spinner fa-spin';
+      button.disabled = true;
+      button.classList.remove('is-recording');
+      button.setAttribute('aria-label', 'व्हॉइस मेसेज तयार होत आहे');
+      button.title = 'व्हॉइस मेसेज तयार होत आहे';
+    } else if (isRecording) {
+      icon.className = 'fa-solid fa-stop';
+      button.disabled = false;
+      button.classList.add('is-recording');
+      button.setAttribute('aria-label', 'रेकॉर्डिंग थांबवून व्हॉइस मेसेज पाठवा');
+      button.title = 'रेकॉर्डिंग थांबवा आणि पाठवा';
+    } else if (hasContent) {
+      icon.className = 'fa-solid fa-paper-plane';
+      button.disabled = false;
+      button.classList.remove('is-recording');
+      button.setAttribute('aria-label', 'संदेश पाठवा');
+      button.title = 'संदेश पाठवा';
+    } else {
+      icon.className = 'fa-solid fa-microphone';
+      button.disabled = false;
+      button.classList.remove('is-recording');
+      button.setAttribute('aria-label', 'व्हॉइस मेसेज रेकॉर्ड करा');
+      button.title = 'व्हॉइस मेसेज रेकॉर्ड करा';
+    }
+  }
+
+  function releaseVoiceStream() {
+    if (voiceStream) voiceStream.getTracks().forEach((track) => track.stop());
+    voiceStream = null;
+  }
+
+  async function startVoiceRecording() {
+    if (!navigator.mediaDevices?.getUserMedia || typeof window.MediaRecorder === 'undefined') {
+      alert('या डिव्हाइस/ब्राउझरमध्ये व्हॉइस मेसेज रेकॉर्डिंग उपलब्ध नाही. Microphone परवानगी द्या आणि HTTPS वर अॅप उघडा.');
+      return;
+    }
+    if (voiceRecorder || voiceProcessing) return;
+    try {
+      voiceStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      const supportedTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+      const mimeType = supportedTypes.find((type) => window.MediaRecorder.isTypeSupported?.(type)) || '';
+      voiceRecorder = new MediaRecorder(voiceStream, mimeType ? { mimeType } : undefined);
+      voiceChunks = [];
+      voiceDiscardOnStop = false;
+      voiceRecorder.addEventListener('dataavailable', (event) => {
+        if (event.data && event.data.size) voiceChunks.push(event.data);
+      });
+      voiceRecorder.addEventListener('error', (event) => {
+        console.error('Voice recording error:', event.error || event);
+        voiceDiscardOnStop = true;
+        alert('व्हॉइस मेसेज रेकॉर्ड करता आला नाही. Microphone परवानगी तपासा.');
+        releaseVoiceStream();
+        voiceRecorder = null;
+        voiceProcessing = false;
+        $('voiceRecordingStatus').hidden = true;
+        updateComposerAction();
+      });
+      voiceRecorder.addEventListener('stop', async () => {
+        const recorder = voiceRecorder;
+        const type = recorder?.mimeType || voiceChunks[0]?.type || 'audio/webm';
+        const chunks = voiceChunks.slice();
+        voiceChunks = [];
+        voiceRecorder = null;
+        releaseVoiceStream();
+        $('voiceRecordingStatus').hidden = true;
+        if (voiceDiscardOnStop) {
+          voiceDiscardOnStop = false;
+          voiceProcessing = false;
+          updateComposerAction();
+          return;
+        }
+        const blob = new Blob(chunks, { type });
+        if (!blob.size) {
+          voiceProcessing = false;
+          updateComposerAction();
+          alert('व्हॉइस मेसेज रेकॉर्ड झाला नाही. पुन्हा प्रयत्न करा.');
+          return;
+        }
+        const extension = type.includes('ogg') ? 'ogg' : (type.includes('mp4') ? 'm4a' : 'webm');
+        const voiceFile = new File([blob], `voice-message-${Date.now()}.${extension}`, { type: type.split(';')[0] || 'audio/webm' });
+        const validationError = validateFiles([voiceFile]);
+        if (validationError) {
+          voiceProcessing = false;
+          updateComposerAction();
+          alert(validationError);
+          return;
+        }
+        stagedFiles.push(voiceFile);
+        renderStagedFiles();
+        voiceProcessing = false;
+        updateComposerAction();
+        await sendMessage({ preventDefault() {} });
+      });
+      voiceRecorder.start(250);
+      $('voiceRecordingText').textContent = 'रेकॉर्डिंग सुरू आहे — पाठवण्यासाठी थांबवा';
+      $('voiceRecordingStatus').hidden = false;
+      updateComposerAction();
+      $('message').blur();
+    } catch (error) {
+      console.error('Microphone permission/recording failed:', error);
+      releaseVoiceStream();
+      voiceRecorder = null;
+      voiceProcessing = false;
+      $('voiceRecordingStatus').hidden = true;
+      updateComposerAction();
+      alert(error?.name === 'NotAllowedError' ? 'Microphone परवानगी नाकारली आहे. अॅपच्या Microphone परवानगी सुरू करा.' : 'Microphone सुरू करता आला नाही. HTTPS आणि डिव्हाइस परवानगी तपासा.');
+    }
+  }
+
+  function stopVoiceRecording(discard = false) {
+    if (!voiceRecorder || voiceRecorder.state !== 'recording') return;
+    voiceDiscardOnStop = discard;
+    voiceProcessing = !discard;
+    if (discard) {
+      $('voiceRecordingStatus').hidden = true;
+    } else {
+      $('voiceRecordingText').textContent = 'व्हॉइस मेसेज तयार होत आहे...';
+    }
+    updateComposerAction();
+    try { voiceRecorder.stop(); }
+    catch (error) {
+      console.warn('Voice recording थांबवता आले नाही:', error);
+      releaseVoiceStream();
+      voiceRecorder = null;
+      voiceProcessing = false;
+      $('voiceRecordingStatus').hidden = true;
+      updateComposerAction();
+    }
   }
 
   async function sendMessage(event) {
     event.preventDefault();
+    if (voiceRecorder && voiceRecorder.state === 'recording') {
+      stopVoiceRecording(false);
+      return;
+    }
     const text = $('message').value.trim();
-    if (!text && !stagedFiles.length) return;
+    if (!text && !stagedFiles.length) { await startVoiceRecording(); return; }
     const target = activeTarget;
     if (mode === 'private' && !target) { alert('वैयक्तिक Chat साठी आधी User निवडा.'); return; }
     if (mode === 'private' && !isAdmin && !getUsers().admin) { alert('Admin खाते उपलब्ध नाही.'); return; }
@@ -723,11 +973,14 @@
       $('cameraInput').value = '';
       $('emojiPicker').hidden = true;
       await render();
+      updateComposerAction();
+      scrollMessagesToBottom();
     } catch (error) {
       console.error(error);
       alert(error.message || 'फाईल जोडताना अडचण आली.');
     } finally {
       $('sendButton').disabled = false;
+      updateComposerAction();
     }
   }
 
@@ -748,9 +1001,15 @@
     document.querySelectorAll('.ow-chat-reaction-popover').forEach((node) => node.remove());
     const picker = document.createElement('div');
     picker.className = 'ow-chat-reaction-popover';
-    picker.innerHTML = ['👍', '❤️', '😂', '🙏', '👏', '😊'].map((emoji) => `<button type="button" data-react="${emoji}" aria-label="${emoji}">${emoji}</button>`).join('');
+    picker.innerHTML = `<button type="button" class="ow-chat-popover-reply" data-reply-message="${escapeHtml(messageId)}" aria-label="उत्तर द्या" title="उत्तर द्या"><i class="fa-solid fa-reply" aria-hidden="true"></i></button>` + ['👍', '❤️', '😂', '🙏', '👏', '😊'].map((emoji) => `<button type="button" data-react="${emoji}" aria-label="${emoji}">${emoji}</button>`).join('');
     anchor.appendChild(picker);
     picker.addEventListener('click', (event) => {
+      const replyButton = event.target.closest('[data-reply-message]');
+      if (replyButton) {
+        picker.remove();
+        setReply(replyButton.dataset.replyMessage);
+        return;
+      }
       const button = event.target.closest('[data-react]');
       if (!button) return;
       addReaction(messageId, button.dataset.react);
@@ -758,7 +1017,7 @@
   }
 
   $('sendForm').addEventListener('submit', sendMessage);
-  $('conversationBack').addEventListener('click', showConversationList);
+  $('conversationBack').addEventListener('click', requestConversationBack);
   $('privateUserRows').addEventListener('click', (event) => {
     const commonRow = event.target.closest('[data-open-common]');
     if (commonRow) { openCommonConversation(); return; }
@@ -779,6 +1038,7 @@
     if (!button) return;
     const input = $('message');
     input.value += button.textContent;
+    updateComposerAction();
     input.focus();
     $('emojiPicker').hidden = true;
   });
@@ -801,7 +1061,9 @@
   $('message').addEventListener('input', (event) => {
     event.target.style.height = 'auto';
     event.target.style.height = `${Math.min(event.target.scrollHeight, 112)}px`;
+    updateComposerAction();
   });
+  $('cancelVoiceRecording').addEventListener('click', () => stopVoiceRecording(true));
   $('attachmentPreview').addEventListener('click', (event) => {
     const button = event.target.closest('[data-remove-staged]');
     if (!button) return;
@@ -811,6 +1073,16 @@
   $('messages').addEventListener('click', (event) => {
     const replyButton = event.target.closest('[data-reply-id]');
     if (replyButton) { setReply(replyButton.dataset.replyId); return; }
+    const jumpButton = event.target.closest('[data-jump-to]');
+    if (jumpButton) {
+      const original = $('messages').querySelector(`[data-message-id="${CSS.escape(jumpButton.dataset.jumpTo)}"]`);
+      if (original) {
+        original.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        original.classList.add('ow-chat-message-highlight');
+        setTimeout(() => original.classList.remove('ow-chat-message-highlight'), 1000);
+      }
+      return;
+    }
     const reaction = event.target.closest('[data-message-id][data-reaction]');
     if (reaction) { addReaction(reaction.dataset.messageId, reaction.dataset.reaction); return; }
     const imageButton = event.target.closest('[data-image-url]');
@@ -827,7 +1099,9 @@
   let suppressNextClickUntil = 0;
   $('messages').addEventListener('pointerdown', (event) => {
     const bubble = event.target.closest('.ow-chat-bubble');
-    if (!bubble || event.target.closest('a,button')) return;
+    const interactive = event.target.closest('a,button,video,audio');
+    const isPhotoSurface = interactive && interactive.matches('.ow-chat-image-open');
+    if (!bubble || (interactive && !isPhotoSurface)) return;
     const row = bubble.closest('[data-message-id]');
     activePress = { x: event.clientX, y: event.clientY, bubble, id: row?.dataset.messageId };
     clearTimeout(activeLongPressTimer);
@@ -837,6 +1111,12 @@
         suppressNextClickUntil = Date.now() + 500;
       }
     }, 520);
+  });
+  $('messages').addEventListener('pointermove', (event) => {
+    if (!activePress) return;
+    const dx = event.clientX - activePress.x;
+    const dy = event.clientY - activePress.y;
+    if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) clearTimeout(activeLongPressTimer);
   });
   $('messages').addEventListener('pointerup', (event) => {
     clearTimeout(activeLongPressTimer);
@@ -852,7 +1132,8 @@
   $('messages').addEventListener('pointercancel', () => { clearTimeout(activeLongPressTimer); activePress = null; });
   $('messages').addEventListener('contextmenu', (event) => {
     const bubble = event.target.closest('.ow-chat-bubble');
-    if (!bubble || event.target.closest('a,button')) return;
+    const interactive = event.target.closest('a,button,video,audio');
+    if (!bubble || (interactive && !interactive.matches('.ow-chat-image-open'))) return;
     event.preventDefault();
     const row = bubble.closest('[data-message-id]');
     if (row) showReactionPicker(row.dataset.messageId, bubble);
@@ -860,6 +1141,11 @@
   $('messages').addEventListener('click', (event) => {
     if (Date.now() < suppressNextClickUntil) { event.preventDefault(); event.stopPropagation(); }
   }, true);
+  $('messages').addEventListener('load', (event) => {
+    if (event.target && event.target.tagName === 'IMG') scrollMessagesToBottom();
+  }, true);
+  $('messages').addEventListener('loadedmetadata', () => scrollMessagesToBottom(), true);
+
   $('closeImageViewer').addEventListener('click', () => { $('imageViewer').hidden = true; $('viewerImage').src = ''; });
   $('imageViewer').addEventListener('click', (event) => { if (event.target === $('imageViewer')) $('closeImageViewer').click(); });
   document.addEventListener('keydown', (event) => {
@@ -881,7 +1167,11 @@
       }
     }
   });
-  window.addEventListener('beforeunload', () => activeObjectUrls.forEach((url) => URL.revokeObjectURL(url)));
+  window.addEventListener('beforeunload', () => {
+    activeObjectUrls.forEach((url) => URL.revokeObjectURL(url));
+    if (voiceRecorder && voiceRecorder.state === 'recording') { voiceDiscardOnStop = true; try { voiceRecorder.stop(); } catch (_) {} }
+    releaseVoiceStream();
+  });
 
   initUsers();
   mode = 'common';
@@ -889,6 +1179,7 @@
   $('chatMainPanel').hidden = true;
   conversationOpen = false;
   renderConversationList();
+  updateComposerAction();
 })();
 </script>
 </body>
