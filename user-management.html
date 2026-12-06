@@ -8,13 +8,22 @@
     <button type="button" class="ow-user-tab" data-status="rejected" onclick="setStatusTab('rejected')">Rejected</button>
     <button type="button" class="ow-user-tab" data-status="all" onclick="setStatusTab('all')">All</button>
   </section>
-  <section class="ow-user-panel ow-user-summary" aria-label="एकूण वापरकर्ते आणि क्रमवारी">
+  <section class="ow-user-panel ow-user-summary" aria-label="एकूण वापरकर्ते, निवड आणि अहवाल">
     <div class="ow-user-total-tab" aria-live="polite"><span>एकूण</span><strong id="totalCount">00</strong></div>
-    <label class="ow-user-sort-tab" aria-label="क्रमवारी निवडा"><select id="sortBy" onchange="renderUsers()" aria-label="क्रमवारी निवडा"><option value="default">निवडा</option><option value="designation">पदनाम</option><option value="office">कार्यालय</option><option value="district">जिल्हा</option></select></label>
+    <label class="ow-user-sort-tab" aria-label="अहवालाचा प्रकार निवडा"><select id="sortBy" onchange="handleReportFieldChange()" aria-label="अहवालाचा प्रकार निवडा"><option value="">निवडा</option><option value="designation">पदनाम</option><option value="office">कार्यालय</option><option value="district">जिल्हा</option></select></label>
+    <button type="button" class="ow-user-report-tab" id="reportButton" onclick="showReport()" disabled>अहवाल</button>
+  </section>
+  <section class="ow-user-panel ow-user-report-filters" id="reportValuePanel" hidden>
+    <label id="reportValueLabel" for="reportValue">पदनाम निवडा</label>
+    <select id="reportValue" onchange="prepareReport()" disabled><option value="">प्रथम प्रकार निवडा</option></select>
   </section>
   <section class="ow-user-panel ow-user-list-panel">
     <div class="ow-user-list-heading"><strong>वापरकर्त्यांची यादी</strong></div>
     <div id="users" class="ow-user-table-wrap" tabindex="0" aria-label="वापरकर्त्यांची यादी"></div>
+  </section>
+  <section class="ow-user-panel ow-user-report-panel" id="reportPanel" hidden aria-live="polite">
+    <div class="ow-user-list-heading"><strong id="reportHeading">अहवाल</strong><span id="reportCount"></span></div>
+    <div id="reportContent" class="ow-user-table-wrap"></div>
   </section>
 </main>
 <div class="ow-user-modal" id="actionModal" onclick="if(event.target===this)closeAction()"><div class="ow-user-modal-card"><div class="ow-user-modal-head"><button type="button" class="ow-user-close" onclick="closeAction()" aria-label="बंद करा">×</button></div><form id="userForm" onsubmit="saveUser(event)"><input type="hidden" id="oldId">
@@ -61,11 +70,50 @@ function adminAttentionForUser(id,u){
  return {active:reasons.length>0,reasons};
 }
 function statusLabel(u){const s=statusValue(u);return s==='approved'?'Active':s==='rejected'?'Rejected':s==='deactivated'?'Deactivate':s==='paused'?'Pause':'Pending'}
-function setStatusTab(s){activeStatus=s;document.querySelectorAll('.ow-user-tab').forEach(b=>b.classList.toggle('active',b.dataset.status===s));renderUsers()}
+function currentUserRows(){
+ const data=users();
+ return Object.entries(data).filter(([id,u])=>id!=='admin'&&u.role!=='admin'&&(activeStatus==='all'||statusOf(u)===activeStatus));
+}
+function reportFieldLabel(field){return field==='designation'?'पदनाम':field==='office'?'कार्यालय':'जिल्हा'}
+function updateReportOptions(){
+ const field=$('sortBy').value,select=$('reportValue'),panel=$('reportValuePanel'),button=$('reportButton');
+ $('reportPanel').hidden=true;button.classList.remove('active');button.disabled=true;$('reportCount').textContent='';$('reportContent').innerHTML='';
+ if(!field){panel.hidden=true;select.innerHTML='<option value="">प्रथम प्रकार निवडा</option>';select.disabled=true;return}
+ const previous=select.value;
+ const values=[...new Set(currentUserRows().map(([,u])=>String(u[field]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'mr'));
+ $('reportValueLabel').textContent=reportFieldLabel(field)+' निवडा';
+ select.innerHTML='<option value="">'+reportFieldLabel(field)+' निवडा</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
+ select.disabled=values.length===0;
+ if(values.includes(previous))select.value=previous;
+ panel.hidden=false;
+ button.disabled=!select.value;
+}
+function handleReportFieldChange(){$('reportValue').value='';updateReportOptions();renderUsers()}
+function prepareReport(){
+ const ready=Boolean($('sortBy').value&&$('reportValue').value);
+ $('reportButton').disabled=!ready;
+ if(ready)buildReport();else{$('reportPanel').hidden=true;$('reportButton').classList.remove('active')}
+}
+function buildReport(){
+ const field=$('sortBy').value,value=$('reportValue').value;
+ if(!field||!value)return;
+ const rows=currentUserRows().filter(([,u])=>String(u[field]||'').trim()===value).sort((a,b)=>String(a[1].name||'').localeCompare(String(b[1].name||''),'mr'));
+ $('reportHeading').textContent=reportFieldLabel(field)+'नुसार अहवाल : '+value;
+ $('reportCount').textContent='एकूण : '+String(rows.length).padStart(2,'0');
+ let html='<table class="ow-user-report-table"><thead><tr><th>क्र.</th><th>नाव</th><th>पदनाम</th><th>कार्यालय</th><th>जिल्हा</th><th>स्थिती</th></tr></thead><tbody>';
+ rows.forEach(([id,u],i)=>{html+='<tr><td>'+(i+1)+'</td><td>'+esc(u.name||id)+'</td><td>'+esc(u.designation||'-')+'</td><td>'+esc(u.office||'-')+'</td><td>'+esc(u.district||'-')+'</td><td>'+esc(statusLabel(u))+'</td></tr>'});
+ html+='</tbody></table>';
+ $('reportContent').innerHTML=rows.length?html:'<div class="ow-user-empty">निवडलेल्या पर्यायासाठी नोंदी उपलब्ध नाहीत.</div>';
+ $('reportPanel').hidden=false;$('reportButton').classList.add('active');
+}
+function showReport(){
+ if($('reportButton').disabled){alert('अहवालासाठी प्रथम प्रकार आणि त्यातील पर्याय निवडा.');return}
+ if($('reportPanel').hidden)buildReport();else{$('reportPanel').hidden=true;$('reportButton').classList.remove('active')}
+}
+function setStatusTab(s){activeStatus=s;document.querySelectorAll('.ow-user-tab').forEach(b=>b.classList.toggle('active',b.dataset.status===s));renderUsers();updateReportOptions();if($('reportValue').value)prepareReport()}
 function renderUsers(){
  if(localStorage.getItem('userRole')!=='admin')return;
- let data=users();
- let rows=Object.entries(data).filter(([id,u])=>id!=='admin'&&u.role!=='admin'&&(activeStatus==='all'||statusOf(u)===activeStatus));
+ let rows=currentUserRows();
  const sort=$('sortBy').value;
  rows.sort((a,b)=>{if(sort==='designation')return String(a[1].designation||'').localeCompare(String(b[1].designation||''),'mr');if(sort==='office')return String(a[1].office||'').localeCompare(String(b[1].office||''),'mr');if(sort==='district')return String(a[1].district||'').localeCompare(String(b[1].district||''),'mr');return String(a[1].name||'').localeCompare(String(b[1].name||''),'mr')});
  $('totalCount').textContent=String(rows.length).padStart(2,'0');
@@ -80,7 +128,7 @@ function updateInlineStatus(id,nextStatus){
  const all=users(),u=all[id];if(!u)return;
  if(!['approved','pending','paused','deactivated','rejected'].includes(nextStatus))return;
  u.status=nextStatus;u.updatedAt=new Date().toISOString();u.adminRegistrationHandledAt=u.updatedAt;
- all[id]=u;saveAll(all);renderUsers();
+ all[id]=u;saveAll(all);renderUsers();updateReportOptions();if($('reportValue').value)prepareReport();
 }
 function openAction(id){let u=users()[id];if(!u)return;activeUserId=id;$('oldId').value=id;['name','designation','office','district','mobile'].forEach(k=>$(k).value=u[k]||'');$('uid').value=id;$('role').value=u.role||'user';$('status').value=statusValue(u);$('newPass').value='';$('newPass').required=false;$('editPhotoPreview').src=u.photo||'';$('actionModal').style.display='flex';document.body.classList.add('ow-user-action-open');positionActionModal();setTimeout(()=>positionActionModal(),80)}
 function closeAction(){$('actionModal').style.display='none';document.body.classList.remove('ow-user-action-open');document.body.style.overflow='';activeUserId=''}
@@ -88,12 +136,12 @@ function viewPhotoFromAction(){const u=users()[activeUserId];if(!u)return;const 
 function changePhotoFromAction(){$('photoFile').click()}
 function positionActionModal(){const modal=$('actionModal');if(!modal||modal.style.display==='none')return;const nav=$('shared-app-navigation');const bottom=nav?Math.max(0,nav.getBoundingClientRect().bottom):0;const vv=window.visualViewport;const height=vv?vv.height:window.innerHeight;modal.style.top=bottom+'px';modal.style.height=Math.max(180,height-bottom)+'px';const form=$('userForm'),focused=document.activeElement;if(form&&focused&&form.contains(focused)){const rect=focused.getBoundingClientRect();const usableBottom=height-14;if(rect.bottom>usableBottom)form.scrollTop+=rect.bottom-usableBottom+18;}}
 $('photoFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;if(!f.type.startsWith('image/')||f.size>5*1024*1024){alert('योग्य फोटो निवडा (५ MB पर्यंत).');e.target.value='';return}let data=await new Promise((res,rej)=>{let r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});$('editPhotoPreview').src=data});
-async function saveUser(e){e.preventDefault();let all=users(),old=$('oldId').value,id=$('uid').value.trim(),u=all[old];if(!u)return;if(!id){alert('User ID आवश्यक आहे.');return}if(id!==old&&all[id]){alert('हा User ID आधीपासून आहे.');return}let photo=$('editPhotoPreview').src||u.photo||'';if(photo.startsWith('data:')&&photo!==u.photo){u.photoHistory=u.photoHistory||[];if(u.photo)u.photoHistory.push({photo:u.photo,changedAt:new Date().toISOString()});u.photo=photo;}let newPass=$('newPass').value;if(newPass){if(newPass.length<6){alert('पासवर्ड किमान ६ अक्षरांचा असावा.');return}u.password=newPass}const actionTime=new Date().toISOString();Object.assign(u,{name:$('name').value.trim(),designation:$('designation').value.trim(),office:$('office').value.trim(),district:$('district').value.trim(),mobile:$('mobile').value.trim(),role:$('role').value,status:$('status').value,updatedAt:actionTime});if(statusOf(u)==='pending'&&!u.adminRegistrationHandledAt)u.adminRegistrationHandledAt=actionTime;if(id!==old){delete all[old];all[id]=u;let req=readArray('ow_password_reset_requests').map(x=>x.userId===old?{...x,userId:id}:x);localStorage.setItem('ow_password_reset_requests',JSON.stringify(req));if(localStorage.getItem('currentUser')===old)localStorage.setItem('currentUser',id)}else all[id]=u;saveAll(all);closeAction();renderUsers();alert('माहिती Update झाली.')}
+async function saveUser(e){e.preventDefault();let all=users(),old=$('oldId').value,id=$('uid').value.trim(),u=all[old];if(!u)return;if(!id){alert('User ID आवश्यक आहे.');return}if(id!==old&&all[id]){alert('हा User ID आधीपासून आहे.');return}let photo=$('editPhotoPreview').src||u.photo||'';if(photo.startsWith('data:')&&photo!==u.photo){u.photoHistory=u.photoHistory||[];if(u.photo)u.photoHistory.push({photo:u.photo,changedAt:new Date().toISOString()});u.photo=photo;}let newPass=$('newPass').value;if(newPass){if(newPass.length<6){alert('पासवर्ड किमान ६ अक्षरांचा असावा.');return}u.password=newPass}const actionTime=new Date().toISOString();Object.assign(u,{name:$('name').value.trim(),designation:$('designation').value.trim(),office:$('office').value.trim(),district:$('district').value.trim(),mobile:$('mobile').value.trim(),role:$('role').value,status:$('status').value,updatedAt:actionTime});if(statusOf(u)==='pending'&&!u.adminRegistrationHandledAt)u.adminRegistrationHandledAt=actionTime;if(id!==old){delete all[old];all[id]=u;let req=readArray('ow_password_reset_requests').map(x=>x.userId===old?{...x,userId:id}:x);localStorage.setItem('ow_password_reset_requests',JSON.stringify(req));if(localStorage.getItem('currentUser')===old)localStorage.setItem('currentUser',id)}else all[id]=u;saveAll(all);closeAction();renderUsers();updateReportOptions();if($('reportValue').value)prepareReport();alert('माहिती Update झाली.')}
 function approveUser(){if(!activeUserId)return;$('status').value='approved';$('userForm').requestSubmit()}
 function rejectUser(){if(!activeUserId)return;$('status').value='rejected';$('userForm').requestSubmit()}
 function resetFromAction(){if(!activeUserId)return;$('resetPass').value='User@123';$('resetModal').style.display='block'}
 function closeReset(){$('resetModal').style.display='none'}
-function doReset(){const p='User@123';if(p.length<6){alert('किमान ६ अक्षरे आवश्यक.');return}let a=users();if(!a[activeUserId])return;const completedAt=new Date().toISOString();a[activeUserId].password=p;a[activeUserId].updatedAt=completedAt;saveAll(a);let req=readArray('ow_password_reset_requests').map(x=>x.userId===activeUserId&&x.status==='pending'?{...x,status:'completed',completedAt,handledBy:localStorage.getItem('currentUser')||'admin'}:x);localStorage.setItem('ow_password_reset_requests',JSON.stringify(req));closeReset();closeAction();renderUsers();alert('पासवर्ड User@123 वर Reset झाला.')}
+function doReset(){const p='User@123';if(p.length<6){alert('किमान ६ अक्षरे आवश्यक.');return}let a=users();if(!a[activeUserId])return;const completedAt=new Date().toISOString();a[activeUserId].password=p;a[activeUserId].updatedAt=completedAt;saveAll(a);let req=readArray('ow_password_reset_requests').map(x=>x.userId===activeUserId&&x.status==='pending'?{...x,status:'completed',completedAt,handledBy:localStorage.getItem('currentUser')||'admin'}:x);localStorage.setItem('ow_password_reset_requests',JSON.stringify(req));closeReset();closeAction();renderUsers();updateReportOptions();if($('reportValue').value)prepareReport();alert('पासवर्ड User@123 वर Reset झाला.')}
 function openHistoryFromAction(){let u=users()[activeUserId],arr=(u?.photoHistory||[]).map(x=>x.photo).filter(Boolean);if(u?.photo)arr.push(u.photo);if(!arr.length){alert('फोटो इतिहास उपलब्ध नाही.');return}viewerPhotos=arr;viewerIndex=arr.length-1;renderViewer();$('photoViewer').style.display='flex'}
 function openPhoto(id,e){e.stopPropagation();activeUserId=id;let u=users()[id],arr=(u?.photoHistory||[]).map(x=>x.photo).filter(Boolean);if(u?.photo)arr.push(u.photo);if(!arr.length)return;viewerPhotos=arr;viewerIndex=arr.length-1;renderViewer();$('photoViewer').style.display='flex'}
 function renderViewer(){let src=viewerPhotos[viewerIndex];$('viewerImage').src=src;$('downloadPhoto').href=src;$('downloadPhoto').download=`user-photo-${activeUserId||'profile'}-${viewerIndex+1}.jpg`;$('photoCounter').textContent=`${viewerIndex+1} / ${viewerPhotos.length}`}
@@ -101,11 +149,11 @@ function stepPhoto(delta,e){e.stopPropagation();viewerIndex=(viewerIndex+delta+v
 function closePhotoViewer(){$('photoViewer').style.display='none';$('viewerImage').src=''}
 $('photoViewer').addEventListener('touchstart',e=>{touchX=e.changedTouches[0].screenX},{passive:true});$('photoViewer').addEventListener('touchend',e=>{let dx=e.changedTouches[0].screenX-touchX;if(Math.abs(dx)>45){viewerIndex=(viewerIndex+(dx<0?1:-1)+viewerPhotos.length)%viewerPhotos.length;renderViewer()}},{passive:true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('photoViewer').style.display==='flex')closePhotoViewer();else if($('actionModal').style.display==='flex')closeAction();else if($('resetModal').style.display!=='none')closeReset()}});
-renderUsers();
+updateReportOptions();renderUsers();
 window.addEventListener('resize',positionActionModal,{passive:true});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',positionActionModal,{passive:true});
 document.querySelectorAll('#userForm input,#userForm select').forEach(el=>{el.addEventListener('focus',()=>setTimeout(positionActionModal,180));});
-window.addEventListener('storage',event=>{if(['ow_users','ow_password_reset_requests','ow_chat_messages'].includes(event.key))renderUsers()});
-window.addEventListener('pageshow',renderUsers);
-window.addEventListener('focus',renderUsers);
+window.addEventListener('storage',event=>{if(['ow_users','ow_password_reset_requests','ow_chat_messages'].includes(event.key)){renderUsers();updateReportOptions();if($('reportValue').value)prepareReport()}});
+window.addEventListener('pageshow',()=>{renderUsers();updateReportOptions();if($('reportValue').value)prepareReport()});
+window.addEventListener('focus',()=>{renderUsers();updateReportOptions();if($('reportValue').value)prepareReport()});
 </script></body></html>
