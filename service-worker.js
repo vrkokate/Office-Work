@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v26: Android WebView-safe translated frozen Name column.
+ * Cache v30: registration submit, photo compression, and storage error feedback fix.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-shell-v29-explicit-login-button-only';
+const CACHE_NAME = 'office-work-shell-v30-registration-submit-storage-fix';
 
 const APP_FILES = [
   './',
