@@ -94,7 +94,37 @@ function renderUsers(){
   html+=`<tr><td class="col-no">${i+1}</td><td class="col-photo">${ph?`<img class="ow-user-photo" src="${ph}" alt="फोटो" onclick="openPhoto('${key}',event)">`:'—'}</td><td class="col-name"><button class="ow-user-name-link${attentionClass}" onclick="openAction('${key}')" aria-label="${esc(u.name||id)} यांची माहिती उघडा${attention.active?', नवीन सूचना किंवा विनंती प्रलंबित':''}" title="${esc(attentionTitle.trim())}">${esc(u.name||'-')}</button></td><td class="col-designation">${esc(u.designation||'-')}</td><td class="col-office">${esc(u.office||'-')}</td><td class="col-status"><select class="ow-user-inline-status ${valueStatus==='approved'?'is-active':valueStatus==='pending'?'is-pending':valueStatus==='rejected'?'is-rejected':valueStatus==='paused'?'is-paused':'is-deactivated'}" data-user-id="${key}" aria-label="${esc(u.name||id)} Status बदला" onchange="updateInlineStatus(this.dataset.userId,this.value)"><option value="approved" ${valueStatus==='approved'?'selected':''}>Active</option><option value="pending" ${valueStatus==='pending'?'selected':''}>Pending</option><option value="paused" ${valueStatus==='paused'?'selected':''}>Pause</option><option value="deactivated" ${valueStatus==='deactivated'?'selected':''}>Deactivate</option><option value="rejected" ${valueStatus==='rejected'?'selected':''}>Rejected</option></select></td></tr>`;
  });
  html+='</tbody></table>';$('users').innerHTML=rows.length?html:'<div class="ow-user-empty">या निवडीनुसार वापरकर्ते उपलब्ध नाहीत.</div>';
+ initializeNameColumnFreeze(true);
 }
+/* Keep the Name column pinned only after it reaches the left edge.
+   A transform-based fallback is used instead of relying on native sticky table
+   cells, which did not remain pinned in Android WebView during horizontal pan. */
+function syncNameColumnFreeze(){
+ const wrap=$('users'),table=wrap?.querySelector('.ow-user-table');
+ if(!wrap||!table||!table.dataset.nameStartX)return;
+ const start=Math.max(0,Number(table.dataset.nameStartX)||0);
+ const shift=Math.max(0,wrap.scrollLeft-start);
+ table.querySelectorAll('th.col-name,td.col-name').forEach(cell=>{
+  cell.style.transform=shift?`translate3d(${shift}px,0,0)`:'';
+  cell.style.zIndex=cell.tagName==='TH'?'30':'12';
+ });
+}
+function initializeNameColumnFreeze(resetScroll=false){
+ const wrap=$('users'),table=wrap?.querySelector('.ow-user-table');
+ const nameHead=table?.querySelector('thead th.col-name');
+ if(!wrap||!table||!nameHead)return;
+ if(resetScroll)wrap.scrollLeft=0;
+ // Temporarily remove the visual translation while measuring the true column start.
+ table.querySelectorAll('th.col-name,td.col-name').forEach(cell=>{cell.style.transform='';});
+ requestAnimationFrame(()=>{
+  const wrapRect=wrap.getBoundingClientRect();
+  const headRect=nameHead.getBoundingClientRect();
+  const start=headRect.left-wrapRect.left-wrap.clientLeft+wrap.scrollLeft;
+  table.dataset.nameStartX=String(Math.max(0,start));
+  syncNameColumnFreeze();
+ });
+}
+
 function updateInlineStatus(id,nextStatus){
  const all=users(),u=all[id];if(!u)return;
  if(!['approved','pending','paused','deactivated','rejected'].includes(nextStatus))return;
@@ -121,6 +151,9 @@ function closePhotoViewer(){$('photoViewer').style.display='none';$('viewerImage
 $('photoViewer').addEventListener('touchstart',e=>{touchX=e.changedTouches[0].screenX},{passive:true});$('photoViewer').addEventListener('touchend',e=>{let dx=e.changedTouches[0].screenX-touchX;if(Math.abs(dx)>45){viewerIndex=(viewerIndex+(dx<0?1:-1)+viewerPhotos.length)%viewerPhotos.length;renderViewer()}},{passive:true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('photoViewer').style.display==='flex')closePhotoViewer();else if($('actionModal').style.display==='flex')closeAction();else if($('resetModal').style.display!=='none')closeReset()}});
 updateReportOptions();renderUsers();
+$('users').addEventListener('scroll',syncNameColumnFreeze,{passive:true});
+window.addEventListener('resize',()=>initializeNameColumnFreeze(false),{passive:true});
+window.addEventListener('orientationchange',()=>setTimeout(()=>initializeNameColumnFreeze(false),120),{passive:true});
 window.addEventListener('resize',positionActionModal,{passive:true});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',positionActionModal,{passive:true});
 document.querySelectorAll('#userForm input,#userForm select').forEach(el=>{el.addEventListener('focus',()=>setTimeout(positionActionModal,180));});
