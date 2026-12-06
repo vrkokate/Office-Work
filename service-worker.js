@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v25: user name column stays sticky while serial/photo columns scroll away.
+ * Cache v26: Android WebView-safe translated frozen Name column.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-shell-v25-sticky-name-column';
+const CACHE_NAME = 'office-work-shell-v26-android-safe-frozen-name';
 
 const APP_FILES = [
   './',
