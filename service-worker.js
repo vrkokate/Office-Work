@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v15: role-based chat list; users see the common group, admins see group and personal chats.
+ * Cache v17: voice messages, photo replies, expanded emoji picker, and keyboard-safe chat scrolling.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-shell-v15-role-based-chat-list';
+const CACHE_NAME = 'office-work-shell-v17-whatsapp-chat-tools';
 
 const APP_FILES = [
   './',
