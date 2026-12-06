@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v23: dynamic designation/office/district report selector and generated user report.
+ * Cache v24: dependent user filters now filter the single users table in place; unified sticky table header.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-shell-v23-dynamic-user-report';
+const CACHE_NAME = 'office-work-shell-v24-dependent-inline-user-filter';
 
 const APP_FILES = [
   './',
