@@ -1,6 +1,16 @@
 <!DOCTYPE html>
 <html lang="mr">
 <head>
+    <script>
+    (function(){
+      try {
+        sessionStorage.removeItem('ow_auth_session_v1');
+        sessionStorage.removeItem('ow_auth_user_v1');
+        ['isLoggedIn','currentUser','userRole','displayName'].forEach(function(k){ localStorage.removeItem(k); });
+      } catch (e) { console.warn('जुने Login सत्र साफ करता आले नाही:', e); }
+    })();
+    </script>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
         <script src="app-shell.js" defer></script>
@@ -515,6 +525,8 @@
             const accountStatus = String(user.status || 'pending').trim().toLowerCase();
             if (['paused', 'pause', 'pauch'].includes(accountStatus)) {
                 // Pause खात्यास कोणतेही authenticated session तयार होऊ देऊ नका.
+                sessionStorage.removeItem('ow_auth_session_v1');
+                sessionStorage.removeItem('ow_auth_user_v1');
                 localStorage.removeItem('isLoggedIn');
                 localStorage.removeItem('currentUser');
                 localStorage.removeItem('userRole');
@@ -526,6 +538,9 @@
             if (accountStatus === 'deactivated') return showMsg('तुमचे खाते निष्क्रिय करण्यात आले आहे. Admin शी संपर्क करा.', true);
             if (!['approved', 'active', 'done'].includes(accountStatus)) return showMsg('तुमचे खाते Admin मंजुरीसाठी प्रलंबित आहे.', true);
 
+            // Login यशस्वी झाल्यानंतर फक्त या App session साठी प्रवेश द्या.
+            sessionStorage.setItem('ow_auth_session_v1', 'authenticated');
+            sessionStorage.setItem('ow_auth_user_v1', u);
             localStorage.setItem('isLoggedIn', 'true');
             localStorage.setItem('currentUser', u);
             localStorage.setItem('userRole', user.role || 'user');
