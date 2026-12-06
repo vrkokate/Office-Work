@@ -19,7 +19,7 @@
 
     <div class="main-wrapper">
         <div class="profile-container">
-            <img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22%3E%3Crect width=%22128%22 height=%22128%22 rx=%2264%22 fill=%22%23102b49%22/%3E%3Ccircle cx=%2264%22 cy=%2245%22 r=%2223%22 fill=%22%2394a3b8%22/%3E%3Cpath d=%22M20 118c4-25 21-39 44-39s40 14 44 39%22 fill=%22%2394a3b8%22/%3E%3C/svg%3E" alt="Profile" class="profile-pic" >
+            <img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22%3E%3Crect width=%22128%22 height=%22128%22 rx=%2264%22 fill=%22%23102b49%22/%3E%3Ccircle cx=%2264%22 cy=%2245%22 r=%2223%22 fill=%22%2394a3b8%22/%3E%3Cpath d=%22M20 118c4-25 21-39 44-39s40 14 44 39%22 fill=%22%2394a3b8%22/%3E%3C/svg%3E" alt="Profile" class="profile-pic" id="registrationProfilePreview" >
             <div class="app-title">SMART TOOLS <span>STRONGER WORK</span></div>
             <div class="app-subtitle">Created by Vitthal Kokate Patil</div>
         </div>
@@ -145,26 +145,21 @@
             </form>
         </div>
 
-        <div class="login-card hidden screen" id="successScreen">
-            <div class="icon-big"><i class="fa-solid fa-circle-check"></i></div>
-            <h3 class="ow-login-success-title">रजिस्ट्रेशन यशस्वी!</h3>
-            <p class="ow-login-success-note">तुमचे ॲक्टिव्हेशन ॲडमिनकडे प्रलंबित आहे.</p>
-            
-            <div class="info-box">
-                <p><strong>नाव:</strong> <span id="sucName"></span></p>
-                <p><strong>पदनाम:</strong> <span id="sucDesig"></span></p>
-                <p><strong>कार्यालय:</strong> <span id="sucOffice"></span></p>
-                <p><strong>जिल्हा:</strong> <span id="sucDistrict"></span></p>
-                <p><strong>युजरनेम:</strong> <span id="sucUsername" class="ow-login-highlight"></span></p>
-                <p><strong>पासवर्ड:</strong> <span id="sucPassword" class="ow-login-highlight"></span></p>
+        <div id="registrationSuccessOverlay" class="registration-success-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="registrationSuccessTitle">
+            <div class="registration-success-card screen" id="successScreen">
+                <div class="registration-success-icon"><i class="fa-solid fa-circle-check"></i></div>
+                <h3 id="registrationSuccessTitle" class="ow-login-success-title">रजिस्ट्रेशन यशस्वी झाले!</h3>
+                <p class="ow-login-success-note">तुमची नोंदणी Admin च्या मंजुरीसाठी पाठवली आहे.</p>
+                <p class="registration-contact-note">खाते सक्रिय करण्यासाठी Admin शी संपर्क करा.</p>
+                <div class="registration-user-summary"><span id="sucName"></span><span id="sucUsername"></span></div>
+                <div class="registration-contact-heading">Admin शी संपर्क साधा</div>
+                <div class="contact-btns registration-contact-actions">
+                    <a href="#" id="btnWaAdmin" class="contact-btn btn-wa" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp वर संपर्क करा"><i class="fa-brands fa-whatsapp"></i><span>WhatsApp</span></a>
+                    <a href="https://www.instagram.com/direct/new/" id="btnInstagramAdmin" class="contact-btn btn-instagram" target="_blank" rel="noopener noreferrer" aria-label="Instagram वर संपर्क करा"><i class="fa-brands fa-instagram"></i><span>Instagram</span></a>
+                    <a href="#" id="btnCallAdmin" class="contact-btn btn-call" aria-label="Admin ला कॉल करा"><i class="fa-solid fa-phone"></i><span>Call</span></a>
+                </div>
+                <button type="button" onclick="location.reload()" class="ow-login-return-button">लॉगिन पेजवर परत जा</button>
             </div>
-
-            <div class="contact-btns">
-                <a href="#" id="btnCallAdmin" class="contact-btn btn-call"><i class="fa-solid fa-phone"></i> कॉल</a>
-                <a href="#" id="btnWaAdmin" class="contact-btn btn-wa" target="_blank"><i class="fa-brands fa-whatsapp"></i> व्हॉट्सॲप</a>
-            </div>
-            
-            <button onclick="location.reload()" class="ow-login-return-button">लॉगिन पेजवर परत जा</button>
         </div>
 
         <div class="login-card hidden" id="forgotScreen">
@@ -285,7 +280,7 @@
         function switchTab(tab) {
             document.getElementById('statusMessage').classList.add('hidden');
             document.getElementById('forgotScreen').classList.add('hidden');
-            document.getElementById('successScreen').classList.add('hidden');
+            document.getElementById('registrationSuccessOverlay').classList.add('hidden');
             document.getElementById('formContainer').classList.remove('hidden');
 
             if(tab === 'login') {
@@ -481,6 +476,13 @@
 
             label.dataset.croppedImage = croppedImageUrl;
 
+            // नोंदणीसाठी अपलोड केलेला फोटो वरच्या गोल प्रोफाइलमध्येही दाखवा.
+            const profilePreview = document.getElementById('registrationProfilePreview');
+            if (profilePreview) {
+                profilePreview.src = croppedImageUrl;
+                profilePreview.classList.add('has-uploaded-photo');
+            }
+
             document.getElementById('cropModal').classList.add('hidden');
             if (cropper) { cropper.destroy(); cropper = null; }
         }
@@ -563,19 +565,15 @@
             localStorage.setItem('ow_users', JSON.stringify(users));
             
             document.getElementById('formContainer').classList.add('hidden');
-            document.getElementById('successScreen').classList.remove('hidden');
-            
             document.getElementById('sucName').textContent = name;
-            document.getElementById('sucDesig').textContent = desig;
-            document.getElementById('sucOffice').textContent = office;
-            document.getElementById('sucDistrict').textContent = district;
-            document.getElementById('sucUsername').textContent = u;
-            document.getElementById('sucPassword').textContent = p;
+            document.getElementById('sucUsername').textContent = `User ID: ${u}`;
 
-            const waMessage = `नमस्कार ॲडमिन,%0A%0Aमाझे रजिस्ट्रेशन झाले आहे. कृपया माझे खाते ॲक्टिव्हेट करावे ही विनंती.%0A%0A*माझी माहिती:*%0A*नाव:* ${name}%0A*पदनाम:* ${desig}%0A*कार्यालय:* ${office}%0A*जिल्हा:* ${district}%0A*युजरनेम:* ${u}%0A*पासवर्ड:* ${p}%0A%0Aधन्यवाद!`;
-            
-            document.getElementById('btnWaAdmin').href = `https://wa.me/${ADMIN_MOBILE}?text=${waMessage}`;
+            // WhatsApp संदेशात पासवर्ड कधीही पाठवू नका.
+            const waMessage = `नमस्कार Admin,\nमाझी Office Work ॲपमध्ये नोंदणी यशस्वी झाली आहे. कृपया माझे खाते सक्रिय करा.\n\nनाव: ${name}\nUser ID: ${u}\nपदनाम: ${desig}\nकार्यालय: ${office}\nजिल्हा: ${district}\n\nधन्यवाद.`;
+            document.getElementById('btnWaAdmin').href = `https://wa.me/${ADMIN_MOBILE}?text=${encodeURIComponent(waMessage)}`;
+            document.getElementById('btnInstagramAdmin').href = ADMIN_INSTAGRAM_URL;
             document.getElementById('btnCallAdmin').href = `tel:+${ADMIN_MOBILE}`;
+            document.getElementById('registrationSuccessOverlay').classList.remove('hidden');
         }
 
         function showForgotScreen() {
