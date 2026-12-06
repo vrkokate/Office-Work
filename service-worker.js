@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v24: dependent user filters now filter the single users table in place; unified sticky table header.
+ * Cache v25: user name column stays sticky while serial/photo columns scroll away.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-shell-v24-dependent-inline-user-filter';
+const CACHE_NAME = 'office-work-shell-v25-sticky-name-column';
 
 const APP_FILES = [
   './',
