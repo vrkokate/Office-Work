@@ -241,6 +241,19 @@
         </div>
     </div>
 
+    <div id="pausedAccountOverlay" class="ow-account-state-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pausedAccountTitle">
+        <section class="ow-account-state-card">
+            <div class="ow-account-state-icon" aria-hidden="true"><i class="fa-solid fa-pause"></i></div>
+            <h2 id="pausedAccountTitle">तुमचे अकाउंट थांबवण्यात आले आहे.</h2>
+            <p>Admin Contact करा</p>
+            <nav class="ow-account-contact-actions" aria-label="Admin शी संपर्क साधा">
+                <a id="pausedWhatsApp" class="ow-account-contact ow-account-contact--whatsapp" href="#" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp वर Admin शी संपर्क साधा" title="WhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>
+                <a id="pausedInstagram" class="ow-account-contact ow-account-contact--instagram" href="https://www.instagram.com/direct/new/" target="_blank" rel="noopener noreferrer" aria-label="Instagram वर संदेश पाठवा" title="Instagram"><i class="fa-brands fa-instagram" aria-hidden="true"></i></a>
+                <a id="pausedCall" class="ow-account-contact ow-account-contact--call" href="#" aria-label="Admin ला कॉल करा" title="Call"><i class="fa-solid fa-phone" aria-hidden="true"></i></a>
+            </nav>
+        </section>
+    </div>
+
     <div id="cropModal" class="hidden">
         <div class="crop-container">
             <img id="cropImage" src="" alt="Crop Image">
@@ -252,7 +265,9 @@
     </div>
 
     <script>
-        const ADMIN_MOBILE = "918446556141"; 
+        const ADMIN_MOBILE = "918446556141";
+        // v20 project मध्ये Admin Instagram profile URL सेव्ह केलेली नाही. हा अधिकृत Instagram Direct compose पत्ता आहे.
+        const ADMIN_INSTAGRAM_URL = "https://www.instagram.com/direct/new/";
         let cropper = null;
 
         const designationList = [
@@ -470,23 +485,50 @@
             if (cropper) { cropper.destroy(); cropper = null; }
         }
 
+        function showPausedAccountOverlay(user) {
+            const overlay = document.getElementById('pausedAccountOverlay');
+            const message = `नमस्कार Admin, माझे Office Work खाते Pause स्थितीत आहे. कृपया माझ्या खात्याबाबत मदत करावी.\nनाव: ${user.name || ''}\nUser ID: ${document.getElementById('loginUsername').value.trim()}`;
+            document.getElementById('pausedWhatsApp').href = `https://wa.me/${ADMIN_MOBILE}?text=${encodeURIComponent(message)}`;
+            document.getElementById('pausedInstagram').href = ADMIN_INSTAGRAM_URL;
+            document.getElementById('pausedCall').href = `tel:+${ADMIN_MOBILE}`;
+            overlay.classList.remove('hidden');
+            document.body.classList.add('ow-account-paused-open');
+            overlay.setAttribute('tabindex', '-1');
+            overlay.focus({ preventScroll: true });
+        }
+
         function handleLogin(e) {
             e.preventDefault();
             const u = document.getElementById('loginUsername').value.trim();
             const p = document.getElementById('loginPassword').value.trim();
-            
-            const users = JSON.parse(localStorage.getItem('ow_users') || '{}');
+
+            let users = {};
+            try { users = JSON.parse(localStorage.getItem('ow_users') || '{}'); }
+            catch (error) { return showMsg('वापरकर्ता माहिती वाचता आली नाही. कृपया Admin शी संपर्क करा.', true); }
             const user = users[u];
 
             if (!user) return showMsg('चुकीचा युजरनेम!', true);
             if (user.password !== p) return showMsg('चुकीचा पासवर्ड!', true);
-            if (user.status !== 'approved') return showMsg('तुमचे खाते ॲडमिनने मंजूर केलेले नाही!', true);
+
+            const accountStatus = String(user.status || 'pending').trim().toLowerCase();
+            if (['paused', 'pause', 'pauch'].includes(accountStatus)) {
+                // Pause खात्यास कोणतेही authenticated session तयार होऊ देऊ नका.
+                localStorage.removeItem('isLoggedIn');
+                localStorage.removeItem('currentUser');
+                localStorage.removeItem('userRole');
+                localStorage.removeItem('displayName');
+                showPausedAccountOverlay(user);
+                return;
+            }
+            if (accountStatus === 'rejected') return showMsg('तुमची नोंदणी नाकारण्यात आली आहे. Admin शी संपर्क करा.', true);
+            if (accountStatus === 'deactivated') return showMsg('तुमचे खाते निष्क्रिय करण्यात आले आहे. Admin शी संपर्क करा.', true);
+            if (!['approved', 'active', 'done'].includes(accountStatus)) return showMsg('तुमचे खाते Admin मंजुरीसाठी प्रलंबित आहे.', true);
 
             localStorage.setItem('isLoggedIn', 'true');
             localStorage.setItem('currentUser', u);
-            localStorage.setItem('userRole', user.role);
-            localStorage.setItem('displayName', user.name);
-            
+            localStorage.setItem('userRole', user.role || 'user');
+            localStorage.setItem('displayName', user.name || u);
+
             window.location.replace('dashboard.html');
         }
 
