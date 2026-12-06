@@ -436,3 +436,27 @@ body.ow-user-action-open{overflow:hidden;overscroll-behavior:none}
   .ow-user-photo{width:31px;height:31px}
   .ow-user-name-link{font-size:11px}
 }
+
+/* v25: Keep only the Name column pinned during horizontal table scrolling.
+   Serial number and photo columns move away; the header cell remains pinned
+   with its matching body cells so columns never drift out of alignment. */
+.ow-user-table th.col-name,
+.ow-user-table td.col-name{
+  position:sticky;
+  left:0;
+  z-index:4;
+  background:#102b49;
+  background-clip:padding-box;
+  box-shadow:3px 0 7px rgba(2,13,27,.42);
+}
+.ow-user-table th.col-name{
+  top:0;
+  left:0;
+  z-index:12;
+  background:#12395e;
+  color:#bfefff;
+  border-bottom:2px solid #557997;
+}
+.ow-user-table tbody tr:hover td.col-name{background:#174064}
+/* Keep all table layers inside the same native scroll container. */
+.ow-user-table-wrap{position:relative;isolation:isolate;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
