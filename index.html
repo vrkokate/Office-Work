@@ -43,17 +43,18 @@
             <div id="statusMessage" class="status-msg hidden"></div>
 
             <!-- LOGIN FORM -->
-            <form id="loginForm" onsubmit="handleLogin(event)">
+            <!-- Autofill may populate credentials, but must never submit the login form. -->
+            <form id="loginForm" autocomplete="on" onsubmit="return false;">
                 <div class="input-group">
                     <i class="fa-solid fa-user main-icon"></i>
-                    <input type="text" id="loginUsername" class="input-box" placeholder="Username" required>
+                    <input type="text" id="loginUsername" class="input-box" placeholder="Username" autocomplete="username" required>
                 </div>
                 <div class="input-group">
                     <i class="fa-solid fa-lock main-icon"></i>
-                    <input type="password" id="loginPassword" class="input-box" placeholder="Password" required>
+                    <input type="password" id="loginPassword" class="input-box" placeholder="Password" autocomplete="current-password" required>
                     <i class="fa-solid fa-eye eye-icon" onclick="togglePassword('loginPassword', this)"></i>
                 </div>
-                <button type="submit" class="btn-submit">Sign In</button>
+                <button type="button" id="loginSubmitButton" class="btn-submit" onclick="handleLogin()">Sign In</button>
                 <a class="forgot-link" onclick="showForgotScreen()">Forgot Password?</a>
             </form>
 
@@ -509,8 +510,12 @@
             overlay.focus({ preventScroll: true });
         }
 
-        function handleLogin(e) {
-            e.preventDefault();
+        function handleLogin() {
+            // Login only after an explicit tap on the Sign In button.
+            // Autofill/password-manager submit events and Enter-key submits are blocked by the form.
+            const loginForm = document.getElementById('loginForm');
+            if (!loginForm || !loginForm.reportValidity()) return;
+
             const u = document.getElementById('loginUsername').value.trim();
             const p = document.getElementById('loginPassword').value.trim();
 
