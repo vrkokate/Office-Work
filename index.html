@@ -59,7 +59,7 @@
             </form>
 
             <!-- REGISTRATION FORM -->
-            <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
+            <form id="registerForm" class="hidden" onsubmit="return false;">
                 
                 <div class="photo-upload-group">
                     <label class="photo-label" id="photoLabel">
@@ -152,7 +152,7 @@
                     <span id="passMsg" class="validation-text hidden"></span>
                 </div>
                 
-                <button type="submit" class="btn-submit ow-login-submit--success">रजिस्टर करा</button>
+                <button type="button" id="registerSubmitButton" class="btn-submit ow-login-submit--success" onclick="handleRegister()">रजिस्टर करा</button>
             </form>
         </div>
 
@@ -275,6 +275,7 @@
         // v20 project मध्ये Admin Instagram profile URL सेव्ह केलेली नाही. हा अधिकृत Instagram Direct compose पत्ता आहे.
         const ADMIN_INSTAGRAM_URL = "https://www.instagram.com/direct/new/";
         let cropper = null;
+        let currentCroppedPhotoCanvas = null;
 
         const designationList = [
             "कनिष्ठ अभियंता", "कार्यकारी अभियंता", "अधिक्षक अभियंता", "मुख्य अभियंता",
@@ -323,6 +324,7 @@
             el.textContent = msg;
             el.className = 'status-msg ' + (isError ? 'msg-error' : 'msg-success');
             el.classList.remove('hidden');
+            return false;
         }
 
         function checkField(inputElement) {
@@ -473,8 +475,28 @@
         function saveCrop() {
             if (!cropper) return;
             
-            const canvas = cropper.getCroppedCanvas();
-            const croppedImageUrl = canvas.toDataURL('image/jpeg');
+            // स्थानिक Browser Storage मर्यादा लक्षात घेऊन फोटो लहान व हलका जतन करा.
+            // यामुळे मोठ्या फोटोमुळे Registration वेळी QuotaExceededError येण्याची शक्यता कमी होते.
+            let canvas;
+            let croppedImageUrl;
+            try {
+                canvas = cropper.getCroppedCanvas({
+                    maxWidth: 320,
+                    maxHeight: 320,
+                    fillColor: '#ffffff',
+                    imageSmoothingEnabled: true,
+                    imageSmoothingQuality: 'high'
+                });
+                if (!canvas) throw new Error('फोटो क्रॉप करता आला नाही');
+                currentCroppedPhotoCanvas = canvas;
+                croppedImageUrl = canvas.toDataURL('image/jpeg', 0.58);
+                if (croppedImageUrl.length > 180000) {
+                    croppedImageUrl = canvas.toDataURL('image/jpeg', 0.42);
+                }
+            } catch (error) {
+                showMsg('फोटो जतन करता आला नाही. कृपया दुसरा फोटो निवडून पुन्हा प्रयत्न करा.', true);
+                return;
+            }
 
             const label = document.getElementById('photoLabel');
             const text = document.getElementById('photoText');
@@ -555,35 +577,113 @@
         }
 
         function handleRegister(e) {
-            e.preventDefault();
-            
+            if (e && typeof e.preventDefault === 'function') e.preventDefault();
+
+            const form = document.getElementById('registerForm');
+            if (!form) return showMsg('नोंदणी फॉर्म उपलब्ध नाही. पेज पुन्हा उघडा.', true);
+
+            // Browser validation अयशस्वी असल्यास कारण वापरकर्त्याला दाखवा.
+            if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+                if (typeof form.reportValidity === 'function') form.reportValidity();
+                return false;
+            }
+
             const photoLabel = document.getElementById('photoLabel');
-            const croppedImage = photoLabel.dataset.croppedImage;
+            const croppedImage = photoLabel && photoLabel.dataset ? photoLabel.dataset.croppedImage : '';
             if (!croppedImage) {
                 return showMsg('कृपया फोटो अपलोड करून क्रॉप करा!', true);
             }
 
             const u = document.getElementById('regUsername').value.trim();
-            const p = document.getElementById('regPassword').value.trim();
+            const p = document.getElementById('regPassword').value;
             const name = document.getElementById('regName').value.trim();
             const mobile = document.getElementById('regMobile').value.trim();
             const desig = document.getElementById('regDesignation').value.trim();
             const office = document.getElementById('regOffice').value.trim();
             const district = document.getElementById('regDistrict').value;
-            
-            let users = JSON.parse(localStorage.getItem('ow_users') || '{}');
-            
-            if (users[u]) return showMsg('हा युजरनेम आधीच अस्तित्वात आहे!', true);
-            if (mobile.length !== 10) return showMsg('कृपया १० अंकी मोबाईल नंबर टाका!', true);
-            if (p.length < 6) return showMsg('पासवर्ड कमीत कमी ६ अक्षरांचा असावा!', true);
 
-            users[u] = {
-                name: name, mobile: mobile, designation: desig, office: office, district: district,
-                password: p, role: 'user', status: 'pending', photo: croppedImage, createdAt: new Date().toISOString()
+            if (!name || !u || !desig || !office || !district) {
+                return showMsg('कृपया सर्व माहिती पूर्ण भरा!', true);
+            }
+            if (!/^\d{10}$/.test(mobile)) {
+                return showMsg('कृपया योग्य १० अंकी मोबाईल नंबर टाका!', true);
+            }
+            if (p.length < 6) {
+                return showMsg('पासवर्ड कमीत कमी ६ अक्षरांचा असावा!', true);
+            }
+
+            // खराब/अपूर्ण JSON मुळे बटण क्लिक केल्यावर प्रक्रिया शांतपणे थांबू देऊ नका.
+            let users = {};
+            try {
+                users = JSON.parse(localStorage.getItem('ow_users') || '{}');
+                if (!users || typeof users !== 'object' || Array.isArray(users)) users = {};
+            } catch (error) {
+                return showMsg('वापरकर्त्यांची जुनी माहिती वाचता आली नाही. कृपया पेज रिफ्रेश करून पुन्हा प्रयत्न करा.', true);
+            }
+
+            if (users[u]) return showMsg('हा युजरनेम आधीच अस्तित्वात आहे! दुसरा युजरनेम निवडा.', true);
+
+            const newUser = {
+                name: name,
+                mobile: mobile,
+                designation: desig,
+                office: office,
+                district: district,
+                password: p,
+                role: 'user',
+                status: 'pending',
+                photo: croppedImage,
+                createdAt: new Date().toISOString()
             };
+            users[u] = newUser;
 
-            localStorage.setItem('ow_users', JSON.stringify(users));
-            
+            // Registration यशस्वी दाखवण्यापूर्वी डेटा प्रत्यक्ष जतन झाला आहे हे तपासा.
+            try {
+                const usersJson = JSON.stringify(users);
+                localStorage.setItem('ow_users', usersJson);
+                const verifyUsers = JSON.parse(localStorage.getItem('ow_users') || '{}');
+                if (!verifyUsers[u] || verifyUsers[u].status !== 'pending') {
+                    throw new Error('नोंदणीची नोंद पडताळता आली नाही');
+                }
+            } catch (storageError) {
+                const isQuotaError = storageError && (
+                    storageError.name === 'QuotaExceededError' ||
+                    storageError.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+                    storageError.code === 22 || storageError.code === 1014
+                );
+
+                // Storage जवळपास भरले असल्यास फोटोची अतिशय हलकी thumbnail प्रत वापरून एकदा पुन्हा जतन करा.
+                let savedWithThumbnail = false;
+                if (isQuotaError && currentCroppedPhotoCanvas) {
+                    try {
+                        const thumb = document.createElement('canvas');
+                        const maxSide = 128;
+                        const ratio = Math.min(1, maxSide / Math.max(currentCroppedPhotoCanvas.width, currentCroppedPhotoCanvas.height));
+                        thumb.width = Math.max(1, Math.round(currentCroppedPhotoCanvas.width * ratio));
+                        thumb.height = Math.max(1, Math.round(currentCroppedPhotoCanvas.height * ratio));
+                        const ctx = thumb.getContext('2d');
+                        ctx.drawImage(currentCroppedPhotoCanvas, 0, 0, thumb.width, thumb.height);
+                        users[u].photo = thumb.toDataURL('image/jpeg', 0.38);
+                        localStorage.setItem('ow_users', JSON.stringify(users));
+                        const verifyUsers = JSON.parse(localStorage.getItem('ow_users') || '{}');
+                        savedWithThumbnail = !!(verifyUsers[u] && verifyUsers[u].status === 'pending');
+                    } catch (retryError) {
+                        console.warn('Thumbnail सह Registration पुन्हा जतन करता आले नाही:', retryError);
+                    }
+                }
+
+                if (!savedWithThumbnail) {
+                    const message = isQuotaError
+                        ? 'या मोबाईल Browser मध्ये साठवण जागा अपुरी आहे. फोटो कमी आकारात करूनही नोंद जतन झाली नाही. कृपया Browser Storage मोकळी करून पुन्हा प्रयत्न करा.'
+                        : 'नोंदणी जतन करता आली नाही. कृपया पेज रिफ्रेश करून पुन्हा प्रयत्न करा.';
+                    showMsg(message, true);
+                    console.error('Registration save failed:', storageError);
+                    return false;
+                }
+            }
+
+            // डेटा यशस्वी जतन झाल्यावरच Success Popup उघडा.
+            document.getElementById('statusMessage').classList.add('hidden');
             document.getElementById('formContainer').classList.add('hidden');
             document.getElementById('sucName').textContent = name;
             document.getElementById('sucUsername').textContent = `User ID: ${u}`;
@@ -594,6 +694,7 @@
             document.getElementById('btnInstagramAdmin').href = ADMIN_INSTAGRAM_URL;
             document.getElementById('btnCallAdmin').href = `tel:+${ADMIN_MOBILE}`;
             document.getElementById('registrationSuccessOverlay').classList.remove('hidden');
+            return true;
         }
 
         function showForgotScreen() {
