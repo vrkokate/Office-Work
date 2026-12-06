@@ -22,7 +22,7 @@ body {
 #shared-app-navigation { flex: 0 0 56px; }
 .ow-chat-page {
   width: min(var(--ow-chat-wrap-max), calc(100% - 20px));
-  flex: 1 1 auto;
+  flex: 1 1 0%;
   height: auto;
   max-height: none;
   min-height: 0;
@@ -89,7 +89,7 @@ body {
   font: inherit;
 }
 .ow-chat-main-panel {
-  flex: 1 1 auto;
+  flex: 1 1 0%;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -117,7 +117,8 @@ body {
   overscroll-behavior-x: none;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
-  scroll-padding-bottom: 14px;
+  scroll-padding-bottom: 24px;
+  overflow-anchor: none;
   scrollbar-width: thin;
   scrollbar-color: #365674 transparent;
   background: transparent;
@@ -167,10 +168,12 @@ body {
 .ow-chat-bubble--theirs { background: var(--ow-chat-bubble); border-bottom-left-radius: 4px; }
 .ow-chat-sender { margin-bottom: 3px; color: #ff8ab5; font-size: 11px; font-weight: 700; }
 .ow-chat-message-text { white-space: normal; font-size: 14px; line-height: 1.45; }
+.ow-chat-message-actions { display: flex; align-items: center; justify-content: flex-end; gap: 7px; min-height: 24px; margin-top: 3px; color: rgba(225, 239, 251, .75); font-size: 9px; white-space: nowrap; }
 .ow-chat-message-meta { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 3px; color: rgba(225, 239, 251, .75); font-size: 9px; white-space: nowrap; }
-.ow-chat-inline-reply { width: 22px; height: 20px; padding: 0; border: 0; background: transparent; color: rgba(225,239,251,.65); font-size: 11px; cursor: pointer; }
-.ow-chat-inline-reply:active { color: #fff; }
-.ow-chat-quoted-message { margin: 0 0 6px; padding: 5px 8px; border-left: 3px solid #67d5ec; border-radius: 5px; background: rgba(1, 13, 27, .25); display: flex; flex-direction: column; gap: 2px; }
+.ow-chat-inline-reply { min-width: 38px; height: 24px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 2px 6px; border: 1px solid rgba(225,239,251,.16); border-radius: 14px; background: rgba(2,13,27,.18); color: rgba(225,239,251,.86); font-size: 10px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ow-chat-inline-reply:active { color: #fff; background: rgba(255,255,255,.12); }
+.ow-chat-inline-reply span { font-size: 9px; }
+.ow-chat-quoted-message { width: 100%; min-width: 0; margin: 0 0 6px; padding: 5px 8px; border: 0; border-left: 3px solid #67d5ec; border-radius: 5px; background: rgba(1, 13, 27, .25); display: flex; flex-direction: column; gap: 2px; text-align: left; cursor: pointer; }
 .ow-chat-quoted-message strong { color: #9feaff; font-size: 10px; }
 .ow-chat-quoted-message span { color: #d5e3ef; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .ow-chat-message-files { display: grid; gap: 6px; margin-top: 6px; }
@@ -192,6 +195,7 @@ body {
 .ow-chat-reaction small { color: #cbd5e1; font-size: 9px; }
 .ow-chat-reaction-popover { position: absolute; z-index: 5; right: 4px; bottom: calc(100% - 3px); display: flex; gap: 2px; padding: 4px; border: 1px solid var(--ow-chat-panel-border); border-radius: 20px; background: #071a2d; box-shadow: 0 5px 16px rgba(0,0,0,.35); }
 .ow-chat-reaction-popover button { min-width: 30px; height: 30px; padding: 2px; border: 0; border-radius: 50%; background: transparent; font-size: 18px; cursor: pointer; }
+.ow-chat-reaction-popover .ow-chat-popover-reply { color: #9feaff; font-size: 14px; }
 .ow-chat-reply-preview { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 8px; border: 1px solid var(--ow-chat-control-border); border-radius: 8px; background: var(--ow-chat-control-bg); }
 .ow-chat-reply-preview[hidden], .ow-chat-attachment-preview[hidden], .ow-chat-image-viewer[hidden], .ow-chat-emoji-picker[hidden] { display: none !important; }
 .ow-chat-reply-mark { width: 3px; align-self: stretch; border-radius: 3px; background: #22d3ee; }
@@ -209,8 +213,10 @@ body {
 .ow-chat-icon-button { width: 32px; height: 38px; flex: 0 0 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #9fb4c6; font-size: 17px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ow-chat-icon-button:active { background: rgba(255,255,255,.08); color: #fff; }
 .ow-chat-emoji-wrap { position: relative; }
-.ow-chat-emoji-picker { position: absolute; z-index: 10; left: 0; bottom: 44px; width: 210px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 7px; border: 1px solid var(--ow-chat-panel-border); border-radius: 11px; background: #071a2d; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
-.ow-chat-emoji-picker button { height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; font-size: 19px; cursor: pointer; }
+.ow-chat-emoji-picker { position: absolute; z-index: 10; left: 0; bottom: 44px; width: min(270px, calc(100vw - 28px)); max-height: min(255px, 45vh); display: block; overflow: auto; padding: 8px; border: 1px solid var(--ow-chat-panel-border); border-radius: 11px; background: #071a2d; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.ow-chat-emoji-heading { margin: 0 0 6px; color: #a7c2d8; font-size: 10px; font-weight: 700; }
+.ow-chat-emoji-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; }
+.ow-chat-emoji-picker button { height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; font-size: 20px; cursor: pointer; }
 .ow-chat-emoji-picker button:active { background: rgba(255,255,255,.1); }
 .ow-chat-hidden-input, .ow-chat-visually-hidden { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0,0,0,0) !important; white-space: nowrap !important; border: 0 !important; }
 .ow-chat-message-input { flex: 1 1 auto; width: 100%; min-width: 0; min-height: 38px; max-height: 112px; resize: none; overflow-y: auto; padding: 9px 5px 7px; border: 0; outline: 0; background: transparent; color: #fff; font-family: inherit; font-size: 14px; line-height: 1.35; }
@@ -604,3 +610,48 @@ body {
 }
 .ow-chat-conversation-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .ow-chat-conversation-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 700; }
+
+
+/* WhatsApp-inspired message actions and voice notes. */
+.ow-chat-audio-attachment {
+  width: min(230px, 64vw);
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px;
+  border: 1px solid rgba(198,222,241,.16);
+  border-radius: 10px;
+  background: rgba(2,13,27,.24);
+}
+.ow-chat-audio-icon {
+  width: 30px; height: 30px; flex: 0 0 30px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: rgba(8,126,153,.28); color: #91e7f3;
+}
+.ow-chat-audio-attachment audio { width: 100%; min-width: 0; height: 34px; }
+.ow-chat-audio-download { width: 26px; height: 26px; flex: 0 0 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(255,255,255,.1); color: #fff; font-size: 10px; text-decoration: none; }
+.ow-chat-recording-status {
+  flex: 0 0 auto; min-width: 0; display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px; border: 1px solid rgba(239,68,68,.28); border-radius: 10px;
+  background: rgba(127,29,29,.18); color: #ffd5d5; font-size: 11px;
+}
+.ow-chat-recording-status[hidden] { display: none !important; }
+.ow-chat-recording-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 4px rgba(239,68,68,.14); animation: ow-chat-recording-pulse 1s infinite; }
+.ow-chat-recording-status > span:nth-child(2) { flex: 1 1 auto; min-width: 0; }
+.ow-chat-recording-status button { width: 28px; height: 28px; flex: 0 0 28px; border: 0; border-radius: 50%; background: rgba(255,255,255,.1); color: #fff; }
+.ow-chat-send-button.is-recording { background: #c62828; box-shadow: 0 0 0 4px rgba(239,68,68,.13); }
+.ow-chat-message-highlight .ow-chat-bubble { outline: 2px solid #67d5ec; outline-offset: 3px; }
+.ow-chat-message-list { flex: 1 1 0%; min-height: 0; padding-bottom: 20px; }
+.ow-chat-page { min-height: 0; }
+.ow-chat-main-panel { flex: 1 1 0%; min-height: 0; }
+.ow-chat-composer { position: relative; z-index: 3; flex: 0 0 auto; }
+@keyframes ow-chat-recording-pulse { 50% { opacity: .45; transform: scale(.82); } }
+@media (max-width: 420px) {
+  .ow-chat-emoji-picker { width: min(250px, calc(100vw - 24px)); }
+  .ow-chat-message-actions { gap: 5px; }
+  .ow-chat-inline-reply { min-width: 34px; }
+  .ow-chat-audio-attachment { width: min(218px, 68vw); gap: 5px; padding: 5px; }
+  .ow-chat-audio-icon { width: 26px; height: 26px; flex-basis: 26px; }
+}
