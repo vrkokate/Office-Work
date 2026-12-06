@@ -214,7 +214,7 @@
 
     // Logout नंतर Back करून bfcache मधील जुने protected पेज पुन्हा दिसू देऊ नका.
     window.addEventListener('pageshow', function () {
-      if (page !== 'index.html' && localStorage.getItem('isLoggedIn') !== 'true') {
+      if (page !== 'index.html' && (sessionStorage.getItem('ow_auth_session_v1') !== 'authenticated' || sessionStorage.getItem('ow_auth_user_v1') !== localStorage.getItem('currentUser') || localStorage.getItem('isLoggedIn') !== 'true')) {
         location.replace('index.html');
       }
     });
