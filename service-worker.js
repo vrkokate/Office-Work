@@ -6,11 +6,12 @@
  * Cache v26: Android WebView-safe translated frozen Name column.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-shell-v27-registration-success-modal';
+const CACHE_NAME = 'office-work-shell-v28-login-session-guard';
 
 const APP_FILES = [
   './',
   './index.html',
+  './auth-guard.js',
   './dashboard.html',
   './home-bg.jpg',
   './establishment.html',
