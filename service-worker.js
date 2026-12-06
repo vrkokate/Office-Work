@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v17: voice messages, photo replies, expanded emoji picker, and keyboard-safe chat scrolling.
+ * Cache v21: Pause account status and paused-login Admin contact gate.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-shell-v17-whatsapp-chat-tools';
+const CACHE_NAME = 'office-work-shell-v21-paused-account-contact-gate';
 
 const APP_FILES = [
   './',
