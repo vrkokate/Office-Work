@@ -2,7 +2,7 @@
 
 // १. सुरक्षेसाठी लॉगिन चेक
 function checkAuth() {
-    if (localStorage.getItem('isLoggedIn') !== 'true') {
+    if (sessionStorage.getItem('ow_auth_session_v1') !== 'authenticated' || sessionStorage.getItem('ow_auth_user_v1') !== localStorage.getItem('currentUser') || localStorage.getItem('isLoggedIn') !== 'true') {
         window.location.replace('index.html');
     }
 }
