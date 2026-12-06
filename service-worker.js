@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v21: Pause account status and paused-login Admin contact gate.
+ * Cache v22: compact keyboard-aware Smart Action, inline status control and default password reset.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-shell-v21-paused-account-contact-gate';
+const CACHE_NAME = 'office-work-shell-v22-smart-action-inline-status';
 
 const APP_FILES = [
   './',
