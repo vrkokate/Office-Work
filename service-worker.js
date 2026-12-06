@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v22: compact keyboard-aware Smart Action, inline status control and default password reset.
+ * Cache v23: dynamic designation/office/district report selector and generated user report.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-shell-v22-smart-action-inline-status';
+const CACHE_NAME = 'office-work-shell-v23-dynamic-user-report';
 
 const APP_FILES = [
   './',
