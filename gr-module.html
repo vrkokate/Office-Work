@@ -30,44 +30,101 @@
       border-color: #35e58a !important;
       background: rgba(53, 229, 138, .08) !important;
     }
-    /* Success overlay: strongly blurs/dims the page while the short message
-       appears exactly over the Update or Approve button that was pressed. */
+    /* One fixed-size button alternates between Search (blue) and Reset (orange).
+       It pauses in Search mode while the user is working in the filter fields. */
+    #runSearch.gr-search-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-width: 104px;
+      min-height: 40px;
+      height: 40px;
+      padding: 7px 12px;
+      border: 1px solid rgba(125, 211, 252, .72);
+      border-radius: 11px;
+      color: #fff !important;
+      background: linear-gradient(145deg, #087fb9, #0752a6) !important;
+      box-shadow: 0 3px 0 #063d7c, 0 6px 13px rgba(0, 105, 190, .24);
+      font-weight: 800;
+      transition: background .28s ease, border-color .28s ease, box-shadow .28s ease, transform .22s ease;
+      white-space: nowrap;
+    }
+    #runSearch.gr-search-button.is-reset-mode {
+      border-color: rgba(255, 190, 92, .9);
+      background: linear-gradient(145deg, #ffad36, #e96505) !important;
+      box-shadow: 0 3px 0 #9b3c04, 0 6px 13px rgba(245, 125, 20, .25);
+    }
+    #runSearch.gr-search-button:active { transform: translateY(1px); }
+    #runSearch.gr-search-button i { font-size: 1em; }
+
+    /* Success notice uses the same centered blue 3D card for Update and Approve. */
     .gr-action-success-overlay {
       position: fixed;
       inset: 0;
       z-index: 2147483000;
       display: none;
-      background: rgba(0, 0, 0, .68);
-      -webkit-backdrop-filter: blur(9px);
-      backdrop-filter: blur(9px);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0, 5, 14, .78);
+      -webkit-backdrop-filter: blur(11px) brightness(.48);
+      backdrop-filter: blur(11px) brightness(.48);
       pointer-events: all;
     }
     .gr-action-success-overlay[hidden] { display: none !important; }
+    .gr-action-success-card {
+      width: min(320px, calc(100vw - 44px));
+      min-height: 142px;
+      padding: 18px 16px 17px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border: 1.5px solid #3d9fe2;
+      border-radius: 20px;
+      background: linear-gradient(145deg, #123f6b 0%, #0b2948 54%, #061c34 100%);
+      box-shadow: 0 0 0 1px rgba(122, 202, 255, .12) inset, 0 12px 34px rgba(0, 0, 0, .58), 0 0 24px rgba(31, 143, 224, .22);
+      animation: grSuccessCardIn .24s ease-out both;
+    }
+    .gr-action-success-icon {
+      width: 43px;
+      height: 43px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      color: #fff;
+      background: linear-gradient(145deg, #2eea72, #079b42);
+      border: 2px solid #7dff9b;
+      box-shadow: 0 0 14px rgba(45, 235, 103, .65), 0 3px 6px rgba(0, 0, 0, .35);
+      font-size: 27px;
+      line-height: 1;
+      font-weight: 900;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+    }
     .gr-action-success-message {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      width: max-content;
-      max-width: calc(100vw - 32px);
-      padding: 0;
+      max-width: 100%;
       margin: 0;
-      color: #35f28a;
-      background: transparent !important;
-      border: 0 !important;
-      border-radius: 0 !important;
-      box-shadow: none !important;
-      font-size: clamp(19px, 5vw, 24px);
+      color: #42f28b;
+      font-size: clamp(18px, 4.7vw, 22px);
       font-weight: 800;
       line-height: 1.35;
       text-align: center;
-      text-shadow: 1px 1px 0 #087a43, 2px 2px 0 #056334, 0 0 12px rgba(53, 242, 138, .65);
-      pointer-events: none;
-      animation: grSuccessMessageIn .2s ease-out both;
+      text-shadow: 1px 1px 0 #087a43, 2px 2px 0 #056334, 0 0 12px rgba(53, 242, 138, .55);
+      overflow-wrap: anywhere;
     }
-    @keyframes grSuccessMessageIn {
-      from { opacity: 0; transform: translate(-50%, calc(-50% + 7px)); }
-      to { opacity: 1; transform: translate(-50%, -50%); }
+    @keyframes grSuccessCardIn {
+      from { opacity: 0; transform: translateY(8px) scale(.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    /* The GR list keeps its existing size; auto-scroll only runs when the
+       result rows exceed the visible viewport and always yields to touch. */
+    #resultsPanel { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    #resultsPanel .gr-table-wrap { touch-action: pan-x pan-y; }
+    @media (prefers-reduced-motion: reduce) {
+      #runSearch.gr-search-button, .gr-action-success-card { transition: none; animation: none; }
     }
   </style>
   </head>
@@ -101,7 +158,7 @@
         </div>
         <div class="gr-keyword-grid">
           <input class="ow-field ow-field--dark gr-search-control" id="searchKeyword" type="search" maxlength="160" placeholder="विषयानुसार शोधा" aria-label="शब्द, विषय किंवा शासन निर्णय क्रमांक शोधा">
-          <button type="button" class="btn ow-button ow-button--primary gr-search-button" id="runSearch">शोधा</button>
+          <button type="button" class="btn ow-button ow-button--primary gr-search-button" id="runSearch" data-mode="search" aria-label="शासन निर्णय शोधा"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>शोधा</span></button>
         </div>
       </section>
 
@@ -311,6 +368,17 @@
   let preserveUploadFeedbackOnReset = false;
   let uploadFeedbackTimer = 0;
   let pendingDeleteId = '';
+  let grSearchCycleTimer = 0;
+  let grSearchResumeTimer = 0;
+  let grSearchCycleLocked = false;
+  let grSearchMode = 'search';
+  const GR_SEARCH_CYCLE_MS = 4000;
+  let grAutoScrollFrame = 0;
+  let grAutoScrollLastFrame = 0;
+  let grAutoScrollLoopHeight = 0;
+  let grAutoScrollPointerDown = false;
+  let grAutoScrollResumeTimer = 0;
+  let grAutoScrollPausedUntil = 0;
   const role = localStorage.getItem('userRole') || 'user';
   const userId = localStorage.getItem('currentUser') || '';
   const isAdmin = role === 'admin';
@@ -610,6 +678,151 @@
     refresh();
   }
 
+  function setSearchButtonMode(mode) {
+    const button = $('runSearch');
+    if (!button) return;
+    grSearchMode = mode === 'reset' ? 'reset' : 'search';
+    button.dataset.mode = grSearchMode;
+    button.classList.toggle('is-reset-mode', grSearchMode === 'reset');
+    if (grSearchMode === 'reset') {
+      button.innerHTML = '<i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span>रिसेट</span>';
+      button.setAttribute('aria-label', 'शोध फिल्टर रिसेट करा');
+      button.title = 'सर्व शोध फिल्टर रिकामे करा';
+    } else {
+      button.innerHTML = '<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>शोधा</span>';
+      button.setAttribute('aria-label', 'शासन निर्णय शोधा');
+      button.title = 'निवडलेल्या माहितीनुसार शासन निर्णय शोधा';
+    }
+  }
+
+  function startSearchButtonCycle() {
+    if (grSearchCycleTimer) window.clearInterval(grSearchCycleTimer);
+    grSearchCycleTimer = 0;
+    setSearchButtonMode('search');
+    if (grSearchCycleLocked) return;
+    grSearchCycleTimer = window.setInterval(() => {
+      if (grSearchCycleLocked) return;
+      setSearchButtonMode(grSearchMode === 'search' ? 'reset' : 'search');
+    }, GR_SEARCH_CYCLE_MS);
+  }
+
+  function pauseSearchButtonCycleForInput() {
+    grSearchCycleLocked = true;
+    if (grSearchCycleTimer) window.clearInterval(grSearchCycleTimer);
+    if (grSearchResumeTimer) window.clearTimeout(grSearchResumeTimer);
+    grSearchCycleTimer = 0;
+    grSearchResumeTimer = 0;
+    setSearchButtonMode('search');
+  }
+
+  function resumeSearchButtonCycleAfterInput() {
+    if (grSearchResumeTimer) window.clearTimeout(grSearchResumeTimer);
+    grSearchResumeTimer = window.setTimeout(() => {
+      grSearchCycleLocked = false;
+      grSearchResumeTimer = 0;
+      startSearchButtonCycle();
+    }, 1400);
+  }
+
+  function resetSearchFilters() {
+    $('searchDepartment').value = '__all__';
+    $('futureFilter').value = '__all__';
+    $('searchDepartment').classList.add('is-all-selected');
+    $('futureFilter').classList.add('is-all-selected');
+    $('dateFrom').value = '';
+    $('dateTo').value = '';
+    $('searchKeyword').value = '';
+    $('dateFrom').dispatchEvent(new Event('change', { bubbles: true }));
+    $('dateTo').dispatchEvent(new Event('change', { bubbles: true }));
+    setSearchButtonMode('search');
+    runSearch();
+  }
+
+  function stopGRAutoScroll() {
+    if (grAutoScrollFrame) cancelAnimationFrame(grAutoScrollFrame);
+    grAutoScrollFrame = 0;
+    grAutoScrollLastFrame = 0;
+    grAutoScrollLoopHeight = 0;
+    grAutoScrollPointerDown = false;
+    if (grAutoScrollResumeTimer) window.clearTimeout(grAutoScrollResumeTimer);
+    grAutoScrollResumeTimer = 0;
+    const tbody = $('records');
+    if (tbody) tbody.querySelectorAll('tr[data-gr-auto-clone="true"]').forEach(row => row.remove());
+  }
+
+  function hasOpenGRModal() {
+    return ['grNotifications', 'grActionModal', 'grDetailsModal', 'viewer', 'grDeleteConfirmOverlay', 'grValidationOverlay']
+      .some(id => $(id) && !$(id).hidden);
+  }
+
+  function runGRAutoScrollFrame(timestamp) {
+    const panel = $('resultsPanel');
+    if (!panel || panel.hidden || !grAutoScrollLoopHeight) {
+      grAutoScrollFrame = 0;
+      grAutoScrollLastFrame = 0;
+      return;
+    }
+    const blocked = document.hidden || grAutoScrollPointerDown || Date.now() < grAutoScrollPausedUntil || hasOpenGRModal();
+    if (!blocked) {
+      if (!grAutoScrollLastFrame) grAutoScrollLastFrame = timestamp;
+      const elapsed = Math.min(50, timestamp - grAutoScrollLastFrame);
+      /* 13 px/second: slow enough to read, while still giving a visible motion. */
+      panel.scrollTop += elapsed * 0.013;
+      if (panel.scrollTop >= grAutoScrollLoopHeight) {
+        panel.scrollTop -= grAutoScrollLoopHeight;
+      }
+    }
+    grAutoScrollLastFrame = timestamp;
+    grAutoScrollFrame = requestAnimationFrame(runGRAutoScrollFrame);
+  }
+
+  function setupGRAutoScroll() {
+    stopGRAutoScroll();
+    const panel = $('resultsPanel');
+    const tbody = $('records');
+    if (!panel || panel.hidden || !tbody) return;
+    const rows = Array.from(tbody.children).filter(row => row.tagName === 'TR');
+    if (rows.length < 2) return;
+
+    const tableHead = panel.querySelector('thead');
+    const headHeight = tableHead ? tableHead.offsetHeight : 0;
+    const originalRowsHeight = rows.reduce((total, row) => total + row.getBoundingClientRect().height, 0);
+    /* Do not animate short lists that already fit: that is less distracting. */
+    if (headHeight + originalRowsHeight <= panel.clientHeight + 8) return;
+
+    const duplicateRows = document.createDocumentFragment();
+    rows.forEach(row => {
+      const clone = row.cloneNode(true);
+      clone.dataset.grAutoClone = 'true';
+      clone.setAttribute('aria-hidden', 'true');
+      clone.querySelectorAll('button, a, input, select, textarea').forEach(control => control.setAttribute('tabindex', '-1'));
+      duplicateRows.appendChild(clone);
+    });
+    tbody.appendChild(duplicateRows);
+    grAutoScrollLoopHeight = originalRowsHeight;
+    panel.scrollTop = 0;
+    grAutoScrollPausedUntil = Date.now() + 900;
+    grAutoScrollFrame = requestAnimationFrame(runGRAutoScrollFrame);
+  }
+
+  function pauseGRAutoScrollForUser() {
+    grAutoScrollPointerDown = true;
+    grAutoScrollPausedUntil = Number.MAX_SAFE_INTEGER;
+    if (grAutoScrollResumeTimer) window.clearTimeout(grAutoScrollResumeTimer);
+    grAutoScrollResumeTimer = 0;
+  }
+
+  function resumeGRAutoScrollAfterUser() {
+    if (!grAutoScrollPointerDown) return;
+    grAutoScrollPointerDown = false;
+    if (grAutoScrollResumeTimer) window.clearTimeout(grAutoScrollResumeTimer);
+    grAutoScrollPausedUntil = Date.now() + 1500;
+    grAutoScrollResumeTimer = window.setTimeout(() => {
+      grAutoScrollPausedUntil = 0;
+      grAutoScrollResumeTimer = 0;
+    }, 1500);
+  }
+
   function runSearch() {
     const department = $('searchDepartment').value;
     const selectedSubject = $('futureFilter').value;
@@ -651,6 +864,7 @@
       '</tr>';
     }).join('');
     $('emptyResults').classList.toggle('hidden', visible.length > 0);
+    setupGRAutoScroll();
   }
 
   function updateBell() {
@@ -746,34 +960,31 @@
       overlay.hidden = true;
       overlay.setAttribute('role', 'status');
       overlay.setAttribute('aria-live', 'polite');
-      const messageNode = document.createElement('div');
+
+      const card = document.createElement('div');
+      card.className = 'gr-action-success-card';
+      const iconNode = document.createElement('span');
+      iconNode.className = 'gr-action-success-icon';
+      iconNode.setAttribute('aria-hidden', 'true');
+      iconNode.textContent = '✓';
+      const messageNode = document.createElement('p');
       messageNode.id = 'grActionSuccessMessage';
       messageNode.className = 'gr-action-success-message';
-      overlay.appendChild(messageNode);
+      card.appendChild(iconNode);
+      card.appendChild(messageNode);
+      overlay.appendChild(card);
       document.body.appendChild(overlay);
     }
     if (grSuccessToastTimer) window.clearTimeout(grSuccessToastTimer);
 
     const messageNode = $('grActionSuccessMessage');
-    const anchor = $(actionButtonId);
-    const anchorRect = anchor ? anchor.getBoundingClientRect() : null;
     messageNode.textContent = message;
-    // Position the text over the exact action button used by the administrator.
-    if (anchorRect) {
-      messageNode.style.left = (anchorRect.left + anchorRect.width / 2) + 'px';
-      messageNode.style.top = (anchorRect.top + anchorRect.height / 2) + 'px';
-    } else {
-      messageNode.style.left = '50%';
-      messageNode.style.top = '50%';
-    }
     overlay.hidden = false;
-    overlay.style.display = 'block';
-    messageNode.style.animation = 'none';
-    void messageNode.offsetWidth;
-    messageNode.style.animation = '';
+    overlay.style.display = 'flex';
+    overlay.style.visibility = 'visible';
+    overlay.style.pointerEvents = 'auto';
 
-    // Keep Smart Action open behind the blurred overlay for 3 seconds. Then
-    // remove the overlay and close Smart Action to reveal the previous page.
+    /* The centered popup stays for 3 seconds, then the Smart Action panel closes. */
     grSuccessToastTimer = window.setTimeout(() => {
       overlay.hidden = true;
       overlay.style.display = 'none';
@@ -1075,6 +1286,30 @@
     showDateHint('actionDate', 'actionDateHint');
     setActiveTab('search');
     updateBell();
+    startSearchButtonCycle();
+
+    const searchInputs = ['searchDepartment', 'futureFilter', 'dateFrom', 'dateTo', 'searchKeyword'];
+    searchInputs.forEach(id => {
+      const field = $(id);
+      field.addEventListener('focus', pauseSearchButtonCycleForInput);
+      field.addEventListener('blur', resumeSearchButtonCycleAfterInput);
+    });
+
+    const resultsViewport = $('resultsPanel');
+    resultsViewport.addEventListener('pointerdown', pauseGRAutoScrollForUser, { passive: true });
+    document.addEventListener('pointerup', resumeGRAutoScrollAfterUser, { passive: true });
+    document.addEventListener('pointercancel', resumeGRAutoScrollAfterUser, { passive: true });
+    resultsViewport.addEventListener('touchstart', pauseGRAutoScrollForUser, { passive: true });
+    document.addEventListener('touchend', resumeGRAutoScrollAfterUser, { passive: true });
+    document.addEventListener('touchcancel', resumeGRAutoScrollAfterUser, { passive: true });
+    resultsViewport.addEventListener('wheel', () => {
+      grAutoScrollPausedUntil = Date.now() + 2500;
+    }, { passive: true });
+    resultsViewport.addEventListener('keydown', event => {
+      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) {
+        grAutoScrollPausedUntil = Date.now() + 2500;
+      }
+    });
 
     $('searchDepartment').addEventListener('change', () => {
       $('searchDepartment').classList.toggle('is-all-selected', $('searchDepartment').value === '__all__');
@@ -1246,7 +1481,9 @@
     const searchButton = event.target.closest && event.target.closest('#runSearch');
     if (searchButton) {
       event.preventDefault();
-      runSearch();
+      if (searchButton.dataset.mode === 'reset') resetSearchFilters();
+      else runSearch();
+      if (!grSearchCycleLocked) startSearchButtonCycle();
     }
   }, true);
 
