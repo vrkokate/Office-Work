@@ -926,9 +926,6 @@
     setActiveTab('search');
     updateBell();
 
-    $('searchTab').addEventListener('click', () => setActiveTab('search'));
-    $('addTab').addEventListener('click', () => setActiveTab('add'));
-    $('runSearch').addEventListener('click', runSearch);
     $('searchDepartment').addEventListener('change', () => {
       $('searchDepartment').classList.toggle('is-all-selected', $('searchDepartment').value === '__all__');
     });
@@ -1085,8 +1082,49 @@
     });
   }
 
+  // Reliable delegated clicks: tab/search controls remain responsive even if an optional
+  // page-specific listener fails during initialization on older Android WebViews.
+  document.addEventListener('click', event => {
+    const tab = event.target.closest && event.target.closest('.gr-tab[data-tab]');
+    if (tab) {
+      event.preventDefault();
+      setActiveTab(tab.getAttribute('data-tab') === 'add' ? 'add' : 'search');
+      return;
+    }
+    const searchButton = event.target.closest && event.target.closest('#runSearch');
+    if (searchButton) {
+      event.preventDefault();
+      runSearch();
+    }
+  }, true);
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
   else init();
+})();
+
+/* Recover from stale/transparent modal layers restored by Android WebView or PWA cache. */
+(function () {
+  'use strict';
+  const modalIds = ['grNotifications', 'grActionModal', 'grDetailsModal', 'viewer', 'grValidationOverlay', 'grDeleteConfirmOverlay'];
+  const dropdownIds = ['grSubjectDropdown', 'actionSubjectDropdown'];
+  function clearStaleLayers() {
+    modalIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.hidden = true;
+      el.classList.remove('is-visible');
+      el.style.display = 'none';
+      el.style.pointerEvents = 'none';
+    });
+    dropdownIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.hidden = true;
+    });
+    document.querySelectorAll('.gr-subject-trigger, .gr-action-subject-trigger').forEach(el => el.setAttribute('aria-expanded', 'false'));
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', clearStaleLayers, { once: true });
+  else clearStaleLayers();
+  window.addEventListener('pageshow', clearStaleLayers);
 })();
 </script>
 </body>
