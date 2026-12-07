@@ -6,7 +6,7 @@
  * Cache v37: compact GR approval notification with Approve/Reject/Edit, direct edit replacement, single-column subjects, and custom delete confirmation.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-shell-v37-gr-approval-actions';
+const CACHE_NAME = 'office-work-gr-click-response-v38';
 
 const APP_FILES = [
   './',
