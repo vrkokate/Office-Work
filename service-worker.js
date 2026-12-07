@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v37: compact GR approval notification with Approve/Reject/Edit, direct edit replacement, single-column subjects, and custom delete confirmation.
+ * Cache v40: restore pointer events on visible GR modal layers; prevent stale overlays from blocking Android WebView taps.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-gr-click-response-v38';
+const CACHE_NAME = 'office-work-gr-pdf-download-cancel-v40';
 
 const APP_FILES = [
   './',
