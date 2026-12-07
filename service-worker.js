@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v31: compact GR search filters, all-department/subject search and five-column results table.
+ * Cache v32: redesigned compact GR upload form, multi-select subject picker and icon-only PDF/Edit controls.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-shell-v31-gr-search-layout-table';
+const CACHE_NAME = 'office-work-shell-v32-gr-upload-compact-subject-picker';
 
 const APP_FILES = [
   './',
