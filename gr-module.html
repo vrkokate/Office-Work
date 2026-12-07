@@ -824,6 +824,36 @@
     }
   }
 
+  // शासन निर्णय PDF डाउनलोडचे नाव
+  // सुरुवातीची 25 अक्षरे + _Vitthal Kokate.pdf
+  function buildGRDownloadFilename(title) {
+    const cleanTitle = String(title || 'Shasan Nirnay')
+      .replace(/[\\/:*?"<>|]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    let titlePart = '';
+
+    if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+      const segmenter = new Intl.Segmenter('mr', {
+        granularity: 'grapheme'
+      });
+
+      titlePart = Array.from(
+        segmenter.segment(cleanTitle),
+        item => item.segment
+      ).slice(0, 25).join('');
+
+    } else {
+      titlePart = Array.from(cleanTitle)
+        .slice(0, 25).join('');
+    }
+
+    titlePart = titlePart.trim().replace(/[. ]+$/g, '') || 'Shasan Nirnay';
+
+    return titlePart + '_Vitthal Kokate.pdf';
+  }
+
   async function viewPDF(id) {
     const record = records.find(item => item.id === id);
     if (!record) return;
@@ -831,7 +861,7 @@
       const file = await getPdfFor(record);
       if (activePdfUrl) URL.revokeObjectURL(activePdfUrl);
       activePdfUrl = URL.createObjectURL(file.blob);
-      activePdfName = file.name || 'शासन-निर्णय.pdf';
+      activePdfName = buildGRDownloadFilename(recordTitle(record));
       $('downloadPDF').href = activePdfUrl;
       $('downloadPDF').download = activePdfName;
       showGRLayer('viewer');
@@ -1021,7 +1051,8 @@
           const url = URL.createObjectURL(file);
           activePdfUrl = url;
           $('downloadPDF').href = url;
-          $('downloadPDF').download = file.name;
+          const actionTitle = $('actionTitle').value || file.name.replace(/\.pdf$/i, '');
+          $('downloadPDF').download = buildGRDownloadFilename(actionTitle);
           showGRLayer('viewer');
           return;
         }
