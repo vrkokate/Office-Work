@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v33: GR upload success feedback auto-hides after 3 seconds.
+ * Cache v37: compact GR approval notification with Approve/Reject/Edit, direct edit replacement, single-column subjects, and custom delete confirmation.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-shell-v33-gr-upload-temporary-success-feedback';
+const CACHE_NAME = 'office-work-shell-v37-gr-approval-actions';
 
 const APP_FILES = [
   './',
