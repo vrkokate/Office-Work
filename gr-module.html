@@ -30,6 +30,35 @@
       border-color: #35e58a !important;
       background: rgba(53, 229, 138, .08) !important;
     }
+    /* Green text-only success message: no backdrop, card, border or dialog. */
+    .gr-success-toast {
+      position: fixed;
+      z-index: 2147483000;
+      left: 50%;
+      top: 45%;
+      transform: translate(-50%, -50%);
+      width: max-content;
+      max-width: calc(100vw - 36px);
+      padding: 0;
+      margin: 0;
+      color: #35f28a;
+      background: transparent !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      font-size: clamp(17px, 4.5vw, 23px);
+      font-weight: 800;
+      line-height: 1.5;
+      text-align: center;
+      text-shadow: 1px 1px 0 #087a43, 2px 2px 0 #056334, 0 0 10px rgba(53, 242, 138, .55);
+      pointer-events: none;
+      opacity: 0;
+      animation: grSuccessToastIn .22s ease-out forwards;
+    }
+    @keyframes grSuccessToastIn {
+      from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)); }
+      to { opacity: 1; transform: translate(-50%, -50%); }
+    }
   </style>
   </head>
 <body>
@@ -697,6 +726,31 @@
   }
   window.closeGRAction = closeAction;
 
+  let grSuccessToastTimer = 0;
+  function showGRSuccessToast(message) {
+    let toast = document.getElementById('grSuccessToast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'grSuccessToast';
+      toast.className = 'gr-success-toast';
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
+      document.body.appendChild(toast);
+    }
+    if (grSuccessToastTimer) window.clearTimeout(grSuccessToastTimer);
+    toast.textContent = message;
+    toast.style.display = 'block';
+    toast.style.animation = 'none';
+    // Restart the short entrance animation when another success message appears.
+    void toast.offsetWidth;
+    toast.style.animation = '';
+    grSuccessToastTimer = window.setTimeout(() => {
+      toast.style.display = 'none';
+      toast.textContent = '';
+      grSuccessToastTimer = 0;
+    }, 7000);
+  }
+
   async function saveAction(nextStatus) {
     const record = records.find(item => item.id === activeActionId);
     if (!record || !isAdmin) return;
@@ -743,9 +797,9 @@
     updateBell();
     if (searchHasRun) runSearch();
     if (activeDetailId === record.id) openDetails(record.id);
-    if (nextStatus === 'approved') alert('शासन निर्णय मंजूर झाला. तो शोध यादीत दिसेल.');
+    if (nextStatus === 'approved') showGRSuccessToast('शासन निर्णय मंजूर झाला. तो शोध यादीत दिसेल.');
     else if (nextStatus === 'rejected') alert('शासन निर्णय Reject केला.');
-    else alert('GR माहिती Update झाली. मंजुरीची स्थिती Pending राहील.');
+    else showGRSuccessToast('जीआरची माहिती अपडेट झाली. सुधारणा झाली. Approve करा.');
   }
 
   function resetUploadFormUI(keepFeedback) {
