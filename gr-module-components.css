@@ -261,10 +261,63 @@ body {
 .gr-source-link { color: #82dfff; }
 .gr-details-box p { margin: 5px 0 10px; color: var(--ow-gr-text); font-size: 13px; line-height: 1.45; }
 .gr-pdf-viewer[hidden] { display: none !important; }
-.gr-pdf-viewer { z-index: 21000; padding: 8px; flex-direction: column; align-items: stretch; justify-content: stretch; gap: 6px; }
-.gr-pdf-toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 7px; flex: 0 0 auto; }
-.gr-pdf-toolbar .btn { min-height: 34px; padding: 6px 10px; text-decoration: none; font-size: 12px; }
-.gr-pdf-viewer iframe { flex: 1 1 auto; width: 100%; min-height: 0; height: calc(100dvh - 58px); background: #fff; border: 0; border-radius: var(--ow-gr-viewer-radius); }
+.gr-pdf-viewer {
+  z-index: 21000;
+  padding: 20px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 10, 24, .34);
+  -webkit-backdrop-filter: blur(11px) saturate(72%);
+  backdrop-filter: blur(11px) saturate(72%);
+}
+.gr-pdf-viewer:not([hidden]) { display: flex !important; }
+.gr-pdf-confirm-actions {
+  width: min(100%, 340px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0;
+  margin: 0 auto;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  animation: grPdfActionsIn .22s ease-out both;
+}
+.gr-pdf-confirm-button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 15px;
+  color: #fff;
+  font: 700 15px/1.2 var(--ow-font-family);
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  box-shadow: 0 9px 22px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.16);
+  transition: transform .12s ease, filter .12s ease;
+}
+.gr-pdf-confirm-button:active { transform: translateY(1px) scale(.98); filter: brightness(.94); }
+.gr-pdf-confirm-download { background: linear-gradient(145deg, #0c9b72, #087d62); }
+.gr-pdf-confirm-cancel { background: linear-gradient(145deg, #64748b, #475569); }
+.gr-pdf-confirm-button i { font-size: 16px; }
+@keyframes grPdfActionsIn {
+  from { opacity: 0; transform: translateY(12px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 360px) {
+  .gr-pdf-confirm-actions { gap: 9px; }
+  .gr-pdf-confirm-button { min-height: 48px; padding-inline: 9px; font-size: 13px; }
+}
 
 @media (max-width: 520px) {
   .ow-gr-page { padding: 7px 9px 18px; }
@@ -808,4 +861,36 @@ body {
 .gr-tabs, .gr-tab, .gr-tab-view, .gr-search-panel, .gr-add-panel,
 .gr-tab button, .shared-app-nav, .shared-app-nav a, .shared-app-nav button {
   pointer-events: auto;
+}
+
+
+/* v39: visible GR dialogs must always accept taps in Android WebView. */
+.gr-modal-overlay:not([hidden]),
+.gr-validation-overlay:not([hidden]) {
+  display: flex !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  touch-action: manipulation;
+}
+.gr-modal-overlay:not([hidden]) > .gr-modal-box,
+.gr-validation-overlay:not([hidden]) > .gr-validation-card {
+  visibility: visible !important;
+  pointer-events: auto !important;
+  touch-action: manipulation;
+}
+.gr-modal-overlay[hidden],
+.gr-validation-overlay[hidden] {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+.gr-details-actions button,
+.gr-icon-close,
+.gr-delete-confirm-actions button,
+.gr-pending-actions button,
+.gr-action-buttons button,
+.gr-pdf-confirm-button {
+  pointer-events: auto !important;
+  touch-action: manipulation;
+  cursor: pointer;
 }
