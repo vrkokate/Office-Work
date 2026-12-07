@@ -54,7 +54,7 @@
         <div class="ow-table-wrap gr-table-wrap">
           <table class="ow-table gr-results-table">
             <thead>
-              <tr><th class="gr-col-index">क्र.</th><th class="gr-col-title">शासन निर्णयाचे नाव</th><th class="gr-col-dept">विभागाचे नाव</th><th class="gr-col-pdf">PDF</th><th class="gr-col-edit" id="adminEditHeading" hidden>Edit</th></tr>
+              <tr><th class="gr-col-index">क्र.</th><th class="gr-col-title">शासन निर्णयाचे नाव</th><th class="gr-col-dept">विभागाचे नाव</th><th class="gr-col-pdf">PDF</th></tr>
             </thead>
             <tbody id="records"></tbody>
           </table>
@@ -82,13 +82,9 @@
             <div class="gr-subject-picker" id="grSubjectPicker">
               <button type="button" class="ow-field ow-field--dark gr-add-control gr-subject-trigger" id="grSubjectTrigger" aria-haspopup="dialog" aria-expanded="false">विषय निवडा <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
               <div class="gr-subject-dropdown" id="grSubjectDropdown" role="dialog" aria-label="शासन निर्णयाचे विषय" hidden>
-                <div class="gr-subject-dropdown-head">
-                  <span>विषय निवडा</span>
-                  <button type="button" class="gr-add-subject" id="addSubjectFromPicker" aria-label="नवीन विषय जोडा" title="नवीन विषय जोडा">+</button>
-                </div>
-                <div class="gr-subject-add-row" id="grSubjectAddRow" hidden>
-                  <input type="text" id="grNewSubjectInput" maxlength="80" placeholder="नवीन विषयाचे नाव" aria-label="नवीन विषयाचे नाव">
-                  <button type="button" id="saveNewSubjectButton">जोडा</button>
+                <div class="gr-subject-add-row" id="grSubjectAddRow">
+                  <input type="text" id="grNewSubjectInput" maxlength="80" placeholder="नवीन विषयाचे नाव टाइप करा" aria-label="नवीन विषयाचे नाव">
+                  <button type="button" class="gr-add-subject" id="saveNewSubjectButton" aria-label="विषय जोडा" title="विषय जोडा">+</button>
                 </div>
                 <div class="gr-subject-options gr-add-subject-options" id="grSubjectOptions" role="group" aria-label="शासन निर्णयाचे विषय"></div>
               </div>
@@ -128,17 +124,29 @@
       </header>
       <form id="grActionForm" class="gr-modal-body">
         <input type="hidden" id="actionRecordId">
-        <div class="field"><label for="actionDate">दिनांक</label><input class="ow-field ow-field--dark" id="actionDate" type="date" required></div>
-        <div class="field"><label for="actionTitle">शासन निर्णयाचे नाव</label><input class="ow-field ow-field--dark" id="actionTitle" type="text" maxlength="240" required></div>
-        <div class="field"><label for="actionDepartment">विभाग</label><select class="ow-field ow-field--dark" id="actionDepartment" required></select></div>
-        <div class="field"><label for="actionNumber">शासन निर्णय क्रमांक</label><input class="ow-field ow-field--dark" id="actionNumber" type="text" maxlength="100"></div>
-        <div class="field">
-          <label>शासन निर्णयाचे विषय निवडा * (एक किंवा अधिक)</label>
-          <div class="gr-subject-toolbar"><div class="gr-subject-options" id="actionSubjectOptions" role="group" aria-label="मंजुरीसाठी विषय निवडा"></div><button type="button" class="gr-add-subject" id="addSubjectFromAction" aria-label="नवीन विषय जोडा" title="नवीन विषय जोडा">+</button></div>
-          <small class="gr-subject-help">Admin येथे विषय बदलू किंवा आणखी विषय जोडू शकतो.</small>
+        <div class="field"><div class="gr-action-date-wrap"><span class="gr-action-date-hint" id="actionDateHint">दिनांक निवडा</span><input class="ow-field ow-field--dark" id="actionDate" type="date" aria-label="दिनांक निवडा" required></div></div>
+        <div class="field"><input class="ow-field ow-field--dark" id="actionTitle" type="text" maxlength="240" placeholder="शासन निर्णयाचे नाव" aria-label="शासन निर्णयाचे नाव" required></div>
+        <div class="field"><select class="ow-field ow-field--dark" id="actionDepartment" aria-label="विभाग निवडा" required></select></div>
+        <div class="field"><input class="ow-field ow-field--dark" id="actionNumber" type="text" maxlength="100" placeholder="शासन निर्णय क्रमांक" aria-label="शासन निर्णय क्रमांक"></div>
+        <div class="field gr-action-subject-field">
+          <div class="gr-subject-picker gr-action-subject-picker" id="actionSubjectPicker">
+            <button type="button" class="ow-field ow-field--dark gr-action-subject-trigger" id="actionSubjectTrigger" aria-haspopup="dialog" aria-expanded="false">विषय निवडा <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+            <div class="gr-subject-dropdown gr-action-subject-dropdown" id="actionSubjectDropdown" role="dialog" aria-label="शासन निर्णयाचे विषय" hidden>
+              <div class="gr-subject-add-row" id="actionSubjectAddRow">
+                <input type="text" id="actionNewSubjectInput" maxlength="80" placeholder="नवीन विषयाचे नाव टाइप करा" aria-label="नवीन विषयाचे नाव">
+                <button type="button" class="gr-add-subject" id="saveActionNewSubject" aria-label="विषय जोडा" title="विषय जोडा">+</button>
+              </div>
+              <div class="gr-subject-options gr-action-subject-options" id="actionSubjectOptions" role="group" aria-label="शासन निर्णयाचे विषय"></div>
+            </div>
+          </div>
         </div>
-        <div class="field"><label for="actionPdf">PDF बदलायची असल्यास निवडा</label><input class="ow-field ow-field--dark" id="actionPdf" type="file" accept="application/pdf,.pdf"></div>
-        <div class="gr-action-preview"><button type="button" class="btn ow-button ow-button--primary ow-button--compact" id="previewActionPdf"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> PDF पाहा</button></div>
+        <div class="field gr-action-file-field">
+          <input id="actionPdf" class="gr-file-input-native" type="file" accept="application/pdf,.pdf" aria-label="PDF फाईल निवडा">
+          <div class="gr-action-file-row">
+            <label class="gr-choose-file gr-action-choose-file" id="actionChooseFile" for="actionPdf">Choose File</label>
+            <button type="button" class="btn ow-button ow-button--primary gr-action-preview-button" id="previewActionPdf"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> शासन निर्णय पहा</button>
+          </div>
+        </div>
         <div class="gr-action-buttons">
           <button type="button" class="btn ow-button ow-button--primary" id="updatePendingGR">Update</button>
           <button type="button" class="btn green ow-button ow-button--success" id="approveGR">Approve</button>
@@ -168,6 +176,28 @@
     </div>
     <iframe id="pdfFrame" title="शासन निर्णय PDF"></iframe>
   </section>
+
+<!-- GR upload validation dialog: custom blurred, elevated confirmation style -->
+<div id="grValidationOverlay" class="gr-validation-overlay" hidden>
+  <section class="gr-validation-card" role="alertdialog" aria-modal="true" aria-labelledby="grValidationTitle">
+    <div class="gr-validation-icon" aria-hidden="true"><i class="fa-solid fa-circle-exclamation"></i></div>
+    <h3 id="grValidationTitle">सूचना</h3>
+    <p>आधी सर्व माहिती भरा</p>
+    <button type="button" id="grValidationOk" class="gr-validation-ok">ठीक आहे</button>
+  </section>
+</div>
+
+<!-- Custom GR delete confirmation dialog -->
+<div id="grDeleteConfirmOverlay" class="gr-validation-overlay gr-delete-confirm-overlay" hidden>
+  <section class="gr-validation-card gr-delete-confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="grDeleteConfirmTitle">
+    <h3 id="grDeleteConfirmTitle">Confirm</h3>
+    <p>नोंद हटवायची आहे का?</p>
+    <div class="gr-delete-confirm-actions">
+      <button type="button" id="cancelDeleteGR" class="gr-delete-cancel">रद्द करा</button>
+      <button type="button" id="confirmDeleteGR" class="gr-delete-confirm">हटवा</button>
+    </div>
+  </section>
+</div>
 
 <script>
 (function () {
@@ -220,11 +250,29 @@
   let searchHasRun = false;
   let preserveUploadFeedbackOnReset = false;
   let uploadFeedbackTimer = 0;
+  let pendingDeleteId = '';
   const role = localStorage.getItem('userRole') || 'user';
   const userId = localStorage.getItem('currentUser') || '';
   const isAdmin = role === 'admin';
 
   const $ = (id) => document.getElementById(id);
+
+  function showGRValidationNotice() {
+    const overlay = $('grValidationOverlay');
+    if (!overlay) return;
+    overlay.hidden = false;
+    overlay.classList.add('is-visible');
+    $('grValidationOk').focus();
+  }
+
+  function closeGRValidationNotice() {
+    const overlay = $('grValidationOverlay');
+    if (!overlay) return;
+    overlay.classList.remove('is-visible');
+    overlay.hidden = true;
+    $('uploadGRButton')?.focus();
+  }
+
   const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const readRecords = () => {
     try {
@@ -312,17 +360,37 @@
     trigger.setAttribute('aria-expanded', 'false');
   }
 
-  function addSubjectFromPicker() {
-    const input = $('grNewSubjectInput');
-    const subject = String(input.value || '').trim().replace(/\s+/g, ' ');
-    if (!subject) { input.focus(); return; }
+  function addSubjectFromPicker(inputId, optionsId, afterAdd) {
+    const input = $(inputId);
+    const subject = String(input && input.value || '').trim().replace(/\s+/g, ' ');
+    if (!subject) { if (input) input.focus(); return; }
     if (saveSubjectToCatalog(subject)) {
-      const checkbox = Array.from($('grSubjectOptions').querySelectorAll('[data-gr-subject]')).find(item => item.value === subject);
+      const checkbox = Array.from($(optionsId).querySelectorAll('[data-gr-subject]')).find(item => item.value === subject);
       if (checkbox) checkbox.checked = true;
-      updateUploadSubjectTrigger();
+      if (typeof afterAdd === 'function') afterAdd();
       input.value = '';
-      $('grSubjectAddRow').hidden = true;
     }
+  }
+  function addUploadSubjectFromPicker() {
+    addSubjectFromPicker('grNewSubjectInput', 'grSubjectOptions', updateUploadSubjectTrigger);
+  }
+  function updateActionSubjectTrigger() {
+    const selected = getSelectedSubjects('actionSubjectOptions');
+    const button = $('actionSubjectTrigger');
+    if (!button) return;
+    const label = selected.length ? selected.join(', ') : 'विषय निवडा';
+    button.innerHTML = '<span>' + esc(label) + '</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i>';
+    button.classList.toggle('has-selection', selected.length > 0);
+  }
+  function addActionSubjectFromPicker() {
+    addSubjectFromPicker('actionNewSubjectInput', 'actionSubjectOptions', updateActionSubjectTrigger);
+  }
+  function closeActionSubjectDropdown() {
+    const dropdown = $('actionSubjectDropdown');
+    const trigger = $('actionSubjectTrigger');
+    if (!dropdown || !trigger) return;
+    dropdown.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
   }
   function refreshSubjectControls() {
     const searchValue = $('futureFilter').value || '__all__';
@@ -331,6 +399,7 @@
     $('futureFilter').classList.toggle('is-all-selected', $('futureFilter').value === '__all__');
     renderSubjectOptions('grSubjectOptions', getSelectedSubjects('grSubjectOptions'));
     renderSubjectOptions('actionSubjectOptions', getSelectedSubjects('actionSubjectOptions'));
+    updateActionSubjectTrigger();
   }
   function renderSubjectOptions(containerId, selectedValues) {
     const container = $(containerId);
@@ -345,8 +414,10 @@
     container.querySelectorAll('[data-gr-subject]').forEach(input => {
       input.checked = selected.has(input.value);
       if (containerId === 'grSubjectOptions') input.addEventListener('change', updateUploadSubjectTrigger);
+      if (containerId === 'actionSubjectOptions') input.addEventListener('change', updateActionSubjectTrigger);
     });
     if (containerId === 'grSubjectOptions') updateUploadSubjectTrigger();
+    if (containerId === 'actionSubjectOptions') updateActionSubjectTrigger();
   }
   function getSelectedSubjects(containerId) {
     const container = $(containerId);
@@ -496,7 +567,6 @@
         '<td class="gr-col-title"><button type="button" class="gr-title-link" data-details="' + esc(record.id) + '">' + esc(recordTitle(record)) + '</button></td>' +
         '<td class="gr-col-dept">' + esc(record.department || '-') + '</td>' +
         '<td class="gr-col-pdf">' + (pdfAvailable ? '<button type="button" class="gr-pdf-icon" data-pdf="' + esc(record.id) + '" aria-label="PDF पाहा व डाउनलोड करा" title="PDF पाहा"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i></button>' : '<span class="gr-no-pdf">—</span>') + '</td>' +
-      (isAdmin ? '<td class="gr-col-edit"><button type="button" class="gr-edit-icon" data-edit-gr="' + esc(record.id) + '" aria-label="शासन निर्णय अपडेट करा" title="शासन निर्णय अपडेट करा"><i class="fa-solid fa-pen" aria-hidden="true"></i></button></td>' : '') +
       '</tr>';
     }).join('');
     $('emptyResults').classList.toggle('hidden', visible.length > 0);
@@ -514,14 +584,40 @@
   function renderPendingGRs() {
     const pending = records.filter(record => record && record.status === 'pending')
       .sort((a, b) => String(b.created || '').localeCompare(String(a.created || '')));
-    $('pendingGRList').innerHTML = pending.length ? pending.map(record =>
-      '<article class="gr-pending-item">' +
-        '<div class="gr-pending-info"><strong>' + esc(recordTitle(record)) + '</strong>' +
-          '<span>' + esc(formatDate(record.date)) + ' • ' + esc(record.department || '-') + '</span>' +
-          '<small>नोंदकर्ता: ' + esc(record.owner || '-') + '</small></div>' +
-        '<button type="button" class="btn ow-button ow-button--primary ow-button--compact" data-action-open="' + esc(record.id) + '">Smart Action</button>' +
-      '</article>'
-    ).join('') : '<p class="gr-empty-inline">मंजुरीसाठी कोणताही शासन निर्णय प्रलंबित नाही.</p>';
+    $('pendingGRList').innerHTML = pending.length ? pending.map(record => {
+      const tags = getRecordSubjects(record);
+      const subjectText = tags.length ? tags.join(' • ') : 'विषय नोंदलेला नाही';
+      return '<article class="gr-pending-card" data-gr-card="' + esc(record.id) + '">' +
+        '<div class="gr-pending-card-top"><span class="gr-pending-badge"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> नवीन शासन निर्णय</span><time>' + esc(formatDate(record.date)) + '</time></div>' +
+        '<h3>' + esc(recordTitle(record)) + '</h3>' +
+        '<div class="gr-pending-details">' +
+          '<p><strong>दिनांक:</strong> ' + esc(formatDate(record.date)) + '</p>' +
+          '<p><strong>विभाग:</strong> ' + esc(record.department || '-') + '</p>' +
+          '<p><strong>विषय:</strong> ' + esc(subjectText) + '</p>' +
+          (record.number ? '<p><strong>क्रमांक:</strong> ' + esc(record.number) + '</p>' : '') +
+        '</div>' +
+        '<div class="gr-pending-actions">' +
+          '<button type="button" class="gr-pending-approve" data-gr-decision="approved" data-gr-id="' + esc(record.id) + '"><i class="fa-solid fa-check" aria-hidden="true"></i> अप्रूव्ह</button>' +
+          '<button type="button" class="gr-pending-reject" data-gr-decision="rejected" data-gr-id="' + esc(record.id) + '"><i class="fa-solid fa-xmark" aria-hidden="true"></i> रिजेक्ट</button>' +
+          '<button type="button" class="gr-pending-edit" data-gr-edit="' + esc(record.id) + '"><i class="fa-solid fa-pen" aria-hidden="true"></i> दुरुस्ती करा</button>' +
+        '</div>' +
+      '</article>';
+    }).join('') : '<p class="gr-empty-inline">मंजुरीसाठी कोणताही शासन निर्णय प्रलंबित नाही.</p>';
+  }
+
+  function decidePendingGR(id, nextStatus) {
+    if (!isAdmin || !['approved', 'rejected'].includes(nextStatus)) return;
+    const record = records.find(item => item.id === id);
+    if (!record || record.status !== 'pending') return;
+    const now = new Date().toISOString();
+    record.status = nextStatus;
+    record.reviewedAt = now;
+    record.reviewedBy = userId;
+    record.updated = now;
+    if (!saveRecords()) return;
+    renderPendingGRs();
+    updateBell();
+    if (searchHasRun) runSearch();
   }
 
   function openNotifications() {
@@ -541,17 +637,22 @@
     activeActionId = id;
     $('actionRecordId').value = id;
     $('actionDate').value = String(record.date || '').slice(0, 10);
+    $('actionDate').dispatchEvent(new Event('change'));
     $('actionTitle').value = recordTitle(record);
     $('actionDepartment').value = record.department || '';
     $('actionNumber').value = record.number || '';
     renderSubjectOptions('actionSubjectOptions', getRecordSubjects(record));
     $('actionPdf').value = '';
+    $('actionChooseFile').textContent = 'Choose File';
+    $('actionChooseFile').classList.remove('has-file');
     $('actionFeedback').textContent = '';
+    updateActionSubjectTrigger();
     $('grActionModal').hidden = false;
     $('grActionModal').style.display = 'flex';
   }
 
   function closeAction() {
+    closeActionSubjectDropdown();
     $('grActionModal').hidden = true;
     $('grActionModal').style.display = 'none';
     activeActionId = '';
@@ -617,7 +718,6 @@
     renderSubjectOptions('grSubjectOptions', []);
     updateUploadSubjectTrigger();
     closeUploadSubjectDropdown();
-    $('grSubjectAddRow').hidden = true;
     $('grNewSubjectInput').value = '';
     $('grChooseFile').classList.remove('has-file');
     if (!keepFeedback) {
@@ -636,12 +736,8 @@
     const department = $('grDepartment').value;
     const number = $('grNumber').value.trim();
     const subjectTags = getSelectedSubjects('grSubjectOptions');
-    if (!date || !title || !department || !file) {
-      alert('दिनांक, शासन निर्णयाचे नाव, विभाग आणि PDF फाईल आवश्यक आहे.');
-      return;
-    }
-    if (!subjectTags.length) {
-      alert('कृपया किमान एक विषय निवडा. लागू होणारे दोन-तीन किंवा अधिक विषयही निवडू शकता.');
+    if (!date || !title || !department || !file || !subjectTags.length) {
+      showGRValidationNotice();
       return;
     }
     if ((file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf'))) {
@@ -751,8 +847,8 @@
       '<p><strong>क्रमांक:</strong> ' + esc(record.number || '-') + '</p>' +
       '<p><strong>विषय:</strong> ' + (getRecordSubjects(record).length ? getRecordSubjects(record).map(tag => '<span class="gr-subject-chip">' + esc(tag) + '</span>').join(' ') : 'अद्याप विषय जोडलेले नाहीत') + '</p>' +
       (record.url ? '<p><a class="gr-source-link" href="' + esc(record.url) + '" target="_blank" rel="noopener noreferrer">अधिकृत स्रोत उघडा</a></p>' : '') +
-      '<div class="actions"><button type="button" class="btn gold ow-button ow-button--warning" id="toggleFavorite">' + (favorite ? '★ आवडत्यातून काढा' : '☆ आवडते') + '</button>' +
-      (isAdmin ? '<button type="button" class="btn ow-button ow-button--primary" id="editGRSubjects">माहिती / विषय दुरुस्त करा</button><button type="button" class="btn red ow-button ow-button--danger" id="deleteGR">नोंद हटवा</button>' : '') + '</div>';
+      '<div class="actions gr-details-actions"><button type="button" class="btn gold ow-button ow-button--warning gr-favorite-icon-only" id="toggleFavorite" aria-label="आवडते" title="आवडते">' + (favorite ? '★' : '☆') + '</button>' +
+      (isAdmin ? '<button type="button" class="btn ow-button ow-button--primary" id="editGRSubjects">दुरुस्ती करा</button><button type="button" class="btn red ow-button ow-button--danger" id="deleteGR">नोंद हटवा</button>' : '') + '</div>';
     $('grDetailsModal').hidden = false;
     $('grDetailsModal').style.display = 'flex';
   }
@@ -773,11 +869,30 @@
 
   function deleteRecord() {
     if (!isAdmin || !activeDetailId) return;
-    if (!confirm('हा शासन निर्णय कायमचा हटवायचा आहे का?')) return;
-    records = records.filter(item => item.id !== activeDetailId);
+    pendingDeleteId = activeDetailId;
+    const overlay = $('grDeleteConfirmOverlay');
+    overlay.hidden = false;
+    requestAnimationFrame(() => overlay.classList.add('is-visible'));
+    $('cancelDeleteGR').focus();
+  }
+
+  function closeDeleteConfirm() {
+    const overlay = $('grDeleteConfirmOverlay');
+    if (!overlay) return;
+    overlay.classList.remove('is-visible');
+    overlay.hidden = true;
+    pendingDeleteId = '';
+  }
+
+  function confirmDeleteRecord() {
+    if (!isAdmin || !pendingDeleteId) return;
+    const targetId = pendingDeleteId;
+    records = records.filter(item => item.id !== targetId);
     if (saveRecords()) {
+      closeDeleteConfirm();
       closeDetails();
       updateBell();
+      renderPendingGRs();
       if (searchHasRun) runSearch();
     }
   }
@@ -791,6 +906,11 @@
   }
 
   function init() {
+    $('grValidationOk')?.addEventListener('click', closeGRValidationNotice);
+    $('grValidationOverlay')?.addEventListener('click', event => {
+      if (event.target === $('grValidationOverlay')) closeGRValidationNotice();
+    });
+
     if ((sessionStorage.getItem('ow_auth_session_v1') !== 'authenticated' || sessionStorage.getItem('ow_auth_user_v1') !== localStorage.getItem('currentUser') || localStorage.getItem('isLoggedIn') !== 'true')) {
       location.replace('index.html');
       return;
@@ -799,10 +919,10 @@
     records = readRecords();
     loadSubjectCatalog();
     initDepartmentLists();
-    if (isAdmin) { $('adminEditHeading').hidden = false; }
     showDateHint('dateFrom', 'dateFromHint');
     showDateHint('dateTo', 'dateToHint');
     showDateHint('grDate', 'grDateHint');
+    showDateHint('actionDate', 'actionDateHint');
     setActiveTab('search');
     updateBell();
 
@@ -822,6 +942,7 @@
     $('grPdf').addEventListener('change', () => {
       const file = $('grPdf').files[0];
       $('grChooseFile').classList.toggle('has-file', !!file);
+      $('grChooseFile').textContent = file ? 'Upload' : 'Choose File';
       if (uploadFeedbackTimer) {
         window.clearTimeout(uploadFeedbackTimer);
         uploadFeedbackTimer = 0;
@@ -844,16 +965,13 @@
       if (!dropdown.hidden) $('grSubjectOptions').scrollTop = 0;
     });
     $('grSubjectDropdown').addEventListener('click', event => event.stopPropagation());
-    $('addSubjectFromPicker').addEventListener('click', () => {
-      $('grSubjectAddRow').hidden = !$('grSubjectAddRow').hidden;
-      if (!$('grSubjectAddRow').hidden) $('grNewSubjectInput').focus();
-    });
-    $('saveNewSubjectButton').addEventListener('click', addSubjectFromPicker);
+    $('saveNewSubjectButton').addEventListener('click', addUploadSubjectFromPicker);
     $('grNewSubjectInput').addEventListener('keydown', event => {
-      if (event.key === 'Enter') { event.preventDefault(); addSubjectFromPicker(); }
+      if (event.key === 'Enter') { event.preventDefault(); addUploadSubjectFromPicker(); }
     });
     document.addEventListener('click', event => {
       if (!event.target.closest('#grSubjectPicker')) closeUploadSubjectDropdown();
+      if (!event.target.closest('#actionSubjectPicker')) closeActionSubjectDropdown();
     });
 
     if (isAdmin) {
@@ -867,25 +985,76 @@
       $('rejectGR').addEventListener('click', () => {
         if (confirm('हा शासन निर्णय Reject करायचा आहे का?')) saveAction('rejected');
       });
-      $('previewActionPdf').addEventListener('click', () => { if (activeActionId) viewPDF(activeActionId); });
-      $('addSubjectFromAction').addEventListener('click', addCustomSubject);
+      $('actionSubjectTrigger').addEventListener('click', event => {
+        event.stopPropagation();
+        const dropdown = $('actionSubjectDropdown');
+        dropdown.hidden = !dropdown.hidden;
+        $('actionSubjectTrigger').setAttribute('aria-expanded', String(!dropdown.hidden));
+        if (!dropdown.hidden) $('actionSubjectOptions').scrollTop = 0;
+      });
+      $('actionSubjectDropdown').addEventListener('click', event => event.stopPropagation());
+      $('saveActionNewSubject').addEventListener('click', addActionSubjectFromPicker);
+      $('actionNewSubjectInput').addEventListener('keydown', event => {
+        if (event.key === 'Enter') { event.preventDefault(); addActionSubjectFromPicker(); }
+      });
+      $('actionPdf').addEventListener('change', () => {
+        const file = $('actionPdf').files[0];
+        $('actionChooseFile').textContent = file ? 'Upload' : 'Choose File';
+        $('actionChooseFile').classList.toggle('has-file', !!file);
+      });
+      $('previewActionPdf').addEventListener('click', async () => {
+        const file = $('actionPdf').files[0];
+        if (file) {
+          if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+            alert('कृपया PDF फाईलच निवडा.'); return;
+          }
+          if (activePdfUrl) URL.revokeObjectURL(activePdfUrl);
+          const url = URL.createObjectURL(file);
+          activePdfUrl = url;
+          const frame = $('pdfFrame');
+          frame.src = url;
+          $('downloadPDF').href = url;
+          $('downloadPDF').download = file.name;
+          $('viewer').hidden = false;
+          $('viewer').style.display = 'flex';
+          return;
+        }
+        if (activeActionId) viewPDF(activeActionId);
+      });
     }
 
     $('pendingGRList').addEventListener('click', event => {
-      const button = event.target.closest('[data-action-open]');
-      if (button) openAction(button.getAttribute('data-action-open'));
+      const decisionButton = event.target.closest('[data-gr-decision]');
+      if (decisionButton) {
+        decidePendingGR(decisionButton.getAttribute('data-gr-id'), decisionButton.getAttribute('data-gr-decision'));
+        return;
+      }
+      const editButton = event.target.closest('[data-gr-edit]');
+      if (editButton) {
+        const recordId = editButton.getAttribute('data-gr-edit');
+        closeNotifications();
+        openAction(recordId);
+      }
+    });
+    $('cancelDeleteGR').addEventListener('click', closeDeleteConfirm);
+    $('confirmDeleteGR').addEventListener('click', confirmDeleteRecord);
+    $('grDeleteConfirmOverlay').addEventListener('click', event => {
+      if (event.target === $('grDeleteConfirmOverlay')) closeDeleteConfirm();
     });
     $('records').addEventListener('click', event => {
       const pdf = event.target.closest('[data-pdf]');
       if (pdf) { viewPDF(pdf.getAttribute('data-pdf')); return; }
-      const edit = event.target.closest('[data-edit-gr]');
-      if (edit && isAdmin) { openAction(edit.getAttribute('data-edit-gr')); return; }
       const details = event.target.closest('[data-details]');
       if (details) openDetails(details.getAttribute('data-details'));
     });
     $('grDetailsBody').addEventListener('click', event => {
       if (event.target.closest('#toggleFavorite')) toggleFavorite();
-      if (event.target.closest('#editGRSubjects') && activeDetailId) openAction(activeDetailId);
+      if (event.target.closest('#editGRSubjects') && activeDetailId) {
+        // Replace the details popup with Smart Action instead of stacking both dialogs.
+        const recordId = activeDetailId;
+        closeDetails();
+        openAction(recordId);
+      }
       if (event.target.closest('#deleteGR')) deleteRecord();
     });
 
@@ -901,6 +1070,14 @@
 
     document.addEventListener('keydown', event => {
       if (event.key !== 'Escape') return;
+      if ($('grValidationOverlay') && !$('grValidationOverlay').hidden) {
+        closeGRValidationNotice();
+        return;
+      }
+      if ($('grDeleteConfirmOverlay') && !$('grDeleteConfirmOverlay').hidden) {
+        closeDeleteConfirm();
+        return;
+      }
       closeNotifications();
       closeAction();
       closeDetails();
