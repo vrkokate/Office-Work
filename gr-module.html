@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="mr">
 <head>
+    <script src="auth-guard.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
   <meta name="theme-color" content="#0D47A1">
@@ -13,13 +14,6 @@
 </head>
 <body>
   <main class="wrap ow-page ow-gr-page">
-    <section class="gr-intro">
-      <div>
-        <h1>शासन निर्णय संग्रह</h1>
-        <div class="muted">शोधा • नोंदणी • मंजुरी • PDF पाहा व डाउनलोड करा</div>
-      </div>
-    </section>
-
     <nav class="gr-tabs ow-gr-tabs" aria-label="शासन निर्णय विभाग">
       <button type="button" class="gr-tab active" id="searchTab" data-tab="search" aria-selected="true">शासन निर्णय शोधा</button>
       <button type="button" class="gr-tab" id="addTab" data-tab="add" aria-selected="false">शासन निर्णय जोडा</button>
@@ -27,41 +21,27 @@
 
     <!-- शासन निर्णय शोधा -->
     <section id="searchView" class="gr-tab-view" aria-labelledby="searchTab">
-      <section class="panel ow-card ow-card--dark gr-search-panel">
-        <div class="field">
-          <label for="searchDepartment">विभाग</label>
-          <select class="ow-field ow-field--dark" id="searchDepartment">
-            <option value="">विभागाचे नाव निवडा</option>
-            <option value="__all__">सर्व विभाग</option>
+      <section class="panel ow-card ow-card--dark gr-search-panel" aria-label="शासन निर्णय शोध फिल्टर">
+        <div class="gr-filter-grid">
+          <select class="ow-field ow-field--dark gr-search-control is-all-selected" id="searchDepartment" aria-label="विभाग निवडा">
+            <option value="__all__" selected>सर्व विभाग</option>
           </select>
-        </div>
-        <div class="field gr-reserved-field">
-          <label for="futureFilter">विषयानुसार शोध</label>
-          <select class="ow-field ow-field--dark" id="futureFilter" aria-label="विषय निवडा">
-            <option value="">सर्व विषय</option>
+          <select class="ow-field ow-field--dark gr-search-control is-all-selected" id="futureFilter" aria-label="विषयानुसार शोधा">
+            <option value="__all__" selected>सर्व विषय</option>
           </select>
         </div>
         <div class="gr-date-grid">
-          <div class="field gr-date-field">
-            <label for="dateFrom">दिनांक</label>
-            <div class="gr-date-wrap">
-              <span class="gr-date-hint" id="dateFromHint">दिनांक पासून</span>
-              <input class="ow-field ow-field--dark" id="dateFrom" type="date" aria-label="दिनांक पासून">
-            </div>
+          <div class="gr-date-wrap">
+            <span class="gr-date-hint" id="dateFromHint">दिनांकापासून</span>
+            <input class="ow-field ow-field--dark gr-search-control" id="dateFrom" type="date" aria-label="दिनांकापासून">
           </div>
-          <div class="field gr-date-field">
-            <label for="dateTo">&nbsp;</label>
-            <div class="gr-date-wrap">
-              <span class="gr-date-hint" id="dateToHint">दिनांक पर्यंत</span>
-              <input class="ow-field ow-field--dark" id="dateTo" type="date" aria-label="दिनांक पर्यंत">
-            </div>
+          <div class="gr-date-wrap">
+            <span class="gr-date-hint" id="dateToHint">दिनांकापर्यंत</span>
+            <input class="ow-field ow-field--dark gr-search-control" id="dateTo" type="date" aria-label="दिनांकापर्यंत">
           </div>
         </div>
-        <div class="field gr-keyword-field">
-          <label for="searchKeyword">शब्द / विषय / क्रमांक शोधा</label>
-          <input class="ow-field ow-field--dark" id="searchKeyword" type="search" maxlength="160" placeholder="कोणताही शब्द, विषय, GR क्रमांक किंवा कीवर्ड लिहा">
-        </div>
-        <div class="gr-search-action">
+        <div class="gr-keyword-grid">
+          <input class="ow-field ow-field--dark gr-search-control" id="searchKeyword" type="search" maxlength="160" placeholder="विषयानुसार शोधा" aria-label="शब्द, विषय किंवा शासन निर्णय क्रमांक शोधा">
           <button type="button" class="btn ow-button ow-button--primary gr-search-button" id="runSearch">शोधा</button>
         </div>
       </section>
@@ -74,7 +54,7 @@
         <div class="ow-table-wrap gr-table-wrap">
           <table class="ow-table gr-results-table">
             <thead>
-              <tr><th class="gr-col-index">अ.क्र.</th><th class="gr-col-date">दिनांक</th><th class="gr-col-title">शासन निर्णयाचे नाव</th><th class="gr-col-dept">विभागाचे नाव</th><th class="gr-col-pdf">PDF</th><th class="gr-col-edit" id="adminEditHeading" hidden>Edit</th></tr>
+              <tr><th class="gr-col-index">क्र.</th><th class="gr-col-title">शासन निर्णयाचे नाव</th><th class="gr-col-dept">विभागाचे नाव</th><th class="gr-col-pdf">PDF</th><th class="gr-col-edit" id="adminEditHeading" hidden>Edit</th></tr>
             </thead>
             <tbody id="records"></tbody>
           </table>
@@ -270,8 +250,9 @@
     return parts.length === 3 ? parts[2] + '/' + parts[1] + '/' + parts[0] : value;
   };
   const makeSelectOptions = (includeAll) => {
-    let html = '<option value="">विभागाचे नाव निवडा</option>';
-    if (includeAll) html += '<option value="__all__">सर्व विभाग</option>';
+    let html = includeAll
+      ? '<option value="__all__" selected>सर्व विभाग</option>'
+      : '<option value="">विभागाचे नाव निवडा</option>';
     return html + DEPARTMENTS.map(name => '<option value="' + esc(name) + '">' + esc(name) + '</option>').join('');
   };
   const getRecordSubjects = (record) => {
@@ -307,9 +288,10 @@
     alert('नवीन विषय यादीमध्ये जोडला आहे.');
   }
   function refreshSubjectControls() {
-    const searchValue = $('futureFilter').value;
-    $('futureFilter').innerHTML = '<option value="">सर्व विषय</option>' + GR_SUBJECTS.map(name => '<option value="' + esc(name) + '">' + esc(name) + '</option>').join('');
-    if (GR_SUBJECTS.includes(searchValue)) $('futureFilter').value = searchValue;
+    const searchValue = $('futureFilter').value || '__all__';
+    $('futureFilter').innerHTML = '<option value="__all__">सर्व विषय</option>' + GR_SUBJECTS.map(name => '<option value="' + esc(name) + '">' + esc(name) + '</option>').join('');
+    $('futureFilter').value = (searchValue === '__all__' || GR_SUBJECTS.includes(searchValue)) ? searchValue : '__all__';
+    $('futureFilter').classList.toggle('is-all-selected', $('futureFilter').value === '__all__');
     renderSubjectOptions('grSubjectOptions', getSelectedSubjects('grSubjectOptions'));
     renderSubjectOptions('actionSubjectOptions', getSelectedSubjects('actionSubjectOptions'));
   }
@@ -337,8 +319,10 @@
     $('searchDepartment').innerHTML = makeSelectOptions(true);
     $('grDepartment').innerHTML = makeSelectOptions(false);
     $('actionDepartment').innerHTML = makeSelectOptions(false);
-    $('futureFilter').innerHTML = '<option value="">सर्व विषय</option>' +
+    $('futureFilter').innerHTML = '<option value="__all__" selected>सर्व विषय</option>' +
       GR_SUBJECTS.map(name => '<option value="' + esc(name) + '">' + esc(name) + '</option>').join('');
+    $('searchDepartment').classList.add('is-all-selected');
+    $('futureFilter').classList.add('is-all-selected');
     renderSubjectOptions('grSubjectOptions', []);
     renderSubjectOptions('actionSubjectOptions', []);
   }
@@ -451,7 +435,7 @@
       if (record.status !== 'approved') return false;
       if (department && department !== '__all__' && String(record.department || '') !== department) return false;
       const recordSubjects = getRecordSubjects(record);
-      if (selectedSubject && !recordSubjects.includes(selectedSubject)) return false;
+      if (selectedSubject && selectedSubject !== '__all__' && !recordSubjects.includes(selectedSubject)) return false;
       const searchableText = [
         record.number, recordTitle(record), record.department, record.date,
         record.subject, record.title, record.name, record.keywords,
@@ -470,7 +454,6 @@
       const pdfAvailable = !!record.pdf || !!record.pdfStored;
       return '<tr>' +
         '<td class="gr-col-index">' + (index + 1) + '</td>' +
-        '<td class="gr-col-date">' + esc(formatDate(record.date)) + '</td>' +
         '<td class="gr-col-title"><button type="button" class="gr-title-link" data-details="' + esc(record.id) + '">' + esc(recordTitle(record)) + '</button></td>' +
         '<td class="gr-col-dept">' + esc(record.department || '-') + '</td>' +
         '<td class="gr-col-pdf">' + (pdfAvailable ? '<button type="button" class="gr-pdf-icon" data-pdf="' + esc(record.id) + '" aria-label="PDF पाहा व डाउनलोड करा" title="PDF पाहा"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i></button>' : '<span class="gr-no-pdf">—</span>') + '</td>' +
@@ -739,7 +722,7 @@
   }
 
   function init() {
-    if (localStorage.getItem('isLoggedIn') !== 'true') {
+    if ((sessionStorage.getItem('ow_auth_session_v1') !== 'authenticated' || sessionStorage.getItem('ow_auth_user_v1') !== localStorage.getItem('currentUser') || localStorage.getItem('isLoggedIn') !== 'true')) {
       location.replace('index.html');
       return;
     }
@@ -756,6 +739,12 @@
     $('searchTab').addEventListener('click', () => setActiveTab('search'));
     $('addTab').addEventListener('click', () => setActiveTab('add'));
     $('runSearch').addEventListener('click', runSearch);
+    $('searchDepartment').addEventListener('change', () => {
+      $('searchDepartment').classList.toggle('is-all-selected', $('searchDepartment').value === '__all__');
+    });
+    $('futureFilter').addEventListener('change', () => {
+      $('futureFilter').classList.toggle('is-all-selected', $('futureFilter').value === '__all__');
+    });
     $('searchKeyword').addEventListener('keydown', event => {
       if (event.key === 'Enter') { event.preventDefault(); runSearch(); }
     });
