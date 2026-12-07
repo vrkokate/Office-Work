@@ -219,6 +219,7 @@
   let activeActionId = '';
   let searchHasRun = false;
   let preserveUploadFeedbackOnReset = false;
+  let uploadFeedbackTimer = 0;
   const role = localStorage.getItem('userRole') || 'user';
   const userId = localStorage.getItem('currentUser') || '';
   const isAdmin = role === 'admin';
@@ -609,6 +610,10 @@
   }
 
   function resetUploadFormUI(keepFeedback) {
+    if (!keepFeedback && uploadFeedbackTimer) {
+      window.clearTimeout(uploadFeedbackTimer);
+      uploadFeedbackTimer = 0;
+    }
     renderSubjectOptions('grSubjectOptions', []);
     updateUploadSubjectTrigger();
     closeUploadSubjectDropdown();
@@ -667,6 +672,12 @@
       alert('या दिनांक, विभाग आणि नावाचा शासन निर्णय आधीच नोंदलेला आहे.');
       return;
     }
+    if (uploadFeedbackTimer) {
+      window.clearTimeout(uploadFeedbackTimer);
+      uploadFeedbackTimer = 0;
+    }
+    $('uploadFeedback').textContent = '';
+    $('uploadFeedback').classList.remove('success');
     $('uploadGRButton').disabled = true;
     $('uploadGRButton').textContent = 'अपलोड होत आहे…';
     try {
@@ -682,6 +693,13 @@
       resetUploadFormUI(true);
       $('uploadFeedback').textContent = successMessage;
       $('uploadFeedback').classList.add('success');
+      // यशस्वी अपलोडचा संदेश थोडा वेळ दाखवून आपोआप काढून टाका.
+      uploadFeedbackTimer = window.setTimeout(() => {
+        $('uploadFeedback').textContent = '';
+        $('uploadFeedback').classList.remove('success');
+        uploadFeedbackTimer = 0;
+        preserveUploadFeedbackOnReset = false;
+      }, 3000);
       updateBell();
     } catch (error) {
       console.error('GR PDF अपलोड अयशस्वी:', error);
@@ -804,6 +822,10 @@
     $('grPdf').addEventListener('change', () => {
       const file = $('grPdf').files[0];
       $('grChooseFile').classList.toggle('has-file', !!file);
+      if (uploadFeedbackTimer) {
+        window.clearTimeout(uploadFeedbackTimer);
+        uploadFeedbackTimer = 0;
+      }
       $('uploadFeedback').textContent = '';
       $('uploadFeedback').classList.remove('success');
     });
