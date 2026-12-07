@@ -30,15 +30,26 @@
       border-color: #35e58a !important;
       background: rgba(53, 229, 138, .08) !important;
     }
-    /* Green text-only success message: no backdrop, card, border or dialog. */
-    .gr-success-toast {
+    /* Success overlay: strongly blurs/dims the page while the short message
+       appears exactly over the Update or Approve button that was pressed. */
+    .gr-action-success-overlay {
       position: fixed;
+      inset: 0;
       z-index: 2147483000;
+      display: none;
+      background: rgba(0, 0, 0, .68);
+      -webkit-backdrop-filter: blur(9px);
+      backdrop-filter: blur(9px);
+      pointer-events: all;
+    }
+    .gr-action-success-overlay[hidden] { display: none !important; }
+    .gr-action-success-message {
+      position: absolute;
       left: 50%;
-      top: 45%;
+      top: 50%;
       transform: translate(-50%, -50%);
       width: max-content;
-      max-width: calc(100vw - 36px);
+      max-width: calc(100vw - 32px);
       padding: 0;
       margin: 0;
       color: #35f28a;
@@ -46,17 +57,16 @@
       border: 0 !important;
       border-radius: 0 !important;
       box-shadow: none !important;
-      font-size: clamp(17px, 4.5vw, 23px);
+      font-size: clamp(19px, 5vw, 24px);
       font-weight: 800;
-      line-height: 1.5;
+      line-height: 1.35;
       text-align: center;
-      text-shadow: 1px 1px 0 #087a43, 2px 2px 0 #056334, 0 0 10px rgba(53, 242, 138, .55);
+      text-shadow: 1px 1px 0 #087a43, 2px 2px 0 #056334, 0 0 12px rgba(53, 242, 138, .65);
       pointer-events: none;
-      opacity: 0;
-      animation: grSuccessToastIn .22s ease-out forwards;
+      animation: grSuccessMessageIn .2s ease-out both;
     }
-    @keyframes grSuccessToastIn {
-      from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)); }
+    @keyframes grSuccessMessageIn {
+      from { opacity: 0; transform: translate(-50%, calc(-50% + 7px)); }
       to { opacity: 1; transform: translate(-50%, -50%); }
     }
   </style>
@@ -727,28 +737,50 @@
   window.closeGRAction = closeAction;
 
   let grSuccessToastTimer = 0;
-  function showGRSuccessToast(message) {
-    let toast = document.getElementById('grSuccessToast');
-    if (!toast) {
-      toast = document.createElement('div');
-      toast.id = 'grSuccessToast';
-      toast.className = 'gr-success-toast';
-      toast.setAttribute('role', 'status');
-      toast.setAttribute('aria-live', 'polite');
-      document.body.appendChild(toast);
+  function showGRSuccessToast(message, actionButtonId) {
+    let overlay = $('grActionSuccessOverlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'grActionSuccessOverlay';
+      overlay.className = 'gr-action-success-overlay';
+      overlay.hidden = true;
+      overlay.setAttribute('role', 'status');
+      overlay.setAttribute('aria-live', 'polite');
+      const messageNode = document.createElement('div');
+      messageNode.id = 'grActionSuccessMessage';
+      messageNode.className = 'gr-action-success-message';
+      overlay.appendChild(messageNode);
+      document.body.appendChild(overlay);
     }
     if (grSuccessToastTimer) window.clearTimeout(grSuccessToastTimer);
-    toast.textContent = message;
-    toast.style.display = 'block';
-    toast.style.animation = 'none';
-    // Restart the short entrance animation when another success message appears.
-    void toast.offsetWidth;
-    toast.style.animation = '';
+
+    const messageNode = $('grActionSuccessMessage');
+    const anchor = $(actionButtonId);
+    const anchorRect = anchor ? anchor.getBoundingClientRect() : null;
+    messageNode.textContent = message;
+    // Position the text over the exact action button used by the administrator.
+    if (anchorRect) {
+      messageNode.style.left = (anchorRect.left + anchorRect.width / 2) + 'px';
+      messageNode.style.top = (anchorRect.top + anchorRect.height / 2) + 'px';
+    } else {
+      messageNode.style.left = '50%';
+      messageNode.style.top = '50%';
+    }
+    overlay.hidden = false;
+    overlay.style.display = 'block';
+    messageNode.style.animation = 'none';
+    void messageNode.offsetWidth;
+    messageNode.style.animation = '';
+
+    // Keep Smart Action open behind the blurred overlay for 3 seconds. Then
+    // remove the overlay and close Smart Action to reveal the previous page.
     grSuccessToastTimer = window.setTimeout(() => {
-      toast.style.display = 'none';
-      toast.textContent = '';
+      overlay.hidden = true;
+      overlay.style.display = 'none';
+      messageNode.textContent = '';
       grSuccessToastTimer = 0;
-    }, 7000);
+      closeAction();
+    }, 3000);
   }
 
   async function saveAction(nextStatus) {
@@ -792,14 +824,16 @@
     const index = records.findIndex(item => item.id === record.id);
     records[index] = updated;
     if (!saveRecords()) return;
-    closeAction();
     renderPendingGRs();
     updateBell();
     if (searchHasRun) runSearch();
-    if (activeDetailId === record.id) openDetails(record.id);
-    if (nextStatus === 'approved') showGRSuccessToast('शासन निर्णय मंजूर झाला. तो शोध यादीत दिसेल.');
-    else if (nextStatus === 'rejected') alert('शासन निर्णय Reject केला.');
-    else showGRSuccessToast('जीआरची माहिती अपडेट झाली. सुधारणा झाली. Approve करा.');
+    if (nextStatus === 'rejected') {
+      closeAction();
+      alert('शासन निर्णय Reject केला.');
+      return;
+    }
+    if (nextStatus === 'approved') showGRSuccessToast('माहिती मंजूर झाली', 'approveGR');
+    else showGRSuccessToast('माहिती अपडेट झाली', 'updatePendingGR');
   }
 
   function resetUploadFormUI(keepFeedback) {
