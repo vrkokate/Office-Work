@@ -552,3 +552,242 @@ body {
  .gr-add-control{font-size:11px!important}
  .gr-choose-file,.gr-add-upload,.gr-add-cancel{font-size:11px}
 }
+
+/* v34: unified searchable-style subject dropdown and compact GR Smart Action controls. */
+.gr-subject-options,
+.gr-add-subject-options,
+.gr-action-subject-options {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+.gr-subject-add-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 6px;
+}
+.gr-subject-add-row input {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  min-height: 32px;
+  padding: 4px 9px;
+  border: 1px solid var(--ow-gr-control-border);
+  border-radius: 7px;
+  background: #0c2038;
+  color: #fff;
+  font: 13px var(--ow-font-family);
+}
+.gr-subject-add-row input::placeholder { color: #8ba3bd; opacity: 1; }
+.gr-subject-add-row .gr-add-subject {
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  flex: 0 0 30px;
+  font-size: 20px;
+}
+.gr-action-subject-picker { width: 100%; }
+.gr-action-subject-trigger {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 32px 8px 10px;
+  border: 1px solid var(--ow-gr-control-border);
+  border-radius: var(--ow-gr-control-radius);
+  background: var(--ow-gr-control-bg);
+  color: var(--ow-gr-control-text);
+  font: 14px var(--ow-font-family);
+  text-align: center;
+  cursor: pointer;
+}
+.gr-action-subject-trigger span {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gr-action-subject-trigger i {
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #a9c5dc;
+  font-size: 12px;
+}
+.gr-action-subject-trigger.has-selection { color: var(--ow-gr-control-text); }
+.gr-action-subject-dropdown {
+  top: calc(100% + 3px);
+  max-height: min(48dvh, 340px);
+  overflow: hidden;
+}
+.gr-action-subject-options {
+  max-height: min(34dvh, 230px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.gr-action-subject-field { position: relative; z-index: 21; }
+.gr-action-file-field { margin-bottom: 8px; }
+.gr-action-file-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 7px;
+  width: 100%;
+  align-items: stretch;
+}
+.gr-action-choose-file,
+.gr-action-preview-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  min-height: 40px;
+  max-height: 40px;
+  margin: 0;
+  padding: 0 6px;
+  border: 1px solid var(--ow-gr-control-border);
+  border-radius: 9px;
+  box-sizing: border-box;
+  font: 700 12px var(--ow-font-family);
+  white-space: nowrap;
+}
+.gr-action-choose-file.has-file {
+  color: #35e58a;
+  border-color: #35e58a;
+  background: rgba(53,229,138,.08);
+}
+.gr-action-preview-button { gap: 5px; }
+.gr-action-buttons { margin-top: 6px; }
+@media(max-width:520px) {
+  .gr-action-subject-trigger { min-height: 39px; font-size: 12px; }
+  .gr-action-file-row { gap: 6px; }
+  .gr-action-choose-file, .gr-action-preview-button { height: 40px; min-height: 40px; max-height: 40px; font-size: 11px; }
+  .gr-action-subject-options { max-height: 30dvh; }
+}
+.gr-action-date-wrap { position: relative; width: 100%; min-width: 0; }
+.gr-action-date-wrap input { position: relative; z-index: 1; width: 100%; }
+.gr-action-date-hint { position: absolute; z-index: 2; left: 12px; top: 50%; transform: translateY(-50%); color: #8ba3bd; font-size: 13px; pointer-events: none; }
+.gr-action-date-hint.hidden { display: none !important; }
+.gr-action-date-wrap input:focus { z-index: 3; }\n\n
+/* Premium validation dialog — blurred backdrop and raised 3D card */
+.gr-validation-overlay[hidden] { display: none !important; }
+.gr-validation-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
+  background: rgba(1, 9, 22, .68);
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+  perspective: 900px;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+.gr-validation-overlay.is-visible { opacity: 1; }
+.gr-validation-card {
+  width: min(100%, 390px);
+  box-sizing: border-box;
+  padding: 22px 22px 18px;
+  border: 1px solid rgba(111, 190, 255, .42);
+  border-radius: 20px;
+  color: #edf7ff;
+  text-align: center;
+  background: linear-gradient(155deg, #173b63 0%, #0d2541 58%, #091a30 100%);
+  box-shadow: 0 24px 55px rgba(0,0,0,.62), 0 8px 0 rgba(3,13,27,.55), inset 0 1px 0 rgba(255,255,255,.14);
+  transform: translateY(18px) rotateX(7deg) scale(.94);
+  transition: transform .22s cubic-bezier(.2,.8,.2,1);
+}
+.gr-validation-overlay.is-visible .gr-validation-card {
+  transform: translateY(0) rotateX(0) scale(1);
+}
+.gr-validation-icon {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 10px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #ffd36a;
+  background: rgba(255,211,106,.12);
+  box-shadow: 0 5px 14px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.12);
+  font-size: 21px;
+}
+.gr-validation-card h3 {
+  margin: 0 0 9px;
+  color: #9be9ff;
+  font-size: 18px;
+  font-weight: 800;
+}
+.gr-validation-card p {
+  margin: 0 0 20px;
+  color: #f2f7ff;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.gr-validation-ok {
+  min-width: 112px;
+  min-height: 42px;
+  padding: 9px 20px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 11px;
+  color: #fff;
+  background: linear-gradient(180deg, #168eaf, #08718f);
+  box-shadow: 0 6px 0 #064c68, 0 10px 18px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.22);
+  font: 700 14px var(--ow-font-family);
+  cursor: pointer;
+}
+.gr-validation-ok:active { transform: translateY(3px); box-shadow: 0 3px 0 #064c68, 0 5px 10px rgba(0,0,0,.25); }
+
+
+/* v37: compact GR approval notification card with direct Approve / Reject / Edit actions. */
+.gr-inbox-box{width:min(100%,430px);max-height:min(82dvh,680px);border-radius:17px;box-shadow:0 24px 60px rgba(0,0,0,.58),0 7px 0 rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.08)}
+.gr-inbox-box .gr-modal-header{min-height:48px;padding:10px 13px}
+.gr-inbox-box .gr-modal-header h2{font-size:16px}
+.gr-inbox-box .gr-modal-body{padding:10px;display:flex;flex-direction:column;gap:9px;max-height:calc(82dvh - 52px);overflow-y:auto}
+.gr-pending-card{padding:11px;border:1px solid rgba(108,169,220,.42);border-radius:12px;background:linear-gradient(155deg,#143657,#0b213b);box-shadow:0 5px 13px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.06)}
+.gr-pending-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.gr-pending-badge{display:inline-flex;align-items:center;gap:5px;color:#9fe8ff;font-size:11px;font-weight:800}
+.gr-pending-card-top time{color:#b8cbe0;font-size:11px;white-space:nowrap}
+.gr-pending-card h3{margin:0 0 8px;color:#fff;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.gr-pending-details{padding:7px 9px;border:1px solid rgba(108,169,220,.32);border-radius:9px;background:rgba(3,18,35,.28)}
+.gr-pending-details p{margin:2px 0;color:#d9e9f7;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.gr-pending-details strong{color:#a9dff2}
+.gr-pending-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:9px}
+.gr-pending-actions button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:36px;padding:6px 4px;border:1px solid transparent;border-radius:9px;color:#fff;font:700 12px var(--ow-font-family);white-space:nowrap;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.22)}
+.gr-pending-approve{background:linear-gradient(180deg,#18a94b,#087b34);border-color:#22c55e!important}
+.gr-pending-reject{background:linear-gradient(180deg,#ef4444,#b91c1c);border-color:#f87171!important}
+.gr-pending-edit{background:linear-gradient(180deg,#168ad5,#075ca2);border-color:#38bdf8!important}
+.gr-pending-actions button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.gr-details-actions{display:grid;grid-template-columns:46px minmax(0,1fr) minmax(0,auto);align-items:stretch;gap:7px}
+.gr-favorite-icon-only{width:46px;min-width:46px!important;padding:0!important;font-size:21px!important;line-height:1}
+.gr-details-actions #editGRSubjects,.gr-details-actions #deleteGR{min-width:0;padding:8px 10px;white-space:nowrap}
+.gr-delete-confirm-overlay{z-index:23000}
+.gr-delete-confirm-card{width:min(100%,390px)}
+.gr-delete-confirm-card h3{color:#fff;font-size:22px;margin-bottom:12px}
+.gr-delete-confirm-card p{margin-bottom:20px}
+.gr-delete-confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gr-delete-confirm-actions button{min-height:44px;border:0;border-radius:11px;color:#fff;font:700 14px var(--ow-font-family);cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.24),0 10px 18px rgba(0,0,0,.2)}
+.gr-delete-cancel{background:linear-gradient(180deg,#73869d,#52657b)}
+.gr-delete-confirm{background:linear-gradient(180deg,#ef4444,#b91c1c)}
+.gr-delete-confirm-actions button:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+/* Keep topic checkboxes in a single scrollable column on upload and edit screens. */
+.gr-subject-options,.gr-add-subject-options,.gr-action-subject-options{grid-template-columns:minmax(0,1fr)!important}
+@media(max-width:520px){
+ .gr-inbox-box{width:100%;max-height:80dvh}
+ .gr-inbox-box .gr-modal-body{max-height:calc(80dvh - 52px);padding:8px}
+ .gr-pending-card{padding:9px}
+ .gr-pending-actions{gap:5px}
+ .gr-pending-actions button{min-height:34px;font-size:10px;gap:3px}
+ .gr-details-actions{grid-template-columns:42px minmax(0,1fr) minmax(0,auto);gap:5px}
+ .gr-favorite-icon-only{width:42px;min-width:42px!important}
+ .gr-details-actions #editGRSubjects,.gr-details-actions #deleteGR{padding:7px 7px;font-size:11px}
+ .gr-delete-confirm-card{padding:20px 18px 17px}
+}
