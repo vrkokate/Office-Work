@@ -51,9 +51,10 @@
       white-space: nowrap;
     }
     #runSearch.gr-search-button.is-reset-mode {
-      border-color: rgba(255, 190, 92, .9);
-      background: linear-gradient(145deg, #ffad36, #e96505) !important;
-      box-shadow: 0 3px 0 #9b3c04, 0 6px 13px rgba(245, 125, 20, .25);
+      /* Softer amber-orange: clearly different from Search without looking too dark. */
+      border-color: rgba(255, 211, 157, .95);
+      background: linear-gradient(145deg, #ffc873, #f29443) !important;
+      box-shadow: 0 3px 0 #b96d2c, 0 5px 11px rgba(225, 137, 61, .18);
     }
     #runSearch.gr-search-button:active { transform: translateY(1px); }
     #runSearch.gr-search-button i { font-size: 1em; }
@@ -119,10 +120,28 @@
       from { opacity: 0; transform: translateY(8px) scale(.96); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
-    /* The GR list keeps its existing size; auto-scroll only runs when the
-       result rows exceed the visible viewport and always yields to touch. */
-    #resultsPanel { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
-    #resultsPanel .gr-table-wrap { touch-action: pan-x pan-y; }
+    /* Keep a single scroll container so the column headings remain sticky
+       while the rows move. The inner table wrapper must not create a second
+       scroll area (nested scrolling caused the heading to disappear). */
+    #resultsPanel {
+      position: relative;
+      overflow: auto !important;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      scrollbar-gutter: stable;
+    }
+    #resultsPanel .gr-table-wrap {
+      width: 100%;
+      max-width: 100%;
+      overflow: visible !important;
+      touch-action: pan-x pan-y;
+    }
+    #resultsPanel .gr-results-table thead th {
+      position: sticky !important;
+      top: 0;
+      z-index: 12;
+      background: #102b49 !important;
+    }
     @media (prefers-reduced-motion: reduce) {
       #runSearch.gr-search-button, .gr-action-success-card { transition: none; animation: none; }
     }
@@ -762,14 +781,28 @@
       grAutoScrollLastFrame = 0;
       return;
     }
-    const blocked = document.hidden || grAutoScrollPointerDown || Date.now() < grAutoScrollPausedUntil || hasOpenGRModal();
+
+    const blocked = document.hidden || grAutoScrollPointerDown ||
+      Date.now() < grAutoScrollPausedUntil || hasOpenGRModal();
     if (!blocked) {
       if (!grAutoScrollLastFrame) grAutoScrollLastFrame = timestamp;
       const elapsed = Math.min(50, timestamp - grAutoScrollLastFrame);
-      /* 13 px/second: slow enough to read, while still giving a visible motion. */
-      panel.scrollTop += elapsed * 0.013;
-      if (panel.scrollTop >= grAutoScrollLoopHeight) {
-        panel.scrollTop -= grAutoScrollLoopHeight;
+      /* 10 px/second: slow and readable, with no duplicated rows or numbers. */
+      panel.scrollTop += elapsed * 0.010;
+
+      const maxScrollTop = Math.max(0, panel.scrollHeight - panel.clientHeight);
+      if (maxScrollTop <= 2) {
+        grAutoScrollLoopHeight = 0;
+        grAutoScrollFrame = 0;
+        grAutoScrollLastFrame = 0;
+        return;
+      }
+      if (panel.scrollTop >= maxScrollTop - 1) {
+        /* One real copy of the records only. At the end, gently return to top
+           and pause briefly before the next cycle instead of cloning rows. */
+        grAutoScrollLastFrame = 0;
+        grAutoScrollPausedUntil = Date.now() + 1050;
+        panel.scrollTo({ top: 0, behavior: 'smooth' });
       }
     }
     grAutoScrollLastFrame = timestamp;
@@ -781,27 +814,18 @@
     const panel = $('resultsPanel');
     const tbody = $('records');
     if (!panel || panel.hidden || !tbody) return;
-    const rows = Array.from(tbody.children).filter(row => row.tagName === 'TR');
+    const rows = Array.from(tbody.children).filter(row => row.tagName === 'TR' && row.dataset.grAutoClone !== 'true');
     if (rows.length < 2) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    const tableHead = panel.querySelector('thead');
-    const headHeight = tableHead ? tableHead.offsetHeight : 0;
-    const originalRowsHeight = rows.reduce((total, row) => total + row.getBoundingClientRect().height, 0);
-    /* Do not animate short lists that already fit: that is less distracting. */
-    if (headHeight + originalRowsHeight <= panel.clientHeight + 8) return;
-
-    const duplicateRows = document.createDocumentFragment();
-    rows.forEach(row => {
-      const clone = row.cloneNode(true);
-      clone.dataset.grAutoClone = 'true';
-      clone.setAttribute('aria-hidden', 'true');
-      clone.querySelectorAll('button, a, input, select, textarea').forEach(control => control.setAttribute('tabindex', '-1'));
-      duplicateRows.appendChild(clone);
-    });
-    tbody.appendChild(duplicateRows);
-    grAutoScrollLoopHeight = originalRowsHeight;
+    /* Wait for the table layout to settle before measuring its real scroll range. */
     panel.scrollTop = 0;
-    grAutoScrollPausedUntil = Date.now() + 900;
+    const maxScrollTop = Math.max(0, panel.scrollHeight - panel.clientHeight);
+    /* Short result lists remain still; auto-scroll is only useful when needed. */
+    if (maxScrollTop <= 12) return;
+
+    grAutoScrollLoopHeight = maxScrollTop;
+    grAutoScrollPausedUntil = Date.now() + 1100;
     grAutoScrollFrame = requestAnimationFrame(runGRAutoScrollFrame);
   }
 
