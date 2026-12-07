@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v32: redesigned compact GR upload form, multi-select subject picker and icon-only PDF/Edit controls.
+ * Cache v33: GR upload success feedback auto-hides after 3 seconds.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-shell-v32-gr-upload-compact-subject-picker';
+const CACHE_NAME = 'office-work-shell-v33-gr-upload-temporary-success-feedback';
 
 const APP_FILES = [
   './',
