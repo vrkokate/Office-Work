@@ -168,13 +168,14 @@
     </div>
   </section>
 
-  <!-- PDF preview and download -->
-  <section class="viewer ow-modal-overlay ow-gr-viewer gr-pdf-viewer" id="viewer" role="dialog" aria-modal="true" aria-label="शासन निर्णय PDF" hidden>
-    <div class="gr-pdf-toolbar">
-      <a class="btn ow-button ow-button--primary gr-pdf-download" id="downloadPDF" href="#" download><i class="fa-solid fa-download" aria-hidden="true"></i> डाउनलोड</a>
-      <button class="btn red ow-button ow-button--danger" type="button" id="closePDFViewer">बंद ✕</button>
+  <!-- Minimal blurred PDF action prompt: only Download and Cancel -->
+  <section class="viewer ow-modal-overlay ow-gr-viewer gr-pdf-viewer" id="viewer" role="dialog" aria-modal="true" aria-label="PDF डाउनलोड किंवा रद्द करा" hidden>
+    <div class="gr-pdf-confirm-actions">
+      <a class="gr-pdf-confirm-button gr-pdf-confirm-download" id="downloadPDF" href="#" download>
+        <i class="fa-solid fa-download" aria-hidden="true"></i><span>डाउनलोड</span>
+      </a>
+      <button class="gr-pdf-confirm-button gr-pdf-confirm-cancel" type="button" id="closePDFViewer">कॅन्सल</button>
     </div>
-    <iframe id="pdfFrame" title="शासन निर्णय PDF"></iframe>
   </section>
 
 <!-- GR upload validation dialog: custom blurred, elevated confirmation style -->
@@ -257,10 +258,31 @@
 
   const $ = (id) => document.getElementById(id);
 
+  // Android WebView modal lifecycle: every shown layer must regain pointer events.
+  function showGRLayer(id, display = 'flex') {
+    const layer = $(id);
+    if (!layer) return null;
+    layer.hidden = false;
+    layer.style.display = display;
+    layer.style.visibility = 'visible';
+    layer.style.pointerEvents = 'auto';
+    layer.removeAttribute('inert');
+    return layer;
+  }
+
+  function hideGRLayer(id) {
+    const layer = $(id);
+    if (!layer) return;
+    layer.hidden = true;
+    layer.style.display = 'none';
+    layer.style.pointerEvents = 'none';
+    layer.setAttribute('inert', '');
+  }
+
   function showGRValidationNotice() {
     const overlay = $('grValidationOverlay');
     if (!overlay) return;
-    overlay.hidden = false;
+    showGRLayer('grValidationOverlay');
     overlay.classList.add('is-visible');
     $('grValidationOk').focus();
   }
@@ -269,7 +291,7 @@
     const overlay = $('grValidationOverlay');
     if (!overlay) return;
     overlay.classList.remove('is-visible');
-    overlay.hidden = true;
+    hideGRLayer('grValidationOverlay');
     $('uploadGRButton')?.focus();
   }
 
@@ -622,13 +644,11 @@
 
   function openNotifications() {
     renderPendingGRs();
-    $('grNotifications').hidden = false;
-    $('grNotifications').style.display = 'flex';
+    showGRLayer('grNotifications');
   }
 
   function closeNotifications() {
-    $('grNotifications').hidden = true;
-    $('grNotifications').style.display = 'none';
+    hideGRLayer('grNotifications');
   }
 
   function openAction(id) {
@@ -647,14 +667,12 @@
     $('actionChooseFile').classList.remove('has-file');
     $('actionFeedback').textContent = '';
     updateActionSubjectTrigger();
-    $('grActionModal').hidden = false;
-    $('grActionModal').style.display = 'flex';
+    showGRLayer('grActionModal');
   }
 
   function closeAction() {
     closeActionSubjectDropdown();
-    $('grActionModal').hidden = true;
-    $('grActionModal').style.display = 'none';
+    hideGRLayer('grActionModal');
     activeActionId = '';
   }
   window.closeGRAction = closeAction;
@@ -814,11 +832,9 @@
       if (activePdfUrl) URL.revokeObjectURL(activePdfUrl);
       activePdfUrl = URL.createObjectURL(file.blob);
       activePdfName = file.name || 'शासन-निर्णय.pdf';
-      $('pdfFrame').src = activePdfUrl;
       $('downloadPDF').href = activePdfUrl;
       $('downloadPDF').download = activePdfName;
-      $('viewer').hidden = false;
-      $('viewer').style.display = 'flex';
+      showGRLayer('viewer');
     } catch (error) {
       alert(error.message || 'PDF उघडता आली नाही.');
     }
@@ -826,9 +842,7 @@
   window.viewPDF = viewPDF;
 
   function closeViewer() {
-    $('viewer').hidden = true;
-    $('viewer').style.display = 'none';
-    $('pdfFrame').src = 'about:blank';
+    hideGRLayer('viewer');
     $('downloadPDF').removeAttribute('href');
     if (activePdfUrl) URL.revokeObjectURL(activePdfUrl);
     activePdfUrl = '';
@@ -849,13 +863,11 @@
       (record.url ? '<p><a class="gr-source-link" href="' + esc(record.url) + '" target="_blank" rel="noopener noreferrer">अधिकृत स्रोत उघडा</a></p>' : '') +
       '<div class="actions gr-details-actions"><button type="button" class="btn gold ow-button ow-button--warning gr-favorite-icon-only" id="toggleFavorite" aria-label="आवडते" title="आवडते">' + (favorite ? '★' : '☆') + '</button>' +
       (isAdmin ? '<button type="button" class="btn ow-button ow-button--primary" id="editGRSubjects">दुरुस्ती करा</button><button type="button" class="btn red ow-button ow-button--danger" id="deleteGR">नोंद हटवा</button>' : '') + '</div>';
-    $('grDetailsModal').hidden = false;
-    $('grDetailsModal').style.display = 'flex';
+    showGRLayer('grDetailsModal');
   }
 
   function closeDetails() {
-    $('grDetailsModal').hidden = true;
-    $('grDetailsModal').style.display = 'none';
+    hideGRLayer('grDetailsModal');
     activeDetailId = '';
   }
 
@@ -870,8 +882,8 @@
   function deleteRecord() {
     if (!isAdmin || !activeDetailId) return;
     pendingDeleteId = activeDetailId;
-    const overlay = $('grDeleteConfirmOverlay');
-    overlay.hidden = false;
+    const overlay = showGRLayer('grDeleteConfirmOverlay');
+    if (!overlay) return;
     requestAnimationFrame(() => overlay.classList.add('is-visible'));
     $('cancelDeleteGR').focus();
   }
@@ -880,7 +892,7 @@
     const overlay = $('grDeleteConfirmOverlay');
     if (!overlay) return;
     overlay.classList.remove('is-visible');
-    overlay.hidden = true;
+    hideGRLayer('grDeleteConfirmOverlay');
     pendingDeleteId = '';
   }
 
@@ -1008,12 +1020,9 @@
           if (activePdfUrl) URL.revokeObjectURL(activePdfUrl);
           const url = URL.createObjectURL(file);
           activePdfUrl = url;
-          const frame = $('pdfFrame');
-          frame.src = url;
           $('downloadPDF').href = url;
           $('downloadPDF').download = file.name;
-          $('viewer').hidden = false;
-          $('viewer').style.display = 'flex';
+          showGRLayer('viewer');
           return;
         }
         if (activeActionId) viewPDF(activeActionId);
@@ -1064,6 +1073,10 @@
     }));
     ['grNotifications', 'grActionModal', 'grDetailsModal', 'viewer'].forEach(id => $(id).addEventListener('click', closeModalOnBackdrop));
     $('closePDFViewer').addEventListener('click', closeViewer);
+    $('downloadPDF').addEventListener('click', () => {
+      // Let the browser start the Blob download before releasing its URL.
+      window.setTimeout(closeViewer, 900);
+    });
 
     document.addEventListener('keydown', event => {
       if (event.key !== 'Escape') return;
@@ -1114,7 +1127,9 @@
       el.hidden = true;
       el.classList.remove('is-visible');
       el.style.display = 'none';
+      el.style.visibility = 'hidden';
       el.style.pointerEvents = 'none';
+      el.setAttribute('inert', '');
     });
     dropdownIds.forEach(id => {
       const el = document.getElementById(id);
