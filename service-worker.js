@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v30: registration submit, photo compression, and storage error feedback fix.
+ * Cache v31: compact GR search filters, all-department/subject search and five-column results table.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-shell-v30-registration-submit-storage-fix';
+const CACHE_NAME = 'office-work-shell-v31-gr-search-layout-table';
 
 const APP_FILES = [
   './',
