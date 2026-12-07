@@ -11,7 +11,27 @@
   <link rel="stylesheet" href="design-tokens.css">
   <link rel="stylesheet" href="common-components.css">
   <link rel="stylesheet" href="gr-module-components.css">
-</head>
+
+  <style id="gr-placeholder-and-file-state-fix">
+    /* Keep every unfilled GR form placeholder consistently muted. */
+    #grTitle::placeholder, #actionTitle::placeholder, #actionNumber::placeholder,
+    #searchKeyword::placeholder, #grNewSubjectInput::placeholder,
+    #actionNewSubjectInput::placeholder {
+      color: #8ba3bd !important;
+      opacity: 1 !important;
+    }
+    #grDepartment:invalid, #actionDepartment:invalid,
+    #grSubjectTrigger:not(.has-selection),
+    #actionSubjectTrigger:not(.has-selection) {
+      color: #8ba3bd !important;
+    }
+    #grChooseFile.has-file, #actionChooseFile.has-file {
+      color: #35e58a !important;
+      border-color: #35e58a !important;
+      background: rgba(53, 229, 138, .08) !important;
+    }
+  </style>
+  </head>
 <body>
   <main class="wrap ow-page ow-gr-page">
     <nav class="gr-tabs ow-gr-tabs" aria-label="शासन निर्णय विभाग">
@@ -981,7 +1001,7 @@
     $('grPdf').addEventListener('change', () => {
       const file = $('grPdf').files[0];
       $('grChooseFile').classList.toggle('has-file', !!file);
-      $('grChooseFile').textContent = file ? 'Upload' : 'Choose File';
+      $('grChooseFile').textContent = file ? 'Chosen' : 'Choose File';
       if (uploadFeedbackTimer) {
         window.clearTimeout(uploadFeedbackTimer);
         uploadFeedbackTimer = 0;
@@ -1038,7 +1058,7 @@
       });
       $('actionPdf').addEventListener('change', () => {
         const file = $('actionPdf').files[0];
-        $('actionChooseFile').textContent = file ? 'Upload' : 'Choose File';
+        $('actionChooseFile').textContent = file ? 'Chosen' : 'Choose File';
         $('actionChooseFile').classList.toggle('has-file', !!file);
       });
       $('previewActionPdf').addEventListener('click', async () => {
