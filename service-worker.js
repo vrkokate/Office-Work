@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v40: restore pointer events on visible GR modal layers; prevent stale overlays from blocking Android WebView taps.
+ * Cache v42: IndexedDB-backed M.B. records, verified batch saves, and storage error handling.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-gr-pdf-download-cancel-v40';
+const CACHE_NAME = 'office-work-mb-indexeddb-storage-v42';
 
 const APP_FILES = [
   './',
