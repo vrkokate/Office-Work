@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="mr">
 <head>
+    <script src="auth-guard.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <script src="app-shell.js" defer></script>
@@ -439,6 +440,7 @@
         let tempBulkList = [];
         let deleteTargets = [];
         let confirmCallback = null;
+        let confirmBusy = false;
         let searchTimeout = null;
 
         function openModal(modalId) {
@@ -471,23 +473,27 @@
             }
         }
 
-        function loadData() {
-            let rawJEs = localStorage.getItem('mb_je_records');
-            jeRecords = rawJEs ? JSON.parse(rawJEs) : [];
-            let rawMBs = localStorage.getItem('mb_records');
-            mbRecords = rawMBs ? JSON.parse(rawMBs) : [];
-            
-            mbRecords.forEach(rec => {
-                if(!rec.mbNo) rec.mbNo = "अज्ञात-" + Math.floor(Math.random() * 1000);
-            });
+        async function loadData() {
+            try {
+                const values = await Promise.all([
+                    owGetJSON('mb_je_records', []),
+                    owGetJSON('mb_records', [])
+                ]);
+                jeRecords = Array.isArray(values[0]) ? values[0] : [];
+                mbRecords = Array.isArray(values[1]) ? values[1] : [];
 
-            updateDashboard();
-            populateJEList();
-            populateDatalist(); 
-            
-            document.querySelectorAll('input[type="date"]').forEach(input => {
-                toggleDateClass(input);
-            });
+                mbRecords.forEach(rec => {
+                    if (rec && !rec.mbNo) rec.mbNo = "अज्ञात-" + Math.floor(Math.random() * 1000);
+                });
+
+                updateDashboard();
+                populateJEList();
+                populateDatalist();
+                document.querySelectorAll('input[type="date"]').forEach(input => toggleDateClass(input));
+            } catch (error) {
+                console.error('M.B. Dashboard data load failed:', error);
+                showToast(owStorageErrorMessage(error), true);
+            }
         }
 
         function updateDashboard() {
@@ -728,12 +734,12 @@
                 showToast('कृपया डिलीट करण्यासाठी किमान एक नोंद निवडा!', true);
                 return;
             }
-            showConfirm(`तुम्हाला नक्की ${deleteTargets.length} नोंदी डिलीट करायच्या आहेत का?`, () => {
-                deleteTargets.sort((a, b) => b - a).forEach(idx => {
-                    mbRecords.splice(idx, 1);
-                });
-                localStorage.setItem('mb_records', JSON.stringify(mbRecords));
-                loadData();
+            showConfirm(`तुम्हाला नक्की ${deleteTargets.length} नोंदी डिलीट करायच्या आहेत का?`, async () => {
+                const indexes = new Set(deleteTargets);
+                const nextRecords = mbRecords.filter((rec, idx) => !indexes.has(idx));
+                await owSetJSON('mb_records', nextRecords);
+                mbRecords = nextRecords;
+                await loadData();
                 closeConfirmModal();
                 isDeleteMode = false;
                 document.getElementById('deleteActionBar').style.display = 'none';
@@ -749,13 +755,14 @@
         }
 
         function deleteMBEntry(mbNo) {
-            showConfirm(`तुम्हाला M.B. क्रमांक ${mbNo} च्या सर्व नोंदी नक्की डिलीट करायच्या आहेत का?`, () => {
-                mbRecords = mbRecords.filter(rec => rec.mbNo !== mbNo);
-                localStorage.setItem('mb_records', JSON.stringify(mbRecords));
+            showConfirm(`तुम्हाला M.B. क्रमांक ${mbNo} च्या सर्व नोंदी नक्की डिलीट करायच्या आहेत का?`, async () => {
+                const nextRecords = mbRecords.filter(rec => rec.mbNo !== mbNo);
+                await owSetJSON('mb_records', nextRecords);
+                mbRecords = nextRecords;
                 closeConfirmModal();
-                showToast('नोंद यशस्वीरित्या डिलीट झाली!');
-                loadData();
+                await loadData();
                 renderListTable();
+                showToast('नोंद यशस्वीरित्या डिलीट झाली!');
             });
         }
 
@@ -883,18 +890,47 @@
                 if(!detail) { showToast('कृपया नाव टाका!', true); return; }
             }
 
-            showConfirm(`तुम्हाला नक्की ${tempBulkList.length} M.B. नोंदी जमा करायच्या आहेत का?`, () => {
-                tempBulkList.forEach(num => {
-                    mbRecords.push({
-                        type: 'मिळाली', size: size, mbNo: num, detail: detail, sourceType: sourceType, date: dateVal
-                    });
-                });
-                localStorage.setItem('mb_records', JSON.stringify(mbRecords));
-                loadData();
+            if (tempBulkList.length === 0) {
+                showToast('कृपया आधी किमान एक क्रमांक ॲड करा!', true); return;
+            }
+            if (!['लहान', 'मोठी'].includes(size)) {
+                showToast('कृपया M.B. चा योग्य आकार निवडा!', true); return;
+            }
+            const batch = tempBulkList.map(num => String(num).trim()).filter(Boolean);
+            if (batch.length !== tempBulkList.length || new Set(batch).size !== batch.length) {
+                showToast('यादीतील रिकामे किंवा दुबार M.B. क्रमांक दुरुस्त करा!', true); return;
+            }
+            const existing = new Set(mbRecords.map(rec => String(rec.mbNo || '').trim()));
+            const duplicates = batch.filter(num => existing.has(num));
+            if (duplicates.length) {
+                showToast('या M.B. क्रमांकांपैकी काही आधीच नोंदलेले आहेत: ' + duplicates.slice(0, 5).join(', '), true);
+                return;
+            }
+
+            showConfirm(`तुम्हाला नक्की ${batch.length} ${size} M.B. नोंदी जमा करायच्या आहेत का?`, async () => {
+                // दुसऱ्या टॅबमधील अलीकडील बदलही तपासून मगच बॅच तयार करा.
+                const latestValue = await owGetJSON('mb_records', []);
+                const latestRecords = Array.isArray(latestValue) ? latestValue : [];
+                const latestExisting = new Set(latestRecords.map(rec => String(rec.mbNo || '').trim()));
+                const latestDuplicates = batch.filter(num => latestExisting.has(num));
+                if (latestDuplicates.length) {
+                    closeConfirmModal();
+                    showToast('या M.B. क्रमांकांची नोंद दरम्यान दुसरीकडे झाली आहे: ' + latestDuplicates.slice(0, 5).join(', ') + '. यादी तपासून पुन्हा प्रयत्न करा.', true);
+                    return;
+                }
+
+                const additions = batch.map(num => ({
+                    type: 'मिळाली', size: size, mbNo: num, detail: detail, sourceType: sourceType, date: dateVal
+                }));
+                const nextRecords = latestRecords.concat(additions);
+                // आधी कायमस्वरूपी साठवण + read-back पडताळणी; यशानंतरच स्क्रीनची स्थिती बदला.
+                await owSetJSON('mb_records', nextRecords);
+                mbRecords = nextRecords;
                 closeConfirmModal();
                 closeModal('bulkActionModal');
+                await loadData();
                 renderListTable();
-                showToast('M.B. नोंदी यशस्वीरित्या झाल्या!');
+                showToast(batch.length + ' ' + size + ' M.B. नोंदी यशस्वीरित्या जतन झाल्या!');
             });
         }
 
@@ -959,19 +995,16 @@
             let dateVal = document.getElementById('transferDateInput').value;
             if(!dateVal) { showToast('कृपया दिनांक निवडा!', true); return; }
 
-            showConfirm(`तुम्हाला नक्की ${selected.length} M.B. ${finalTarget} यांना द्यायच्या आहेत का?`, () => {
-                selected.forEach(idx => {
-                    if(mbRecords[idx]) {
-                        mbRecords[idx].type = 'दिली';
-                        mbRecords[idx].detail = finalTarget;
-                        mbRecords[idx].sourceType = targetType;
-                        mbRecords[idx].date = dateVal;
-                    }
-                });
-                localStorage.setItem('mb_records', JSON.stringify(mbRecords));
-                loadData();
+            showConfirm(`तुम्हाला नक्की ${selected.length} M.B. ${finalTarget} यांना द्यायच्या आहेत का?`, async () => {
+                const selectedSet = new Set(selected);
+                const nextRecords = mbRecords.map((rec, idx) => selectedSet.has(idx)
+                    ? { ...rec, type: 'दिली', detail: finalTarget, sourceType: targetType, date: dateVal }
+                    : rec);
+                await owSetJSON('mb_records', nextRecords);
+                mbRecords = nextRecords;
                 closeConfirmModal();
                 closeModal('bulkActionModal');
+                await loadData();
                 renderListTable();
                 showToast('M.B. यशस्वीरित्या हस्तांतरित झाल्या!');
             });
@@ -1189,8 +1222,22 @@
             confirmCallback = null;
         }
 
-        document.getElementById('confirmActionBtn').addEventListener('click', function() {
-            if (confirmCallback) confirmCallback();
+        document.getElementById('confirmActionBtn').addEventListener('click', async function() {
+            if (!confirmCallback || confirmBusy) return;
+            confirmBusy = true;
+            const button = this;
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+            try {
+                await confirmCallback();
+            } catch (error) {
+                console.error('M.B. confirmation action failed:', error);
+                showToast(owStorageErrorMessage(error), true);
+            } finally {
+                confirmBusy = false;
+                button.disabled = false;
+                button.removeAttribute('aria-busy');
+            }
         });
 
         function openActionCenter(mbNo) {
@@ -1282,7 +1329,10 @@
             }
         }
 
-        function saveActionForm() {
+        async function saveActionForm() {
+            if (window.mbActionSaveBusy) return;
+            window.mbActionSaveBusy = true;
+            try {
             let type = document.getElementById('formActionType').value;
             let mbNo = document.getElementById('formMbNo').value;
             let date = document.getElementById('formDate').value;
@@ -1290,10 +1340,11 @@
 
             if (type === 'दुरुस्ती') {
                 let newSize = document.getElementById('formSize').value;
-                mbRecords.forEach(rec => { if (rec.mbNo === mbNo) rec.size = newSize; });
-                localStorage.setItem('mb_records', JSON.stringify(mbRecords));
+                const nextRecords = mbRecords.map(rec => rec.mbNo === mbNo ? { ...rec, size: newSize } : rec);
+                await owSetJSON('mb_records', nextRecords);
+                mbRecords = nextRecords;
                 closeModal('actionFormModal');
-                loadData();
+                await loadData();
                 showToast('दुरुस्ती यशस्वीरित्या झाली!');
                 openActionCenter(mbNo);
                 return;
@@ -1316,13 +1367,20 @@
             let size = 'लहान';
             mbRecords.forEach(rec => { if (rec.mbNo === mbNo) size = rec.size; });
             
-            mbRecords.push({ type: type, size: size, mbNo: mbNo, detail: detail, sourceType: sourceType, date: date });
-            localStorage.setItem('mb_records', JSON.stringify(mbRecords));
+            const nextRecords = mbRecords.concat([{ type: type, size: size, mbNo: mbNo, detail: detail, sourceType: sourceType, date: date }]);
+            await owSetJSON('mb_records', nextRecords);
+            mbRecords = nextRecords;
             
             closeModal('actionFormModal');
-            loadData();
+            await loadData();
             showToast('यशस्वीरित्या नोंद झाली!');
             openActionCenter(mbNo);
+            } catch (error) {
+                console.error('M.B. action save failed:', error);
+                showToast(owStorageErrorMessage(error), true);
+            } finally {
+                window.mbActionSaveBusy = false;
+            }
         }
 
         function showHistory() {
