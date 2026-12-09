@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="mr">
 <head>
+    <script src="auth-guard.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
         <script src="app-shell.js" defer></script>
@@ -110,40 +111,52 @@
         let workRecords = [];
         let deleteTargetIndex = -1;
 
-        function loadData() {
-            workRecords = JSON.parse(localStorage.getItem('work_records') || '[]');
-            renderTable();
-            populateJEList();
+        async function loadData() {
+            try {
+                const values = await Promise.all([
+                    owGetJSON('work_records', []),
+                    owGetJSON('mb_je_records', [])
+                ]);
+                workRecords = Array.isArray(values[0]) ? values[0] : [];
+                renderTable();
+                populateJEList(Array.isArray(values[1]) ? values[1] : []);
+            } catch (error) {
+                console.error('M.B. Work List data load failed:', error);
+                alert(owStorageErrorMessage(error));
+            }
         }
 
-        function populateJEList() {
+        function populateJEList(jeRecords) {
             const jeSelect = document.getElementById('workJE');
             jeSelect.innerHTML = '<option value="">-- कनिष्ठ अभियंता (JE) निवडा --</option>';
-            let jeRecords = JSON.parse(localStorage.getItem('mb_je_records') || '[]');
             jeRecords.forEach(je => { jeSelect.innerHTML += `<option value="${je.name}">${je.name}</option>`; });
         }
 
-        function onWorkJEChange() {
+        async function onWorkJEChange() {
             const selectedJE = document.getElementById('workJE').value;
             const mbSelect = document.getElementById('workMB');
             mbSelect.innerHTML = '<option value="">-- M.B. निवडा --</option>';
             if (!selectedJE) return;
 
-            let mbRecords = JSON.parse(localStorage.getItem('mb_records') || '[]');
-            let uniqueMBs = {};
-            mbRecords.forEach(rec => { uniqueMBs[rec.mbNo] = rec; });
-
-            let availableMBs = [];
-            for (let mbNo in uniqueMBs) {
-                let latest = uniqueMBs[mbNo];
-                if (latest.type === 'दिली' && latest.detail === selectedJE) availableMBs.push(mbNo);
+            try {
+                const mbRecords = await owGetJSON('mb_records', []);
+                if (document.getElementById('workJE').value !== selectedJE) return;
+                const uniqueMBs = {};
+                mbRecords.forEach(rec => { if (rec && rec.mbNo) uniqueMBs[rec.mbNo] = rec; });
+                const availableMBs = [];
+                for (const mbNo in uniqueMBs) {
+                    const latest = uniqueMBs[mbNo];
+                    if (latest.type === 'दिली' && latest.detail === selectedJE) availableMBs.push(mbNo);
+                }
+                if (availableMBs.length === 0) mbSelect.innerHTML = '<option value="">-- या JE कडे M.B. नाही --</option>';
+                else availableMBs.forEach(mb => { mbSelect.innerHTML += `<option value="${mb}">${mb}</option>`; });
+            } catch (error) {
+                console.error('M.B. Work List MB lookup failed:', error);
+                alert(owStorageErrorMessage(error));
             }
-
-            if (availableMBs.length === 0) mbSelect.innerHTML = '<option value="">-- या JE कडे M.B. नाही --</option>';
-            else availableMBs.forEach(mb => { mbSelect.innerHTML += `<option value="${mb}">${mb}</option>`; });
         }
 
-        function saveWork() {
+        async function saveWork() {
             const je = document.getElementById('workJE').value;
             const mbNo = document.getElementById('workMB').value;
             const name = document.getElementById('workName').value.trim();
@@ -157,12 +170,18 @@
             if (!contractor) { alert('कृपया कंत्राटदाराचे नाव टाका!'); return; }
 
             const workData = { je: je, mbNo: mbNo, name: name, contractor: contractor, status: status };
-            if (editIndex === -1) workRecords.push(workData);
-            else workRecords[editIndex] = workData;
-
-            localStorage.setItem('work_records', JSON.stringify(workRecords));
-            cancelEdit();
-            loadData();
+            const nextRecords = workRecords.slice();
+            if (editIndex === -1) nextRecords.push(workData);
+            else nextRecords[editIndex] = workData;
+            try {
+                await owSetJSON('work_records', nextRecords);
+                workRecords = nextRecords;
+                cancelEdit();
+                await loadData();
+            } catch (error) {
+                console.error('Work save failed:', error);
+                alert(owStorageErrorMessage(error));
+            }
         }
 
         function renderTable() {
@@ -192,11 +211,11 @@
             });
         }
 
-        function editWork(index) {
+        async function editWork(index) {
             const work = workRecords[index];
             document.getElementById('editWorkIndex').value = index;
             document.getElementById('workJE').value = work.je;
-            onWorkJEChange();
+            await onWorkJEChange();
             document.getElementById('workMB').value = work.mbNo;
             document.getElementById('workName').value = work.name;
             document.getElementById('workContractor').value = work.contractor;
@@ -219,11 +238,19 @@
 
         function showDeleteAlert(index) { deleteTargetIndex = index; document.getElementById('deleteAlert').style.display = 'flex'; }
         function closeDeleteAlert() { document.getElementById('deleteAlert').style.display = 'none'; deleteTargetIndex = -1; }
-        document.getElementById('confirmDeleteBtn').addEventListener('click', function() {
+        document.getElementById('confirmDeleteBtn').addEventListener('click', async function() {
             if (deleteTargetIndex !== -1) {
-                workRecords.splice(deleteTargetIndex, 1);
-                localStorage.setItem('work_records', JSON.stringify(workRecords));
-                closeDeleteAlert(); cancelEdit(); loadData();
+                const nextRecords = workRecords.filter((record, index) => index !== deleteTargetIndex);
+                try {
+                    await owSetJSON('work_records', nextRecords);
+                    workRecords = nextRecords;
+                    closeDeleteAlert();
+                    cancelEdit();
+                    await loadData();
+                } catch (error) {
+                    console.error('Work delete failed:', error);
+                    alert(owStorageErrorMessage(error));
+                }
             }
         });
 
