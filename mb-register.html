@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="mr">
 <head>
+    <script src="auth-guard.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
         <script src="app-shell.js" defer></script>
@@ -152,15 +153,22 @@
         let jeRecords = [];
         let deleteTargetIndex = -1;
 
-        function loadData() {
-            let jeData = localStorage.getItem('mb_je_records');
-            jeRecords = jeData ? JSON.parse(jeData) : [];
-            let mbData = localStorage.getItem('mb_records');
-            mbRecords = mbData ? JSON.parse(mbData) : [];
-            renderTable();
-            populateGivenJEList();
-            populateReceivedJEList();
-            populatePreviousOfficeNames();
+        async function loadData() {
+            try {
+                const values = await Promise.all([
+                    owGetJSON('mb_je_records', []),
+                    owGetJSON('mb_records', [])
+                ]);
+                jeRecords = Array.isArray(values[0]) ? values[0] : [];
+                mbRecords = Array.isArray(values[1]) ? values[1] : [];
+                renderTable();
+                populateGivenJEList();
+                populateReceivedJEList();
+                populatePreviousOfficeNames();
+            } catch (error) {
+                console.error('M.B. Register data load failed:', error);
+                alert(owStorageErrorMessage(error));
+            }
         }
 
         function handleEntryTypeChange() {
@@ -283,7 +291,7 @@
             uniqueOffices.forEach(name => { dataList.innerHTML += `<option value="${name}">`; });
         }
 
-        function saveEntry() {
+        async function saveEntry() {
             const type = document.getElementById('entryType').value;
             const size = document.getElementById('mbSize').value;
             const date = document.getElementById('entryDate').value;
@@ -322,12 +330,18 @@
             }
             
             const newRecord = { type: type, size: size, mbNo: mbNo, detail: detail, sourceType: sourceType, date: date };
-            
-            if (editIndex === -1) mbRecords.push(newRecord);
-            else mbRecords[editIndex] = newRecord;
-            localStorage.setItem('mb_records', JSON.stringify(mbRecords));
-            cancelEdit();
-            loadData();
+            const nextRecords = mbRecords.slice();
+            if (editIndex === -1) nextRecords.push(newRecord);
+            else nextRecords[editIndex] = newRecord;
+            try {
+                await owSetJSON('mb_records', nextRecords);
+                mbRecords = nextRecords;
+                cancelEdit();
+                await loadData();
+            } catch (error) {
+                console.error('M.B. Register save failed:', error);
+                alert(owStorageErrorMessage(error));
+            }
         }
 
         function renderTable() {
@@ -426,12 +440,18 @@
             document.getElementById('deleteAlert').style.display = 'none';
             deleteTargetIndex = -1;
         }
-        document.getElementById('confirmDeleteBtn').addEventListener('click', function() {
+        document.getElementById('confirmDeleteBtn').addEventListener('click', async function() {
             if (deleteTargetIndex !== -1) {
-                mbRecords.splice(deleteTargetIndex, 1);
-                localStorage.setItem('mb_records', JSON.stringify(mbRecords));
-                closeDeleteAlert();
-                loadData();
+                const nextRecords = mbRecords.filter((record, index) => index !== deleteTargetIndex);
+                try {
+                    await owSetJSON('mb_records', nextRecords);
+                    mbRecords = nextRecords;
+                    closeDeleteAlert();
+                    await loadData();
+                } catch (error) {
+                    console.error('M.B. Register delete failed:', error);
+                    alert(owStorageErrorMessage(error));
+                }
             }
         });
 
