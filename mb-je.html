@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="mr">
 <head>
+    <script src="auth-guard.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <script src="app-shell.js" defer></script>
@@ -83,10 +84,15 @@
         let jeRecords = [];
         let deleteTargetIndex = -1;
 
-        function loadData() {
-            let data = localStorage.getItem('mb_je_records');
-            jeRecords = data ? JSON.parse(data) : [];
-            renderTable();
+        async function loadData() {
+            try {
+                const data = await owGetJSON('mb_je_records', []);
+                jeRecords = Array.isArray(data) ? data : [];
+                renderTable();
+            } catch (error) {
+                console.error('JE data load failed:', error);
+                alert(owStorageErrorMessage(error));
+            }
         }
 
         function renderTable() {
@@ -111,19 +117,22 @@
             });
         }
 
-        function saveJE() {
+        async function saveJE() {
             const nameInput = document.getElementById('jeName').value.trim();
             const editIndex = parseInt(document.getElementById('editIndex').value);
             if (!nameInput) { alert('कृपया कनिष्ठ अभियंत्याचे नाव टाका!'); return; }
 
-            if (editIndex === -1) {
-                jeRecords.push({ name: nameInput });
-            } else {
-                jeRecords[editIndex].name = nameInput;
+            const nextRecords = jeRecords.map((record, index) => index === editIndex ? { ...record, name: nameInput } : record);
+            if (editIndex === -1) nextRecords.push({ name: nameInput });
+            try {
+                await owSetJSON('mb_je_records', nextRecords);
+                jeRecords = nextRecords;
+                cancelEdit();
+                renderTable();
+            } catch (error) {
+                console.error('JE save failed:', error);
+                alert(owStorageErrorMessage(error));
             }
-            localStorage.setItem('mb_je_records', JSON.stringify(jeRecords));
-            cancelEdit();
-            renderTable();
         }
 
         function editJE(index) {
@@ -149,12 +158,18 @@
             document.getElementById('deleteAlert').style.display = 'none';
             deleteTargetIndex = -1;
         }
-        document.getElementById('confirmDeleteBtn').addEventListener('click', function() {
+        document.getElementById('confirmDeleteBtn').addEventListener('click', async function() {
             if (deleteTargetIndex !== -1) {
-                jeRecords.splice(deleteTargetIndex, 1);
-                localStorage.setItem('mb_je_records', JSON.stringify(jeRecords));
-                closeDeleteAlert();
-                renderTable();
+                const nextRecords = jeRecords.filter((record, index) => index !== deleteTargetIndex);
+                try {
+                    await owSetJSON('mb_je_records', nextRecords);
+                    jeRecords = nextRecords;
+                    closeDeleteAlert();
+                    renderTable();
+                } catch (error) {
+                    console.error('JE delete failed:', error);
+                    alert(owStorageErrorMessage(error));
+                }
             }
         });
 
