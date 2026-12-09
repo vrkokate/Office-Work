@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="mr">
 <head>
+    <script src="auth-guard.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
         <script src="app-shell.js" defer></script>
@@ -235,6 +236,7 @@
         checkAuth();
         let billRecords = [];
         let allWorks = [];
+        let jeRecords = [];
         let deleteTargetIndex = -1;
         let currentSelectedWorkIndex = -1;
         let otherCount = 1;
@@ -258,18 +260,23 @@
             setTimeout(function(){ toast.className = toast.className.replace("show", "").replace("error", ""); }, 2500);
         }
 
-        function loadData() {
-            let rawBills = localStorage.getItem('bill_records');
-            billRecords = rawBills ? JSON.parse(rawBills) : [];
-            if (billRecords && !Array.isArray(billRecords)) billRecords = [billRecords];
-
-            let rawWorks = localStorage.getItem('work_records');
-            allWorks = rawWorks ? JSON.parse(rawWorks) : [];
-            if (allWorks && !Array.isArray(allWorks)) allWorks = [allWorks];
-
-            updateDashboard();
-            renderTable();
-            populateJEList();
+        async function loadData() {
+            try {
+                const values = await Promise.all([
+                    owGetJSON('bill_records', []),
+                    owGetJSON('work_records', []),
+                    owGetJSON('mb_je_records', [])
+                ]);
+                billRecords = Array.isArray(values[0]) ? values[0] : (values[0] ? [values[0]] : []);
+                allWorks = Array.isArray(values[1]) ? values[1] : (values[1] ? [values[1]] : []);
+                jeRecords = Array.isArray(values[2]) ? values[2] : [];
+                updateDashboard();
+                renderTable();
+                populateJEList(jeRecords);
+            } catch (error) {
+                console.error('M.B. Bill Register data load failed:', error);
+                showToast(owStorageErrorMessage(error), true);
+            }
         }
 
         function updateDashboard() {
@@ -286,21 +293,27 @@
             document.getElementById('sumNetPay').innerText = '₹ ' + totalNet.toLocaleString('en-IN');
         }
 
-        function populateJEList() {
+        function populateJEList(records) {
             const jeSelect = document.getElementById('wJeSelect');
             if (!jeSelect) return;
             jeSelect.innerHTML = '<option value="">-- JE निवडा --</option>';
-            let rawJEs = localStorage.getItem('mb_je_records');
-            if (!rawJEs) { jeSelect.innerHTML = '<option value="">-- प्रथम JE ॲड करा --</option>'; return; }
-            let jeRecords = JSON.parse(rawJEs);
-            jeRecords.forEach(je => {
-                if (je && je.name) jeSelect.innerHTML += `<option value="${je.name}">${je.name}</option>`;
+            if (!records || records.length === 0) {
+                jeSelect.innerHTML = '<option value="">-- प्रथम JE ॲड करा --</option>';
+                return;
+            }
+            records.forEach(je => {
+                if (je && je.name) jeSelect.innerHTML += `<option value="${escapeHtml(je.name)}">${escapeHtml(je.name)}</option>`;
             });
         }
 
-        function openWizard() {
-            let jeRecords = JSON.parse(localStorage.getItem('mb_je_records') || '[]');
-            if(jeRecords.length === 0) { showToast("कृपया आधी JE ॲड करा.", true); return; }
+        async function openWizard() {
+            try {
+                jeRecords = await owGetJSON('mb_je_records', []);
+            } catch (error) {
+                showToast(owStorageErrorMessage(error), true);
+                return;
+            }
+            if (!Array.isArray(jeRecords) || jeRecords.length === 0) { showToast("कृपया आधी JE ॲड करा.", true); return; }
 
             document.getElementById('editBillIndex').value = '-1';
             document.getElementById('wJeSelect').value = '';
@@ -328,14 +341,14 @@
             document.getElementById('wizardModal').style.display = 'flex';
         }
 
-        function editBill(index) {
+        async function editBill(index) {
             const bill = billRecords[index];
             if (!bill) return;
             document.getElementById('editBillIndex').value = index;
             otherCount = 1;
 
             document.getElementById('wJeSelect').value = bill.je || '';
-            onWizardJEChange();
+            await onWizardJEChange();
             document.getElementById('wMbSelect').value = bill.mb || '';
             onWizardMBChange();
 
@@ -400,7 +413,7 @@
             if (step === 3) renderPreview();
         }
 
-        function onWizardJEChange() {
+        async function onWizardJEChange() {
             const je = document.getElementById('wJeSelect').value;
             const mbSelect = document.getElementById('wMbSelect');
             mbSelect.innerHTML = '<option value="">-- M.B. निवडा --</option>';
@@ -410,10 +423,16 @@
             currentSelectedWorkIndex = -1;
             if(!je) return;
 
-            let mbRecords = JSON.parse(localStorage.getItem('mb_records') || '[]');
-            let uniqueMBs = {};
-            mbRecords.forEach(rec => { if (rec && rec.type === 'दिली' && rec.detail === je && rec.mbNo) uniqueMBs[rec.mbNo] = rec; });
-            for (let mbNo in uniqueMBs) mbSelect.innerHTML += `<option value="${escapeHtml(mbNo)}">${escapeHtml(mbNo)}</option>`;
+            try {
+                const records = await owGetJSON('mb_records', []);
+                if (document.getElementById('wJeSelect').value !== je) return;
+                const uniqueMBs = {};
+                records.forEach(rec => { if (rec && rec.type === 'दिली' && rec.detail === je && rec.mbNo) uniqueMBs[rec.mbNo] = rec; });
+                for (const mbNo in uniqueMBs) mbSelect.innerHTML += `<option value="${escapeHtml(mbNo)}">${escapeHtml(mbNo)}</option>`;
+            } catch (error) {
+                console.error('M.B. lookup for bill wizard failed:', error);
+                showToast(owStorageErrorMessage(error), true);
+            }
         }
 
         function onWizardMBChange() {
@@ -538,7 +557,7 @@
             return `BILL/${year}/${String(maxSeq + 1).padStart(3, '0')}`;
         }
 
-        function saveNewBill() {
+        async function saveNewBill() {
             const je = document.getElementById('wJeSelect').value;
             const mb = document.getElementById('wMbSelect').value;
             const billType = document.getElementById('wBillType').value;
@@ -595,12 +614,19 @@
             let autoBillNo = (editIndex === -1) ? generateBillNo() : (billRecords[editIndex] && billRecords[editIndex].billNo) || generateBillNo();
             const billData = { billNo: autoBillNo, je: je, mb: mb, workName: selectedWork.name, contractor: selectedWork.contractor, billType: billType, date: date, passedAmt: passed, deductions: dedDetails, totalDed: currentTotalDed, netPay: currentNetPay };
 
-            if(editIndex === -1) billRecords.push(billData);
-            else billRecords[editIndex] = billData;
-
-            localStorage.setItem('bill_records', JSON.stringify(billRecords));
-            closeWizard(); loadData();
-            showToast(editIndex === -1 ? 'देयक यशस्वीरित्या जतन झाले!' : 'देयक अपडेट झाले!');
+            const nextBills = billRecords.slice();
+            if (editIndex === -1) nextBills.push(billData);
+            else nextBills[editIndex] = billData;
+            try {
+                await owSetJSON('bill_records', nextBills);
+                billRecords = nextBills;
+                closeWizard();
+                await loadData();
+                showToast(editIndex === -1 ? 'देयक यशस्वीरित्या जतन झाले!' : 'देयक अपडेट झाले!');
+            } catch (error) {
+                console.error('Bill save failed:', error);
+                showToast(owStorageErrorMessage(error), true);
+            }
         }
 
         function renderTable() {
@@ -709,12 +735,19 @@
         function closeDeleteAlert() { document.getElementById('deleteAlert').style.display = 'none'; deleteTargetIndex = -1; }
         const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
         if (confirmDeleteBtn) {
-            confirmDeleteBtn.addEventListener('click', function() {
+            confirmDeleteBtn.addEventListener('click', async function() {
                 if (deleteTargetIndex > -1 && deleteTargetIndex < billRecords.length) {
-                    billRecords.splice(deleteTargetIndex, 1);
-                    localStorage.setItem('bill_records', JSON.stringify(billRecords));
-                    closeDeleteAlert(); loadData();
-                    showToast('नोंद यशस्वीरित्या हटवली!');
+                    const nextBills = billRecords.filter((bill, index) => index !== deleteTargetIndex);
+                    try {
+                        await owSetJSON('bill_records', nextBills);
+                        billRecords = nextBills;
+                        closeDeleteAlert();
+                        await loadData();
+                        showToast('नोंद यशस्वीरित्या हटवली!');
+                    } catch (error) {
+                        console.error('Bill delete failed:', error);
+                        showToast(owStorageErrorMessage(error), true);
+                    }
                 }
             });
         }
