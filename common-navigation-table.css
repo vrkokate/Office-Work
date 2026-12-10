@@ -108,3 +108,33 @@
   --ow-record-row-gap: 1px;
   --ow-record-line-gap: 1px;
 }
+
+/* MB module: keep the four primary tabs visible while page content scrolls.
+   Header-based pages: header is 56px high, so tabs stick immediately below it.
+   Dashboard: main-content is its own scroll container, so tabs stick at its top.
+   Bill Register keeps its existing fixed-height/table-scroll layout. */
+.main-content > .top-nav-grid {
+  position: -webkit-sticky;
+  position: sticky;
+  top: 56px;
+  z-index: 90;
+  background-color: var(--ow-mb-page, var(--ow-color-page, #f0f2f5));
+  isolation: isolate;
+}
+
+.mb-dashboard-page .main-content > .top-nav-grid {
+  top: 0;
+  z-index: 95;
+}
+
+/* Bill Register's main-content is a fixed, non-page-scrolling flex layout.
+   Keep its tabs in normal flow at the top of that layout. */
+.mb-bill-reg-page .main-content > .top-nav-grid {
+  top: 0;
+  flex: 0 0 auto;
+}
+
+/* Do not let a sticky tab row obscure keyboard-focused content or anchors. */
+.main-content > .top-nav-grid a {
+  scroll-margin-top: 64px;
+}
