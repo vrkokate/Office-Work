@@ -186,6 +186,27 @@
             </div>
             <input type="hidden" id="formActionType" value="">
             <input type="hidden" id="formMbNo" value="">
+            <input type="hidden" id="formEditRecordIndex" value="-1">
+            <input type="hidden" id="formEditRecordSnapshot" value="">
+
+            <div class="form-group" id="formEditMbNoDiv" style="display:none;">
+                <label>M.B. क्रमांक *</label>
+                <input type="text" id="formEditMbNo" class="form-control" placeholder="M.B. क्रमांक टाका" autocomplete="off">
+            </div>
+            <div class="form-group" id="formEditTypeDiv" style="display:none;">
+                <label>M.B. नोंद प्रकार *</label>
+                <select id="formEditType" class="form-control" onchange="toggleEditFormFields()">
+                    <option value="दिली">M.B. दिली</option>
+                    <option value="मिळाली">M.B. मिळाली</option>
+                </select>
+            </div>
+            <div class="form-group" id="formReceiveModeDiv" style="display:none;">
+                <label>M.B. मिळाली प्रकार *</label>
+                <select id="formReceiveMode" class="form-control" onchange="toggleEditFormFields()">
+                    <option value="नवीन">नवीन</option>
+                    <option value="चालू">चालू</option>
+                </select>
+            </div>
             <div class="form-group">
                 <label>दिनांक *</label>
                 <div class="date-wrapper">
@@ -201,12 +222,16 @@
                 </select>
             </div>
             <div class="form-group" id="formJeDiv">
-                <label>JE निवडा *</label>
+                <label>JE / संबंधित पदाधिकारी निवडा *</label>
                 <select id="formJE" class="form-control"></select>
             </div>
             <div class="form-group ow-mbd-inline-12" id="formOfficeDiv">
-                <label>कार्यालयाचे नाव *</label>
+                <label>विभागीय कार्यालयाचे नाव *</label>
                 <input type="text" id="formOffice" class="form-control" list="previousNamesList" placeholder="कार्यालयाचे नाव टाका किंवा निवडा" autocomplete="off">
+            </div>
+            <div class="form-group ow-mbd-inline-12" id="formBhandarpalDiv" style="display:none;">
+                <label>भांडारपाल / संबंधित व्यक्तीचे नाव *</label>
+                <input type="text" id="formBhandarpal" class="form-control" placeholder="नाव टाका" autocomplete="off">
             </div>
             <div class="form-group ow-mbd-inline-12" id="formSizeDiv">
                 <label>M.B. आकार *</label>
@@ -1274,7 +1299,13 @@
             let dateInput = document.getElementById('formDate');
             dateInput.value = new Date().toISOString().split('T')[0];
             toggleDateClass(dateInput);
+            document.getElementById('formEditMbNoDiv').style.display = 'none';
+            document.getElementById('formEditTypeDiv').style.display = 'none';
+            document.getElementById('formReceiveModeDiv').style.display = 'none';
+            document.getElementById('formBhandarpalDiv').style.display = 'none';
             document.getElementById('formTypeDiv').style.display = 'block';
+            document.getElementById('formJeDiv').style.display = 'block';
+            document.getElementById('formOfficeDiv').style.display = 'none';
             document.getElementById('formSizeDiv').style.display = 'none';
             document.getElementById('formTargetLabel').innerText = 'कुणाला देत आहात? *';
             document.getElementById('formTargetType').value = 'JE';
@@ -1290,7 +1321,13 @@
             let dateInput = document.getElementById('formDate');
             dateInput.value = new Date().toISOString().split('T')[0];
             toggleDateClass(dateInput);
+            document.getElementById('formEditMbNoDiv').style.display = 'none';
+            document.getElementById('formEditTypeDiv').style.display = 'none';
+            document.getElementById('formReceiveModeDiv').style.display = 'none';
+            document.getElementById('formBhandarpalDiv').style.display = 'none';
             document.getElementById('formTypeDiv').style.display = 'block';
+            document.getElementById('formJeDiv').style.display = 'block';
+            document.getElementById('formOfficeDiv').style.display = 'none';
             document.getElementById('formSizeDiv').style.display = 'none';
             document.getElementById('formTargetLabel').innerText = 'कोणाकडून घेत आहात? *';
             document.getElementById('formTargetType').value = 'JE';
@@ -1300,22 +1337,85 @@
         }
 
         function openEditMBForm() {
-            let latestRec = null;
-            mbRecords.forEach(rec => { if (rec.mbNo === currentActiveMB) latestRec = rec; });
-            if(!latestRec) return;
-            document.getElementById('actionFormTitle').innerText = 'M.B. दुरुस्ती (Edit)';
+            let latestIndex = -1;
+            for (let i = mbRecords.length - 1; i >= 0; i--) {
+                if (String(mbRecords[i].mbNo) === String(currentActiveMB)) {
+                    latestIndex = i;
+                    break;
+                }
+            }
+            if (latestIndex < 0) return;
+
+            const latestRec = mbRecords[latestIndex];
+            document.getElementById('actionFormTitle').innerText = 'M.B. संपूर्ण नोंद दुरुस्ती (Edit)';
             document.getElementById('formActionType').value = 'दुरुस्ती';
-            document.getElementById('formMbNo').value = currentActiveMB;
-            let dateInput = document.getElementById('formDate');
-            dateInput.value = latestRec.date;
-            toggleDateClass(dateInput);
-            document.getElementById('formTypeDiv').style.display = 'none';
-            document.getElementById('formJeDiv').style.display = 'none';
-            document.getElementById('formOfficeDiv').style.display = 'none';
+            document.getElementById('formMbNo').value = String(latestRec.mbNo || '');
+            document.getElementById('formEditRecordIndex').value = String(latestIndex);
+            document.getElementById('formEditRecordSnapshot').value = JSON.stringify({
+                mbNo: latestRec.mbNo || '', type: latestRec.type || '', size: latestRec.size || '',
+                detail: latestRec.detail || '', sourceType: latestRec.sourceType || '', date: latestRec.date || ''
+            });
+
+            document.getElementById('formEditMbNo').value = latestRec.mbNo || '';
+            document.getElementById('formEditType').value = latestRec.type === 'दिली' ? 'दिली' : 'मिळाली';
+            document.getElementById('formDate').value = latestRec.date || '';
+            toggleDateClass(document.getElementById('formDate'));
+            document.getElementById('formSize').value = latestRec.size || 'लहान';
+
+            // जुने नाव/JE नोंदवहीतून काढले असले तरी Edit मध्ये मूल्य दिसावे.
+            const detail = String(latestRec.detail || '');
+            const sourceType = String(latestRec.sourceType || '');
+            const isJE = sourceType === 'JE' || (!sourceType && jeRecords.some(je => je.name === detail));
+            const isBhandarpal = sourceType === 'Bhandarpal' || (!sourceType && detail === 'भांडारपाल');
+
+            document.getElementById('formOffice').value = '';
+            document.getElementById('formBhandarpal').value = '';
+            document.getElementById('formTargetType').value = isJE ? 'JE' : 'Office';
+            if (isJE) {
+                const jeSelect = document.getElementById('formJE');
+                if (detail && !Array.from(jeSelect.options).some(option => option.value === detail)) {
+                    jeSelect.add(new Option(detail, detail));
+                }
+                jeSelect.value = detail;
+            } else {
+                document.getElementById('formOffice').value = detail;
+            }
+            if (isBhandarpal) document.getElementById('formBhandarpal').value = detail;
+
+            document.getElementById('formEditMbNoDiv').style.display = 'block';
+            document.getElementById('formEditTypeDiv').style.display = 'block';
+            document.getElementById('formReceiveModeDiv').style.display = 'none';
             document.getElementById('formSizeDiv').style.display = 'block';
-            document.getElementById('formSize').value = latestRec.size;
+
+            document.getElementById('formReceiveMode').value = isBhandarpal ? 'नवीन' : 'चालू';
+            toggleEditFormFields();
+
             closeModal('actionCenterModal');
             openModal('actionFormModal');
+        }
+
+        function toggleEditFormFields() {
+            if (document.getElementById('formActionType').value !== 'दुरुस्ती') return;
+
+            const recordType = document.getElementById('formEditType').value;
+            const receiveMode = document.getElementById('formReceiveMode').value;
+            const receiveModeDiv = document.getElementById('formReceiveModeDiv');
+            const targetDiv = document.getElementById('formTypeDiv');
+            const bhandarpalDiv = document.getElementById('formBhandarpalDiv');
+
+            receiveModeDiv.style.display = recordType === 'मिळाली' ? 'block' : 'none';
+            if (recordType === 'मिळाली' && receiveMode === 'नवीन') {
+                targetDiv.style.display = 'none';
+                document.getElementById('formJeDiv').style.display = 'none';
+                document.getElementById('formOfficeDiv').style.display = 'none';
+                bhandarpalDiv.style.display = 'block';
+            } else {
+                targetDiv.style.display = 'block';
+                bhandarpalDiv.style.display = 'none';
+                document.getElementById('formTargetLabel').innerText = recordType === 'दिली'
+                    ? 'कुणाला दिली? *' : 'कोणाकडून मिळाली? *';
+                toggleFormTarget();
+            }
         }
 
         function toggleFormTarget() {
@@ -1333,48 +1433,109 @@
             if (window.mbActionSaveBusy) return;
             window.mbActionSaveBusy = true;
             try {
-            let type = document.getElementById('formActionType').value;
-            let mbNo = document.getElementById('formMbNo').value;
-            let date = document.getElementById('formDate').value;
-            if (!date) { showToast('कृपया दिनांक निवडा!', true); return; }
+                let type = document.getElementById('formActionType').value;
+                let mbNo = document.getElementById('formMbNo').value;
+                let date = document.getElementById('formDate').value;
+                if (!date) { showToast('कृपया दिनांक निवडा!', true); return; }
 
-            if (type === 'दुरुस्ती') {
-                let newSize = document.getElementById('formSize').value;
-                const nextRecords = mbRecords.map(rec => rec.mbNo === mbNo ? { ...rec, size: newSize } : rec);
+                if (type === 'दुरुस्ती') {
+                    const oldMbNo = String(mbNo || '').trim();
+                    const newMbNo = String(document.getElementById('formEditMbNo').value || '').trim();
+                    const newType = document.getElementById('formEditType').value;
+                    const newSize = document.getElementById('formSize').value;
+                    const editIndex = Number(document.getElementById('formEditRecordIndex').value);
+                    const snapshotText = document.getElementById('formEditRecordSnapshot').value;
+                    if (!oldMbNo || !newMbNo) { showToast('कृपया M.B. क्रमांक टाका!', true); return; }
+                    if (!['दिली', 'मिळाली'].includes(newType)) { showToast('कृपया नोंद प्रकार निवडा!', true); return; }
+                    if (!['लहान', 'मोठी'].includes(newSize)) { showToast('कृपया M.B. आकार निवडा!', true); return; }
+
+                    let newSourceType = '';
+                    let newDetail = '';
+                    if (newType === 'मिळाली' && document.getElementById('formReceiveMode').value === 'नवीन') {
+                        newSourceType = 'Bhandarpal';
+                        newDetail = String(document.getElementById('formBhandarpal').value || '').trim();
+                        if (!newDetail) { showToast('कृपया भांडारपाल / संबंधित व्यक्तीचे नाव टाका!', true); return; }
+                    } else {
+                        newSourceType = document.getElementById('formTargetType').value;
+                        if (!['JE', 'Office'].includes(newSourceType)) { showToast('कृपया JE किंवा विभागीय कार्यालय निवडा!', true); return; }
+                        newDetail = newSourceType === 'JE'
+                            ? String(document.getElementById('formJE').value || '').trim()
+                            : String(document.getElementById('formOffice').value || '').trim();
+                        if (!newDetail) {
+                            showToast(newSourceType === 'JE' ? 'कृपया JE / संबंधित पदाधिकारी निवडा!' : 'कृपया विभागीय कार्यालयाचे नाव टाका!', true);
+                            return;
+                        }
+                    }
+
+                    const snapshot = snapshotText ? JSON.parse(snapshotText) : null;
+                    const latestValue = await owGetJSON('mb_records', []);
+                    const latestRecords = Array.isArray(latestValue) ? latestValue : [];
+                    const currentAtIndex = latestRecords[editIndex];
+                    const snapshotFields = ['mbNo', 'type', 'size', 'detail', 'sourceType', 'date'];
+                    const recordStillMatches = !!snapshot && !!currentAtIndex && snapshotFields.every(field =>
+                        String(currentAtIndex[field] == null ? '' : currentAtIndex[field]) ===
+                        String(snapshot[field] == null ? '' : snapshot[field])
+                    );
+                    if (!recordStillMatches || String(currentAtIndex.mbNo || '').trim() !== oldMbNo) {
+                        showToast('ही नोंद दुसरीकडे बदलली आहे. कृपया Action Center पुन्हा उघडून दुरुस्ती करा.', true);
+                        return;
+                    }
+
+                    // दुसऱ्या M.B. चा क्रमांक वापरून दोन वेगळ्या पुस्तिकांचा इतिहास एकत्र होऊ देऊ नका.
+                    if (newMbNo !== oldMbNo && latestRecords.some(rec => String(rec.mbNo || '').trim() === newMbNo)) {
+                        showToast('हा M.B. क्रमांक आधीपासून दुसऱ्या नोंदीत वापरलेला आहे!', true);
+                        return;
+                    }
+
+                    // क्रमांक/आकार हे त्या M.B. पुस्तिकेचे गुणधर्म आहेत; त्यांचा इतिहासात सुसंगत बदल.
+                    // नोंद प्रकार, स्रोत/नाव आणि दिनांक मात्र निवडलेल्या सध्याच्या नोंदीतच बदलतात.
+                    const nextRecords = latestRecords.map((rec, index) => {
+                        if (String(rec.mbNo || '').trim() !== oldMbNo) return rec;
+                        const updated = { ...rec, mbNo: newMbNo, size: newSize };
+                        if (index === editIndex) {
+                            updated.type = newType;
+                            updated.detail = newDetail;
+                            updated.sourceType = newSourceType;
+                            updated.date = date;
+                        }
+                        return updated;
+                    });
+
+                    await owSetJSON('mb_records', nextRecords);
+                    mbRecords = nextRecords;
+                    closeModal('actionFormModal');
+                    await loadData();
+                    showToast('M.B. ची संपूर्ण नोंद यशस्वीरित्या दुरुस्त झाली!');
+                    openActionCenter(newMbNo);
+                    return;
+                }
+
+                let targetType = document.getElementById('formTargetType').value;
+                let detail = '';
+                let sourceType = '';
+
+                if (targetType === 'JE') {
+                    detail = document.getElementById('formJE').value;
+                    sourceType = 'JE';
+                    if (!detail) { showToast('कृपया JE निवडा!', true); return; }
+                } else {
+                    detail = document.getElementById('formOffice').value.trim();
+                    sourceType = 'Office';
+                    if (!detail) { showToast('कृपया कार्यालयाचे नाव टाका!', true); return; }
+                }
+
+                let size = 'लहान';
+                mbRecords.forEach(rec => { if (rec.mbNo === mbNo) size = rec.size; });
+                const latestValue = await owGetJSON('mb_records', []);
+                const latestRecords = Array.isArray(latestValue) ? latestValue : mbRecords;
+                const nextRecords = latestRecords.concat([{ type: type, size: size, mbNo: mbNo, detail: detail, sourceType: sourceType, date: date }]);
                 await owSetJSON('mb_records', nextRecords);
                 mbRecords = nextRecords;
+
                 closeModal('actionFormModal');
                 await loadData();
-                showToast('दुरुस्ती यशस्वीरित्या झाली!');
+                showToast('यशस्वीरित्या नोंद झाली!');
                 openActionCenter(mbNo);
-                return;
-            }
-
-            let targetType = document.getElementById('formTargetType').value;
-            let detail = '';
-            let sourceType = '';
-            
-            if (targetType === 'JE') {
-                detail = document.getElementById('formJE').value;
-                sourceType = 'JE';
-                if (!detail) { showToast('कृपया JE निवडा!', true); return; }
-            } else {
-                detail = document.getElementById('formOffice').value.trim();
-                sourceType = 'Office';
-                if (!detail) { showToast('कृपया कार्यालयाचे नाव टाका!', true); return; }
-            }
-
-            let size = 'लहान';
-            mbRecords.forEach(rec => { if (rec.mbNo === mbNo) size = rec.size; });
-            
-            const nextRecords = mbRecords.concat([{ type: type, size: size, mbNo: mbNo, detail: detail, sourceType: sourceType, date: date }]);
-            await owSetJSON('mb_records', nextRecords);
-            mbRecords = nextRecords;
-            
-            closeModal('actionFormModal');
-            await loadData();
-            showToast('यशस्वीरित्या नोंद झाली!');
-            openActionCenter(mbNo);
             } catch (error) {
                 console.error('M.B. action save failed:', error);
                 showToast(owStorageErrorMessage(error), true);
