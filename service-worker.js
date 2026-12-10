@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v42: IndexedDB-backed M.B. records, verified batch saves, and storage error handling.
+ * Cache v43: MB navigation tabs remain visible while page content scrolls; retains v42 storage fixes.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-mb-indexeddb-storage-v42';
+const CACHE_NAME = 'office-work-mb-sticky-tabs-v43';
 
 const APP_FILES = [
   './',
