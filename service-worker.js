@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v44: Rebuilds the MB entry date field with the shared Date Overlay pattern; retains previous MB layout and storage fixes.
+ * Cache v45: correct active mb-register page, pinned MB header/tabs and responsive date/search controls.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-mb-date-overlay-v44';
+const CACHE_NAME = 'office-work-mb-fixed-layout-v45';
 
 const APP_FILES = [
   './',
