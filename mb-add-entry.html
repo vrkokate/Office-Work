@@ -101,7 +101,10 @@
             <!-- दिनांक + MB शोध: दिलेली MB यादीत शोधून वर आणण्यासाठी -->
             <div class="mb-entry-date-search-row form-group" id="entryDateSearchRow">
                 <div class="mb-entry-date-cell">
-                    <input type="date" id="entryDate" class="form-control ow-field" data-placeholder="दिनांक निवडा" onchange="handleDateChange(this)">
+                    <div class="mb-entry-date-wrapper">
+                        <input type="date" id="entryDate" class="form-control ow-field mb-entry-date-input" aria-label="दिनांक निवडा" oninput="toggleEntryDateClass(this)" onchange="toggleEntryDateClass(this)">
+                        <span class="mb-entry-date-placeholder" aria-hidden="true">दिनांक निवडा</span>
+                    </div>
                 </div>
                 <div class="mb-entry-search-cell hidden" id="groupMBSearch">
                     <div class="mb-entry-search-wrap">
@@ -193,6 +196,7 @@
             const size = document.getElementById('mbSize').value;
             const type = document.getElementById('entryType').value;
             selectedMBIndexes.clear();
+            document.getElementById('entryDateSearchRow').classList.toggle('has-search', type === 'दिली' && Boolean(size));
             if (!size || !type) { hideAllGroups(); document.getElementById('groupMBSize').classList.remove('hidden'); return; }
 
             document.getElementById('groupMBNo').classList.remove('hidden');
@@ -315,6 +319,13 @@
             }
         }
 
+        // M.B. Dashboard प्रमाणे Date Overlay पद्धत: रिकाम्या रकान्यात placeholder,
+        // दिनांक निवडल्यानंतर तो आपोआप लपतो.
+        function toggleEntryDateClass(input) {
+            if (!input) return;
+            input.classList.toggle('has-value', Boolean(input.value));
+        }
+
         function hideAllGroups() {
             const groups = [
                 'groupMBSize', 'groupMBNo', 'groupGivenTo', 'groupGivenJE', 'groupGivenOffice', 
@@ -322,6 +333,7 @@
                 'groupReceivedJE', 'groupReceivedOffice', 'groupMBSearch'
             ];
             groups.forEach(id => document.getElementById(id).classList.add('hidden'));
+            document.getElementById('entryDateSearchRow').classList.remove('has-search');
             document.getElementById('mbSmartMsg').style.display = 'none';
             document.getElementById('availableMBPanel').classList.add('hidden');
             document.getElementById('saveBtn').classList.add('hidden');
@@ -521,7 +533,7 @@
             // 🌟 दिनांक Edit करताना सेट करणे
             const dateInput = document.getElementById('entryDate');
             dateInput.value = rec.date || '';
-            handleDateChange(dateInput);
+            toggleEntryDateClass(dateInput);
 
             document.getElementById('saveBtn').innerText = 'Update Entry';
             document.getElementById('cancelBtn').classList.remove('hidden');
@@ -544,7 +556,7 @@
             // 🌟 दिनांक रिकामा करणे
             const dateInput = document.getElementById('entryDate');
             dateInput.value = '';
-            handleDateChange(dateInput);
+            toggleEntryDateClass(dateInput);
 
             document.getElementById('saveBtn').innerText = 'Save Entry';
             document.getElementById('cancelBtn').classList.add('hidden');
