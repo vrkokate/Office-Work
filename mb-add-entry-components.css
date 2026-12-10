@@ -34,28 +34,36 @@ body { background: var(--ow-mb-entry-page, var(--ow-color-page)); color: var(--o
 
         select.form-control { appearance: none; -webkit-appearance: none; background-image: url('data:image/svg+xml;utf8,<svg fill="%23333" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M7 10l5 5 5-5z"/><path d="M0 0h24v24H0z" fill="none"/></svg>'); background-repeat: no-repeat; background-position: right 10px center; }
 
-        /* 🌟 Android WebView मध्ये दिनांक डावीकडे आणण्यासाठी खास CSS */
-        input[type="date"].form-control {
-            -webkit-appearance: none;
-            appearance: none;
-            text-align: left !important;
-            width: 100%;
-            min-height: 42px;
-            padding: 10px 12px;
-            display: block;
-            box-sizing: border-box;
+        /* M.B. नोंदणीतील सर्व नावे, क्रमांक व दिनांक मध्यभागी. */
+        .ow-card .form-control:not([type="date"]) { text-align:center; }
+        .ow-card select.form-control { text-align-last:center; }
+        .ow-card input.form-control::placeholder { text-align:center; }
+        .ow-card .ow-table th, .ow-card .ow-table td { text-align:center; }
+
+        /* M.B. Dashboard मधील Date Overlay पद्धत — जुना date input styling block काढला आहे. */
+        .mb-entry-date-wrapper { position:relative; width:100%; display:block; }
+        .mb-entry-date-input {
+            -webkit-appearance:none; appearance:none; position:relative; z-index:2;
+            display:block; width:100%; min-height:46px; box-sizing:border-box;
+            padding:8px 34px 8px 10px; background:#fff; color:#333;
+            text-align:center !important;
         }
-        input[type="date"]::-webkit-datetime-edit {
-            text-align: left;
-            padding: 0;
-            margin: 0;
-            font-size: var(--ow-font-md);
+        .mb-entry-date-input::-webkit-datetime-edit {
+            display:block; width:100%; margin:0 auto; padding:0;
+            text-align:center; font-size:var(--ow-font-md);
         }
-        input[type="date"]::-webkit-calendar-picker-indicator {
-            margin-left: auto;
-            padding: 0;
-            cursor: pointer;
+        .mb-entry-date-input::-webkit-calendar-picker-indicator {
+            margin-left:auto; padding:0; cursor:pointer;
         }
+        .mb-entry-date-input:not(.has-value):not(:focus)::-webkit-datetime-edit { color:transparent; }
+        .mb-entry-date-input::before { content:none !important; display:none !important; }
+        .mb-entry-date-placeholder {
+            position:absolute; left:0; top:50%; transform:translateY(-50%);
+            width:100%; z-index:5; color:#999; font-size:var(--ow-font-md);
+            text-align:center; pointer-events:none;
+        }
+        .mb-entry-date-input:focus + .mb-entry-date-placeholder,
+        .mb-entry-date-input.has-value + .mb-entry-date-placeholder { display:none; }
 
         .btn-save {
             width: 100%; background: var(--ow-color-success); color: #fff; border: none;
@@ -120,7 +128,8 @@ body { background: var(--ow-mb-entry-page, var(--ow-color-page)); color: var(--o
 .mb-entry-type-size-row .form-group { min-width:0; margin-bottom:12px; }
 .mb-entry-half { flex:1 1 0; }
 .mb-entry-date-search-row { display:flex; align-items:stretch; gap:10px; }
-.mb-entry-date-cell { flex:0 0 35%; min-width:0; }
+.mb-entry-date-cell { flex:1 1 100%; min-width:0; }
+.mb-entry-date-search-row.has-search .mb-entry-date-cell { flex:0 0 35%; }
 .mb-entry-search-cell { flex:1 1 65%; min-width:0; }
 .mb-entry-search-wrap { position:relative; display:flex; align-items:center; width:100%; }
 .mb-entry-search-wrap > i { position:absolute; left:11px; z-index:2; color:#7b8da5; font-size:15px; pointer-events:none; }
@@ -139,6 +148,6 @@ body { background: var(--ow-mb-entry-page, var(--ow-color-page)); color: var(--o
 .mb-entry-empty { padding:14px 10px; text-align:center; color:#9aabba; font-size:13px; }
 @media(max-width:360px) {
   .mb-entry-type-size-row, .mb-entry-date-search-row { gap:7px; }
-  .mb-entry-date-cell { flex-basis:35%; }
+  .mb-entry-date-search-row.has-search .mb-entry-date-cell { flex-basis:35%; }
   .mb-entry-type-size-row .form-control, .mb-entry-date-search-row .form-control { padding-left:8px; padding-right:8px; font-size:12px; }
 }
