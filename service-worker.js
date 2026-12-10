@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v43: MB navigation tabs remain visible while page content scrolls; retains v42 storage fixes.
+ * Cache v44: Rebuilds the MB entry date field with the shared Date Overlay pattern; retains previous MB layout and storage fixes.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-mb-sticky-tabs-v43';
+const CACHE_NAME = 'office-work-mb-date-overlay-v44';
 
 const APP_FILES = [
   './',
