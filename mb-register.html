@@ -43,100 +43,109 @@
             
             <input type="hidden" id="editIndex" value="-1">
 
-            <!-- १. नोंद प्रकार व M.B. आकार: समान ओळ, समान अंतर -->
-            <div class="mb-entry-type-size-row">
-                <div class="form-group mb-entry-half">
+            <!-- M.B. नोंदणी: ६ निश्चित जागा, दोन ओळी आणि प्रत्येकी तीन रकाने -->
+            <div class="mb-entry-form-grid" id="mbEntryFormGrid">
+                <!-- १. M.B. प्रकार -->
+                <section class="mb-entry-field mb-entry-field-type">
+                    <label for="entryType">M.B. प्रकार *</label>
                     <select id="entryType" class="form-control ow-field" onchange="handleEntryTypeChange()">
                         <option value="">-- नोंद प्रकार निवडा --</option>
                         <option value="दिली">M.B. दिली</option>
                         <option value="मिळाली">M.B. मिळाली</option>
                     </select>
-                </div>
-                <div class="form-group mb-entry-half hidden" id="groupMBSize">
+                </section>
+
+                <!-- २. M.B. आकार -->
+                <section class="mb-entry-field mb-entry-field-size">
+                    <label for="mbSize">M.B. आकार *</label>
                     <select id="mbSize" class="form-control ow-field" onchange="handleSizeChange()">
                         <option value="">-- M.B. आकार निवडा --</option>
                         <option value="लहान">लहान M.B.</option>
                         <option value="मोठी">मोठी M.B.</option>
                     </select>
-                </div>
-            </div>
+                </section>
 
-            <!-- ३. M.B. क्रमांक -->
-            <div class="form-group hidden" id="groupMBNo">
-                <input type="text" id="mbNumberInput" class="form-control ow-field" placeholder="M.B. क्रमांक टाका" oninput="checkDuplicateMB()" autocomplete="off">
-                <select id="mbNumberSelect" class="form-control ow-field mb-entry-number-select"></select>
-                <div id="mbSmartMsg" class="smart-msg"></div>
-            </div>
+                <!-- ३. M.B. दिली / मिळाली यानुसार बदलणारा प्रकार -->
+                <section class="mb-entry-field mb-entry-field-route">
+                    <label id="routeFieldLabel">कुणाला दिली / प्राप्ती प्रकार</label>
+                    <div class="form-group hidden" id="groupGivenTo">
+                        <select id="givenToType" class="form-control ow-field" onchange="handleGivenToChange()">
+                            <option value="">-- कुणाला दिली? --</option>
+                            <option value="JE">JE (कनिष्ठ अभियंता)</option>
+                            <option value="Office">विभागीय कार्यालय</option>
+                        </select>
+                    </div>
+                    <div class="form-group hidden" id="groupReceivedType">
+                        <select id="receivedType" class="form-control ow-field" onchange="handleReceivedTypeChange()">
+                            <option value="">-- नवीन / चालू निवडा --</option>
+                            <option value="नवीन">नवीन</option>
+                            <option value="चालू">चालू</option>
+                        </select>
+                    </div>
+                </section>
 
-            <!-- ४. M.B. दिली असल्यास -->
-            <div class="form-group hidden" id="groupGivenTo">
-                <select id="givenToType" class="form-control ow-field" onchange="handleGivenToChange()">
-                    <option value="">-- कुणाला दिली? --</option>
-                    <option value="JE">JE (कनिष्ठ अभियंता)</option>
-                    <option value="Office">विभागीय कार्यालय</option>
-                </select>
-            </div>
-            <div class="form-group hidden" id="groupGivenJE">
-                <select id="givenJE" class="form-control ow-field">
-                    <option value="">-- JE निवडा --</option>
-                </select>
-            </div>
-            <div class="form-group hidden" id="groupGivenOffice">
-                <input type="text" id="givenOffice" class="form-control ow-field" list="previousNamesList" placeholder="विभागीय कार्यालयाचे नाव टाईप करा" autocomplete="off">
-            </div>
+                <!-- ४. संबंधित नाव / M.B. क्रमांक आणि प्राप्तीची माहिती -->
+                <section class="mb-entry-field mb-entry-field-detail">
+                    <label id="detailFieldLabel">JE / कार्यालयाचे नाव</label>
+                    <div class="mb-entry-detail-stack">
+                        <div class="form-group hidden" id="groupGivenJE">
+                            <select id="givenJE" class="form-control ow-field">
+                                <option value="">-- JE निवडा --</option>
+                            </select>
+                        </div>
+                        <div class="form-group hidden" id="groupGivenOffice">
+                            <input type="text" id="givenOffice" class="form-control ow-field" list="previousNamesList" placeholder="विभागीय कार्यालयाचे नाव" autocomplete="off">
+                        </div>
+                        <div class="form-group hidden" id="groupMBNo">
+                            <input type="text" id="mbNumberInput" class="form-control ow-field" placeholder="M.B. क्रमांक टाका" oninput="checkDuplicateMB()" autocomplete="off">
+                            <select id="mbNumberSelect" class="form-control ow-field mb-entry-number-select" aria-label="उपलब्ध M.B. क्रमांक"></select>
+                            <div id="mbSmartMsg" class="smart-msg"></div>
+                        </div>
+                        <div class="form-group hidden" id="groupBhandarpal">
+                            <input type="text" id="bhandarpalName" class="form-control ow-field" placeholder="भांडारपाल यांचे नाव" autocomplete="off">
+                        </div>
+                        <div class="form-group hidden" id="groupReceivedFromType">
+                            <select id="receivedFromType" class="form-control ow-field" onchange="handleReceivedFromTypeChange()">
+                                <option value="">-- कोणाकडून मिळाली? --</option>
+                                <option value="JE">JE (कनिष्ठ अभियंता)</option>
+                                <option value="Office">विभागीय कार्यालय</option>
+                            </select>
+                        </div>
+                        <div class="form-group hidden" id="groupReceivedJE">
+                            <select id="receivedJE" class="form-control ow-field">
+                                <option value="">-- JE निवडा --</option>
+                            </select>
+                        </div>
+                        <div class="form-group hidden" id="groupReceivedOffice">
+                            <input type="text" id="receivedOfficeInput" class="form-control ow-field" list="previousNamesList" placeholder="कार्यालयाचे नाव" autocomplete="off">
+                        </div>
+                    </div>
+                </section>
 
-            <!-- ५. M.B. मिळाली असल्यास -->
-            <div class="form-group hidden" id="groupReceivedType">
-                <select id="receivedType" class="form-control ow-field" onchange="handleReceivedTypeChange()">
-                    <option value="">-- नवीन / चालू निवडा --</option>
-                    <option value="नवीन">नवीन</option>
-                    <option value="चालू">चालू</option>
-                </select>
-            </div>
-            <div class="form-group hidden" id="groupBhandarpal">
-                <input type="text" id="bhandarpalName" class="form-control ow-field" placeholder="भांडारपाल यांचे नाव टाका" autocomplete="off">
-            </div>
-            <div class="form-group hidden" id="groupReceivedFromType">
-                <select id="receivedFromType" class="form-control ow-field" onchange="handleReceivedFromTypeChange()">
-                    <option value="">-- कोणाकडून मिळाली? --</option>
-                    <option value="JE">JE (कनिष्ठ अभियंता)</option>
-                    <option value="Office">विभागीय कार्यालय</option>
-                </select>
-            </div>
-            <div class="form-group hidden" id="groupReceivedJE">
-                <select id="receivedJE" class="form-control ow-field">
-                    <option value="">-- JE निवडा --</option>
-                </select>
-            </div>
-            <div class="form-group hidden" id="groupReceivedOffice">
-                <input type="text" id="receivedOfficeInput" class="form-control ow-field" list="previousNamesList" placeholder="कार्यालयाचे नाव टाईप करा" autocomplete="off">
-                <datalist id="previousNamesList"></datalist>
-            </div>
-
-            <!-- दिनांक + MB शोध: दिलेली MB यादीत शोधून वर आणण्यासाठी -->
-            <div class="mb-entry-date-search-row form-group" id="entryDateSearchRow">
-                <div class="mb-entry-date-cell">
+                <!-- ५. दिनांक -->
+                <section class="mb-entry-field mb-entry-field-date">
+                    <label for="entryDate">दिनांक *</label>
                     <div class="mb-entry-date-wrapper">
-                        <span id="entryDateDisplay" class="mb-entry-date-display">दिनांक निवडा</span>
+                        <span id="entryDateDisplay" class="mb-entry-date-display is-placeholder">दिनांक निवडा</span>
                         <i class="fa-regular fa-calendar-days mb-entry-date-icon" aria-hidden="true"></i>
                         <input type="date" id="entryDate" class="mb-entry-date-input" aria-label="दिनांक निवडा"
                                oninput="toggleEntryDateClass(this)" onchange="toggleEntryDateClass(this)">
                     </div>
-                </div>
-                <div class="mb-entry-search-cell hidden" id="groupMBSearch">
-                    <div class="mb-entry-search-wrap">
+                </section>
+
+                <!-- ६. M.B. क्रमांक शोधण्यासाठी दुर्बीण -->
+                <section class="mb-entry-field mb-entry-field-search">
+                    <label for="availableMBSearch">सर्च दुर्बीण</label>
+                    <div class="mb-entry-search-wrap is-disabled" id="groupMBSearch">
                         <i class="fa-solid fa-binoculars" aria-hidden="true"></i>
-                        <input type="search" id="availableMBSearch" class="form-control ow-field" placeholder="MB सर्च करा" oninput="renderAvailableMBList()" autocomplete="off">
+                        <input type="search" id="availableMBSearch" class="form-control ow-field"
+                               placeholder="M.B. क्रमांक शोधा" oninput="renderTable()" autocomplete="off">
+                        <span id="selectedMBCount" class="mb-entry-selected-count">0</span>
                     </div>
-                </div>
+                    <div id="mbSearchPlaceholder" class="mb-entry-search-placeholder">M.B. दिली निवडल्यावर शोधता येईल</div>
+                </section>
             </div>
-            <div class="mb-entry-available-panel hidden" id="availableMBPanel">
-                <div class="mb-entry-available-head">
-                    <span>उपलब्ध M.B. निवडा</span>
-                    <span id="selectedMBCount">0 निवडल्या</span>
-                </div>
-                <div class="mb-entry-available-list" id="availableMBList"></div>
-            </div>
+            <datalist id="previousNamesList"></datalist>
 
             <button class="btn-save ow-button ow-button--success hidden" id="saveBtn" onclick="saveEntry()">Save Entry</button>
             <button class="btn-save ow-button ow-button--success hidden mb-entry-cancel" id="cancelBtn" onclick="cancelEdit()">रद्द करा</button>
@@ -146,7 +155,7 @@
                 <table id="mbTable" class="ow-table">
                     <thead>
                         <tr>
-                            <th class="ow-text-center">अ.क्र.</th>
+                            <th class="ow-text-center">निवड</th>
                             <th>दिनांक</th>
                             <th>M.B. क्र.</th>
                             <th>तपशील</th>
@@ -202,116 +211,106 @@
 
         function handleEntryTypeChange() {
             const type = document.getElementById('entryType').value;
-            hideAllGroups();
+            selectedMBIndexes.clear();
             document.getElementById('mbSize').value = '';
             document.getElementById('availableMBSearch').value = '';
-            selectedMBIndexes.clear();
-            const row = document.querySelector('.mb-entry-type-size-row');
-            if (type) {
-                document.getElementById('groupMBSize').classList.remove('hidden');
-                row.classList.add('has-size');
+            hideDependentGroups();
+            ['givenToType','givenJE','givenOffice','receivedType','bhandarpalName','receivedFromType','receivedJE','receivedOfficeInput','mbNumberInput'].forEach(id => {
+                const control = document.getElementById(id);
+                if (control) control.value = '';
+            });
+            document.getElementById('routeFieldLabel').textContent = type === 'मिळाली' ? 'प्राप्ती प्रकार' : 'कुणाला दिली?';
+            document.getElementById('detailFieldLabel').textContent = type === 'मिळाली' ? 'M.B. क्रमांक व प्राप्तीची माहिती' : 'JE / कार्यालयाचे नाव';
+            if (type === 'दिली') {
+                document.getElementById('groupGivenTo').classList.remove('hidden');
+                document.getElementById('groupMBSearch').classList.remove('is-disabled');
+                document.getElementById('mbSearchPlaceholder').classList.add('hidden');
+            } else if (type === 'मिळाली') {
+                document.getElementById('groupReceivedType').classList.remove('hidden');
+                document.getElementById('groupMBNo').classList.remove('hidden');
+                document.getElementById('groupMBSearch').classList.add('is-disabled');
+                document.getElementById('mbSearchPlaceholder').classList.remove('hidden');
             } else {
-                row.classList.remove('has-size');
+                document.getElementById('groupMBSearch').classList.add('is-disabled');
+                document.getElementById('mbSearchPlaceholder').classList.remove('hidden');
             }
+            document.getElementById('saveBtn').classList.add('hidden');
+            renderTable();
+            updateSelectedMBCount();
+        }
+
+        function hideDependentGroups() {
+            [
+                'groupGivenTo', 'groupGivenJE', 'groupGivenOffice',
+                'groupReceivedType', 'groupBhandarpal', 'groupReceivedFromType',
+                'groupReceivedJE', 'groupReceivedOffice', 'groupMBNo'
+            ].forEach(id => document.getElementById(id).classList.add('hidden'));
+            document.getElementById('mbSmartMsg').style.display = 'none';
         }
 
         function handleSizeChange() {
             const size = document.getElementById('mbSize').value;
             const type = document.getElementById('entryType').value;
             selectedMBIndexes.clear();
-            document.getElementById('entryDateSearchRow').classList.toggle('has-search', type === 'दिली' && Boolean(size));
+            hideDependentGroups();
             if (!size || !type) {
-                hideAllGroups();
-                if (type) {
-                    document.getElementById('groupMBSize').classList.remove('hidden');
-                    document.querySelector('.mb-entry-type-size-row').classList.add('has-size');
-                } else {
-                    document.querySelector('.mb-entry-type-size-row').classList.remove('has-size');
+                document.getElementById('saveBtn').classList.add('hidden');
+                if (type === 'दिली') document.getElementById('groupGivenTo').classList.remove('hidden');
+                if (type === 'मिळाली') {
+                    document.getElementById('groupReceivedType').classList.remove('hidden');
+                    document.getElementById('groupMBNo').classList.remove('hidden');
                 }
+                renderTable();
+                updateSelectedMBCount();
                 return;
             }
-
-            document.getElementById('groupMBNo').classList.remove('hidden');
             document.getElementById('saveBtn').classList.remove('hidden');
             if (type === 'दिली') {
                 document.getElementById('groupGivenTo').classList.remove('hidden');
-                document.getElementById('mbNumberInput').style.display = 'none';
-                document.getElementById('mbNumberSelect').style.display = 'none';
-                document.getElementById('groupMBSearch').classList.remove('hidden');
-                document.getElementById('availableMBPanel').classList.remove('hidden');
-                renderAvailableMBList();
+                document.getElementById('groupMBSearch').classList.remove('is-disabled');
+                document.getElementById('mbSearchPlaceholder').classList.add('hidden');
             } else {
                 document.getElementById('groupReceivedType').classList.remove('hidden');
-                document.getElementById('mbNumberInput').style.display = 'block';
-                document.getElementById('mbNumberSelect').style.display = 'none';
-                document.getElementById('mbNumberInput').value = '';
-                document.getElementById('mbSmartMsg').style.display = 'none';
-                document.getElementById('groupMBSearch').classList.add('hidden');
-                document.getElementById('availableMBPanel').classList.add('hidden');
+                document.getElementById('groupMBNo').classList.remove('hidden');
+                document.getElementById('groupMBSearch').classList.add('is-disabled');
+                document.getElementById('mbSearchPlaceholder').classList.remove('hidden');
             }
+            renderTable();
+            updateSelectedMBCount();
         }
 
         function renderAvailableMBList() {
-            const size = document.getElementById('mbSize').value;
-            const query = document.getElementById('availableMBSearch').value.trim().toLocaleLowerCase();
-            const panel = document.getElementById('availableMBList');
-            const latestByNumber = new Map();
-            mbRecords.forEach((rec, index) => {
-                const no = String(rec.mbNo || '').trim();
-                const currentEditIndex = Number(document.getElementById('editIndex').value);
-                const isCurrentEdit = index === currentEditIndex;
-                if (no && rec.size === size && (rec.type === 'मिळाली' || (isCurrentEdit && rec.type === 'दिली'))) {
-                    latestByNumber.set(no, {rec, index, isCurrentEdit});
-                }
-            });
-            let entries = Array.from(latestByNumber.values());
-            if (query) entries.sort((a,b) => {
-                const am = String(a.rec.mbNo).toLocaleLowerCase().includes(query);
-                const bm = String(b.rec.mbNo).toLocaleLowerCase().includes(query);
-                return Number(bm) - Number(am);
-            });
-            if (query) entries = entries.filter(x => String(x.rec.mbNo).toLocaleLowerCase().includes(query));
-            entries.sort((a,b) => {
-                const aq = query && String(a.rec.mbNo).toLocaleLowerCase().includes(query);
-                const bq = query && String(b.rec.mbNo).toLocaleLowerCase().includes(query);
-                if (aq !== bq) return aq ? -1 : 1;
-                return String(a.rec.mbNo).localeCompare(String(b.rec.mbNo), 'mr', {numeric:true});
-            });
-            if (!entries.length) {
-                panel.innerHTML = '<div class="mb-entry-empty">या आकाराची उपलब्ध M.B. सापडली नाही.</div>';
-            } else {
-                panel.innerHTML = entries.map(({rec,index,isCurrentEdit}) => {
-                    const checked = selectedMBIndexes.has(index) ? 'checked' : '';
-                    const match = query && String(rec.mbNo).toLocaleLowerCase().includes(query);
-                    const statusText = isCurrentEdit ? 'सध्याची नोंद' : (rec.size || '');
-                    return `<label class="mb-entry-option ${match ? 'is-search-match' : ''}">
-                        <input type="checkbox" value="${index}" ${checked} onchange="toggleAvailableMB(this)">
-                        <span class="mb-entry-option-no">${escapeMBText(rec.mbNo)}</span>
-                        <small>${escapeMBText(statusText)}</small>
-                    </label>`;
-                }).join('');
-            }
-            document.getElementById('selectedMBCount').textContent = selectedMBIndexes.size + ' निवडल्या';
+            // जुन्या कॉलसाठी compatibility: आता निकाल स्वतंत्र बॉक्समध्ये नाहीत.
+            renderTable();
         }
 
-        function escapeMBText(value) {
-            return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        function updateSelectedMBCount() {
+            const count = document.getElementById('selectedMBCount');
+            if (count) count.textContent = String(selectedMBIndexes.size);
         }
 
         function toggleAvailableMB(checkbox) {
+            // जुन्या स्क्रीनमधील handler साठी compatibility.
+            toggleTableMBSelection(checkbox);
+        }
+
+        function toggleTableMBSelection(checkbox) {
             const index = Number(checkbox.value);
             if (checkbox.checked) selectedMBIndexes.add(index);
             else selectedMBIndexes.delete(index);
-            document.getElementById('selectedMBCount').textContent = selectedMBIndexes.size + ' निवडल्या';
+            updateSelectedMBCount();
         }
 
         function populateAvailableMBSelect(selectedSize) {
-            // जुने select edit/backward compatibility साठी ठेवले आहे; प्रत्यक्ष निवड checkbox यादीतून होते.
             const select = document.getElementById('mbNumberSelect');
+            if (!select) return;
             select.innerHTML = '';
             mbRecords.forEach(rec => {
                 if (rec.type === 'मिळाली' && rec.size === selectedSize) {
-                    const option = document.createElement('option'); option.value = rec.mbNo; option.textContent = rec.mbNo; select.appendChild(option);
+                    const option = document.createElement('option');
+                    option.value = rec.mbNo;
+                    option.textContent = rec.mbNo;
+                    select.appendChild(option);
                 }
             });
         }
@@ -323,8 +322,10 @@
 
             if (givenTo === 'JE') {
                 document.getElementById('groupGivenJE').classList.remove('hidden');
+                document.getElementById('detailFieldLabel').textContent = 'JE चे नाव';
             } else if (givenTo === 'Office') {
                 document.getElementById('groupGivenOffice').classList.remove('hidden');
+                document.getElementById('detailFieldLabel').textContent = 'विभागीय कार्यालयाचे नाव';
             }
         }
 
@@ -338,8 +339,10 @@
 
             if (recType === 'नवीन') {
                 document.getElementById('groupBhandarpal').classList.remove('hidden');
+                document.getElementById('detailFieldLabel').textContent = 'M.B. क्रमांक / भांडारपाल';
             } else if (recType === 'चालू') {
                 document.getElementById('groupReceivedFromType').classList.remove('hidden');
+                document.getElementById('detailFieldLabel').textContent = 'M.B. क्रमांक / प्राप्तीचा स्रोत';
             }
         }
 
@@ -351,8 +354,10 @@
 
             if (fromType === 'JE') {
                 document.getElementById('groupReceivedJE').classList.remove('hidden');
+                document.getElementById('detailFieldLabel').textContent = 'M.B. क्रमांक / JE चे नाव';
             } else if (fromType === 'Office') {
                 document.getElementById('groupReceivedOffice').classList.remove('hidden');
+                document.getElementById('detailFieldLabel').textContent = 'M.B. क्रमांक / कार्यालयाचे नाव';
             }
         }
 
@@ -376,18 +381,13 @@
         }
 
         function hideAllGroups() {
-            const groups = [
-                'groupMBSize', 'groupMBNo', 'groupGivenTo', 'groupGivenJE', 'groupGivenOffice', 
-                'groupReceivedType', 'groupBhandarpal', 'groupReceivedFromType', 
-                'groupReceivedJE', 'groupReceivedOffice', 'groupMBSearch'
-            ];
-            groups.forEach(id => document.getElementById(id).classList.add('hidden'));
-            document.getElementById('entryDateSearchRow').classList.remove('has-search');
-            document.querySelector('.mb-entry-type-size-row').classList.remove('has-size');
-            document.getElementById('mbSmartMsg').style.display = 'none';
-            document.getElementById('availableMBPanel').classList.add('hidden');
+            hideDependentGroups();
+            document.getElementById('groupMBSearch').classList.add('is-disabled');
+            document.getElementById('mbSearchPlaceholder').classList.remove('hidden');
             document.getElementById('saveBtn').classList.add('hidden');
             document.getElementById('cancelBtn').classList.add('hidden');
+            document.getElementById('routeFieldLabel').textContent = 'कुणाला दिली / प्राप्ती प्रकार';
+            document.getElementById('detailFieldLabel').textContent = 'JE / कार्यालयाचे नाव';
         }
 
         function checkDuplicateMB() {
@@ -516,31 +516,56 @@
         function renderTable() {
             const tbody = document.getElementById('mbTableBody');
             tbody.innerHTML = '';
-
-            if (mbRecords.length === 0) {
+            if (!mbRecords.length) {
                 tbody.innerHTML = '<tr><td colspan="5" class="ow-empty-cell">कोणतीही नोंद उपलब्ध नाही.</td></tr>';
                 return;
             }
 
-            // आधीची M.B. Register पद्धत कायम: सर्वात नवीन नोंद वर दाखवणे.
-            const reversedRecords = [...mbRecords].reverse();
-            reversedRecords.forEach((rec, displayIndex) => {
-                const originalIndex = mbRecords.length - 1 - displayIndex;
+            const type = document.getElementById('entryType').value;
+            const size = document.getElementById('mbSize').value;
+            const query = type === 'दिली'
+                ? document.getElementById('availableMBSearch').value.trim().toLocaleLowerCase()
+                : '';
+            const editIndex = Number(document.getElementById('editIndex').value);
+
+            const rows = mbRecords.map((rec, index) => ({rec, index}))
+                .sort((a, b) => b.index - a.index);
+            if (query) {
+                rows.sort((a, b) => {
+                    const aMatch = String(a.rec.mbNo || '').toLocaleLowerCase().includes(query);
+                    const bMatch = String(b.rec.mbNo || '').toLocaleLowerCase().includes(query);
+                    return Number(bMatch) - Number(aMatch) || b.index - a.index;
+                });
+            }
+
+            rows.forEach(({rec, index}, displayIndex) => {
                 const tr = document.createElement('tr');
+                const mbNo = String(rec.mbNo || '');
+                const isMatch = Boolean(query && mbNo.toLocaleLowerCase().includes(query));
+                const isSelected = selectedMBIndexes.has(index);
+                const canSelect = type === 'दिली' && Boolean(size) && rec.size === size &&
+                    (rec.type === 'मिळाली' || (index === editIndex && rec.type === 'दिली'));
+                tr.classList.toggle('is-search-match', isMatch);
                 tr.innerHTML = `
-                    <td class="ow-text-center">${displayIndex + 1}</td>
+                    <td class="mb-register-select-cell">
+                        <input class="mb-register-row-checkbox" type="checkbox" value="${index}"
+                            ${isSelected ? 'checked' : ''} ${canSelect ? '' : 'disabled'}
+                            aria-label="M.B. ${escapeMBText(mbNo)} निवडा"
+                            onchange="toggleTableMBSelection(this)">
+                    </td>
                     <td>${escapeMBText(formatDate(rec.date))}</td>
-                    <td><b>${escapeMBText(rec.mbNo || '')}</b></td>
+                    <td><b class="mb-register-number ${isMatch ? 'is-search-match' : ''}">${escapeMBText(mbNo)}</b></td>
                     <td>${escapeMBText(rec.type || '')} (${escapeMBText(rec.detail || '')})</td>
                     <td>
                         <div class="action-btns ow-action-group">
-                            <button class="btn-edit ow-button ow-button--success ow-button--compact" type="button" aria-label="Edit entry" title="Edit" onclick="editEntry(${originalIndex})"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
-                            <button class="btn-delete ow-button ow-button--danger ow-button--compact" type="button" aria-label="Delete entry" title="Delete" onclick="showDeleteAlert(${originalIndex})"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+                            <button class="btn-edit ow-button ow-button--success ow-button--compact" type="button" aria-label="Edit entry" title="Edit" onclick="editEntry(${index})"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+                            <button class="btn-delete ow-button ow-button--danger ow-button--compact" type="button" aria-label="Delete entry" title="Delete" onclick="showDeleteAlert(${index})"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
                         </div>
                     </td>
                 `;
                 tbody.appendChild(tr);
             });
+            updateSelectedMBCount();
         }
 
         function editEntry(index) {
@@ -555,7 +580,7 @@
 
             if (rec.type === 'दिली') {
                 selectedMBIndexes = new Set([index]);
-                renderAvailableMBList();
+                renderTable();
                 document.getElementById('mbNumberSelect').value = rec.mbNo;
                 
                 const isJE = jeRecords.some(j => j.name === rec.detail);
@@ -572,18 +597,24 @@
                 document.getElementById('mbNumberInput').value = rec.mbNo;
                 checkDuplicateMB();
 
-                document.getElementById('receivedType').value = 'चालू';
-                handleReceivedTypeChange();
-                
-                const isJE = jeRecords.some(j => j.name === rec.detail);
-                if (isJE) {
-                    document.getElementById('receivedFromType').value = 'JE';
-                    handleReceivedFromTypeChange();
-                    document.getElementById('receivedJE').value = rec.detail;
+                if (rec.sourceType === 'Bhandarpal') {
+                    document.getElementById('receivedType').value = 'नवीन';
+                    handleReceivedTypeChange();
+                    document.getElementById('bhandarpalName').value = rec.detail || '';
                 } else {
-                    document.getElementById('receivedFromType').value = 'Office';
-                    handleReceivedFromTypeChange();
-                    document.getElementById('receivedOfficeInput').value = rec.detail;
+                    document.getElementById('receivedType').value = 'चालू';
+                    handleReceivedTypeChange();
+
+                    const isJE = rec.sourceType === 'JE' || jeRecords.some(j => j.name === rec.detail);
+                    if (isJE) {
+                        document.getElementById('receivedFromType').value = 'JE';
+                        handleReceivedFromTypeChange();
+                        document.getElementById('receivedJE').value = rec.detail;
+                    } else {
+                        document.getElementById('receivedFromType').value = 'Office';
+                        handleReceivedFromTypeChange();
+                        document.getElementById('receivedOfficeInput').value = rec.detail;
+                    }
                 }
             }
 
@@ -604,21 +635,23 @@
             document.getElementById('mbSize').value = '';
             document.getElementById('mbNumberInput').value = '';
             document.getElementById('mbNumberSelect').innerHTML = '';
+            document.getElementById('givenToType').value = '';
+            document.getElementById('givenJE').value = '';
+            document.getElementById('givenOffice').value = '';
+            document.getElementById('receivedType').value = '';
+            document.getElementById('bhandarpalName').value = '';
+            document.getElementById('receivedFromType').value = '';
+            document.getElementById('receivedJE').value = '';
+            document.getElementById('receivedOfficeInput').value = '';
             selectedMBIndexes.clear();
             document.getElementById('availableMBSearch').value = '';
-            document.getElementById('availableMBList').innerHTML = '';
-            document.getElementById('groupMBSearch').classList.add('hidden');
-            document.getElementById('availableMBPanel').classList.add('hidden');
-            
-            // 🌟 दिनांक रिकामा करणे
             const dateInput = document.getElementById('entryDate');
             dateInput.value = '';
             toggleEntryDateClass(dateInput);
-
             document.getElementById('saveBtn').innerText = 'Save Entry';
-            document.getElementById('cancelBtn').classList.add('hidden');
-            
             hideAllGroups();
+            renderTable();
+            updateSelectedMBCount();
         }
 
         function showDeleteAlert(index) {
