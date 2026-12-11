@@ -646,8 +646,7 @@
         }
 
         function populatePreviousOfficeNames() {
-            // Native datalist Android वर वेगवेगळ्या पद्धतीने उघडतो.
-            // त्यामुळे एकसारखा custom picker वापरतो.
+            // Compact inline suggestions: retain the original field/dropdown style.
             setupOfficeNamePicker('givenOffice');
             setupOfficeNamePicker('receivedOfficeInput');
         }
@@ -666,143 +665,129 @@
             return Array.from(uniqueOffices).sort((a, b) => a.localeCompare(b, 'mr'));
         }
 
-        // Department office names use one explicit, scrollable picker modal.
-        // This avoids Android's native datalist popup and overlapping suggestions.
         function setupOfficeNamePicker(inputId) {
             const input = document.getElementById(inputId);
             if (!input || input.dataset.officePickerReady === '1') return;
             input.dataset.officePickerReady = '1';
             input.removeAttribute('list');
             input.setAttribute('autocomplete', 'off');
+            input.setAttribute('aria-autocomplete', 'list');
 
             const host = input.parentElement;
-            if (host) host.classList.add('mb-office-picker-host');
+            if (!host) return;
+            host.classList.add('mb-office-picker-host');
 
-            const trigger = document.createElement('button');
-            trigger.type = 'button';
-            trigger.className = 'mb-office-picker-trigger';
-            trigger.setAttribute('aria-label', 'पूर्वीची कार्यालयीन नावे निवडा');
-            trigger.setAttribute('title', 'नाव निवडा');
-            trigger.textContent = '▾';
-            trigger.addEventListener('click', event => {
-                event.preventDefault();
-                event.stopPropagation();
-                openOfficeNamePicker(inputId);
-            });
-            if (host) host.appendChild(trigger);
+            const listId = 'mbOfficeSuggestions-' + inputId;
+            let list = document.getElementById(listId);
+            if (!list) {
+                list = document.createElement('div');
+                list.id = listId;
+                list.className = 'mb-office-suggestions';
+                list.hidden = true;
+                list.setAttribute('role', 'listbox');
+                list.setAttribute('aria-label', 'पूर्वी वापरलेली कार्यालयीन नावे');
+                host.appendChild(list);
+            }
 
+            let trigger = host.querySelector('.mb-office-picker-trigger');
+            if (!trigger) {
+                trigger = document.createElement('button');
+                trigger.type = 'button';
+                trigger.className = 'mb-office-picker-trigger';
+                trigger.setAttribute('aria-label', 'पूर्वीची कार्यालयीन नावे दाखवा');
+                trigger.setAttribute('aria-expanded', 'false');
+                trigger.setAttribute('title', 'नाव निवडा');
+                trigger.textContent = '▾';
+                trigger.addEventListener('click', event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    openOfficeNamePicker(inputId);
+                });
+                host.appendChild(trigger);
+            }
+
+            input.addEventListener('focus', () => renderOfficeNameSuggestions(inputId, true));
+            input.addEventListener('click', () => renderOfficeNameSuggestions(inputId, true));
+            input.addEventListener('input', () => renderOfficeNameSuggestions(inputId, true));
             input.addEventListener('keydown', event => {
                 if (event.key === 'ArrowDown') {
                     event.preventDefault();
                     openOfficeNamePicker(inputId);
+                    const first = list.querySelector('.mb-office-suggestion');
+                    if (first) first.focus();
+                } else if (event.key === 'Escape') {
+                    closeOfficeNamePicker(inputId);
                 }
             });
+
+            // बाहेर टॅप केल्यावर फक्त ही यादी बंद करा; फील्डचा मजकूर कायम ठेवा.
+            document.addEventListener('pointerdown', event => {
+                if (!host.contains(event.target)) closeOfficeNamePicker(inputId);
+            }, true);
         }
 
-        function closeOfficeNamePicker() {
-            const overlay = document.getElementById('mbOfficeNamePickerOverlay');
-            if (overlay) {
-                overlay.hidden = true;
-                overlay.setAttribute('aria-hidden', 'true');
-            }
-            document.body.classList.remove('mb-office-picker-open');
+        function closeOfficeNamePicker(inputId) {
+            const ids = inputId ? [inputId] : ['givenOffice', 'receivedOfficeInput'];
+            ids.forEach(id => {
+                const list = document.getElementById('mbOfficeSuggestions-' + id);
+                if (list) list.hidden = true;
+                const input = document.getElementById(id);
+                const host = input && input.parentElement;
+                const trigger = host && host.querySelector('.mb-office-picker-trigger');
+                if (trigger) trigger.setAttribute('aria-expanded', 'false');
+            });
         }
 
         function openOfficeNamePicker(inputId) {
             const input = document.getElementById(inputId);
             if (!input) return;
+            renderOfficeNameSuggestions(inputId, true);
+            input.focus({ preventScroll: true });
+        }
 
-            const names = getPreviousOfficeNames();
+        function renderOfficeNameSuggestions(inputId, forceOpen) {
+            const input = document.getElementById(inputId);
+            const list = document.getElementById('mbOfficeSuggestions-' + inputId);
+            if (!input || !list) return;
+
+            const allNames = getPreviousOfficeNames();
+            const query = String(input.value || '').trim().toLocaleLowerCase();
+            const names = query
+                ? allNames.filter(name => name.toLocaleLowerCase().includes(query))
+                : allNames;
+
+            list.replaceChildren();
             if (!names.length) {
-                input.focus();
+                list.hidden = true;
+                const trigger = input.parentElement.querySelector('.mb-office-picker-trigger');
+                if (trigger) trigger.setAttribute('aria-expanded', 'false');
                 return;
             }
-
-            let overlay = document.getElementById('mbOfficeNamePickerOverlay');
-            if (!overlay) {
-                overlay = document.createElement('div');
-                overlay.id = 'mbOfficeNamePickerOverlay';
-                overlay.className = 'mb-office-picker-overlay';
-                overlay.hidden = true;
-                overlay.setAttribute('aria-hidden', 'true');
-
-                const dialog = document.createElement('section');
-                dialog.className = 'mb-office-picker-dialog';
-                dialog.setAttribute('role', 'dialog');
-                dialog.setAttribute('aria-modal', 'true');
-                dialog.setAttribute('aria-labelledby', 'mbOfficePickerTitle');
-
-                const header = document.createElement('div');
-                header.className = 'mb-office-picker-header';
-
-                const title = document.createElement('h3');
-                title.id = 'mbOfficePickerTitle';
-                title.textContent = 'विभागीय कार्यालयातील नाव निवडा';
-
-                const closeButton = document.createElement('button');
-                closeButton.type = 'button';
-                closeButton.className = 'mb-office-picker-close';
-                closeButton.textContent = '×';
-                closeButton.setAttribute('aria-label', 'बंद करा');
-                closeButton.addEventListener('click', closeOfficeNamePicker);
-
-                header.appendChild(title);
-                header.appendChild(closeButton);
-
-                const list = document.createElement('div');
-                list.id = 'mbOfficePickerList';
-                list.className = 'mb-office-picker-list';
-                list.setAttribute('role', 'listbox');
-
-                const manualButton = document.createElement('button');
-                manualButton.type = 'button';
-                manualButton.className = 'mb-office-picker-manual';
-                manualButton.textContent = 'नवीन नाव स्वतः टाइप करा';
-                manualButton.addEventListener('click', () => {
-                    closeOfficeNamePicker();
-                    input.focus();
-                    const end = input.value.length;
-                    try { input.setSelectionRange(end, end); } catch (_) {}
-                });
-
-                dialog.appendChild(header);
-                dialog.appendChild(list);
-                dialog.appendChild(manualButton);
-                overlay.appendChild(dialog);
-
-                overlay.addEventListener('click', event => {
-                    if (event.target === overlay) closeOfficeNamePicker();
-                });
-                document.body.appendChild(overlay);
-            }
-
-            const list = document.getElementById('mbOfficePickerList');
-            list.innerHTML = '';
 
             names.forEach(name => {
                 const option = document.createElement('button');
                 option.type = 'button';
-                option.className = 'mb-office-picker-option';
+                option.className = 'mb-office-suggestion';
                 option.setAttribute('role', 'option');
                 option.setAttribute('aria-selected', String(input.value.trim() === name));
                 option.textContent = name;
                 option.title = name;
+                option.addEventListener('pointerdown', event => event.preventDefault());
+                option.addEventListener('mousedown', event => event.preventDefault());
                 option.addEventListener('click', () => {
                     input.value = name;
                     input.dispatchEvent(new Event('input', { bubbles: true }));
                     input.dispatchEvent(new Event('change', { bubbles: true }));
                     updateFieldStatuses();
-                    closeOfficeNamePicker();
+                    closeOfficeNamePicker(inputId);
+                    input.focus({ preventScroll: true });
                 });
                 list.appendChild(option);
             });
 
-            overlay.hidden = false;
-            overlay.setAttribute('aria-hidden', 'false');
-            document.body.classList.add('mb-office-picker-open');
-
-            const selected = list.querySelector('[aria-selected="true"]');
-            if (selected) selected.scrollIntoView({ block: 'nearest' });
+            list.hidden = !forceOpen;
+            const trigger = input.parentElement.querySelector('.mb-office-picker-trigger');
+            if (trigger) trigger.setAttribute('aria-expanded', String(!list.hidden));
         }
 
         function updateFieldStatuses() {
