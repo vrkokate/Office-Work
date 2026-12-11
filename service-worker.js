@@ -1,11 +1,12 @@
+
 'use strict';
 
 /*
  * Office Work PWA Service Worker
- * Cache v64: MB search field sizing and plain-text office picker; notification loading retained.
- * Network-first loading and cached offline fallbacks.
+ * Cache v66: explicit department-office name picker modal.
+ * Native Android datalist popup removed from MB office-name fields.
  */
-const CACHE_NAME = 'office-work-global-notification-v64';
+const CACHE_NAME = 'office-work-global-notification-v66';
 
 const APP_FILES = [
   './',
