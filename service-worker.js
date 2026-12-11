@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v47: six-field M.B. register form, inline multi-select table search and half-width Action column.
+ * Cache v49: normal no-card M.B. fields, five/six-field two-row layout, restored saved-record rendering and visible compact Action column.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-mb-register-six-fields-v47';
+const CACHE_NAME = 'office-work-mb-register-recovery-uniform-v49';
 
 const APP_FILES = [
   './',
@@ -60,7 +60,7 @@ const APP_FILES = [
   './manifest.webmanifest',
   './app-icon.svg',
 
-  /* Font Awesome 6.4.0 local assets for offline icons */
+  /* Font Awesome 6.4.0 local assets */
   './all.min.css',
   './fa-solid-900.woff2',
   './fa-regular-400.woff2',
