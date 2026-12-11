@@ -651,3 +651,374 @@ body { padding-bottom: 0 !important; }
 }
 
 .mb-register-page .mb-register-card #mbTable td:nth-child(4) { white-space: normal !important; }
+
+
+/* ============================================================
+   V48 — M.B. Register form correction from user's screen recording
+   - No individual field cards/boxes.
+   - Normal controls only; hidden field labels, muted placeholders.
+   - Five-field and six-field layouts both stay within two rows.
+   - Keep table action buttons visible in a half-width action column.
+   ============================================================ */
+.mb-register-page .mb-entry-form-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto auto;
+  align-items: start;
+  gap: 8px 9px;
+  margin: 0 0 12px;
+  padding: 0;
+  overflow: visible;
+}
+
+.mb-register-page .mb-entry-field {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible;
+}
+
+.mb-register-page .mb-entry-field > label {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.mb-register-page .mb-entry-field .form-group {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.mb-register-page .mb-entry-field .form-control,
+.mb-register-page .mb-entry-field input.form-control,
+.mb-register-page .mb-entry-field select.form-control {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  height: 42px;
+  margin: 0;
+  padding: 7px 25px 7px 8px;
+  border: 1px solid #cfd5dd !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  color: #252a31;
+  box-shadow: none !important;
+  font-size: clamp(11px, 3.15vw, 14px);
+  line-height: 1.2;
+  text-align: center !important;
+  text-align-last: center !important;
+}
+
+.mb-register-page .mb-entry-field input.form-control {
+  padding-inline: 8px;
+}
+
+.mb-register-page .mb-entry-field .form-control:focus {
+  outline: none;
+  border-color: #1d63b7 !important;
+  box-shadow: 0 0 0 2px rgba(29, 99, 183, .12) !important;
+}
+
+.mb-register-page .mb-entry-field .form-control::placeholder,
+.mb-register-page .mb-entry-field input::placeholder {
+  color: #9aa3ad !important;
+  opacity: 1;
+  text-align: center;
+}
+
+.mb-register-page .mb-entry-field select.form-control {
+  text-align: center !important;
+  text-align-last: center !important;
+  padding-left: 5px;
+  padding-right: 24px;
+}
+
+.mb-register-page .mb-entry-field select.form-control option {
+  text-align: center;
+}
+
+/* Five fields: row 1 has 3; row 2 has Date + Search (Search spans 2 columns). */
+.mb-register-page .mb-entry-form-grid.is-five-fields .mb-entry-field-detail {
+  display: none !important;
+}
+.mb-register-page .mb-entry-form-grid.is-five-fields .mb-entry-field-date {
+  grid-column: 1 / 2;
+  grid-row: 2;
+}
+.mb-register-page .mb-entry-form-grid.is-five-fields .mb-entry-field-search {
+  grid-column: 2 / 4;
+  grid-row: 2;
+}
+
+/* Six fields: two rows, three controls in each row. */
+.mb-register-page .mb-entry-form-grid.is-six-fields .mb-entry-field-type {
+  grid-column: 1;
+  grid-row: 1;
+}
+.mb-register-page .mb-entry-form-grid.is-six-fields .mb-entry-field-size {
+  grid-column: 2;
+  grid-row: 1;
+}
+.mb-register-page .mb-entry-form-grid.is-six-fields .mb-entry-field-route {
+  grid-column: 3;
+  grid-row: 1;
+}
+.mb-register-page .mb-entry-form-grid.is-six-fields .mb-entry-field-detail {
+  display: flex !important;
+  grid-column: 1;
+  grid-row: 2;
+}
+.mb-register-page .mb-entry-form-grid.is-six-fields .mb-entry-field-date {
+  grid-column: 2;
+  grid-row: 2;
+}
+.mb-register-page .mb-entry-form-grid.is-six-fields .mb-entry-field-search {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+/* Date picker: native Android date picker remains directly tappable. */
+.mb-register-page .mb-entry-date-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  min-height: 42px;
+  margin: 0;
+  border: 1px solid #cfd5dd;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+.mb-register-page .mb-entry-date-display {
+  position: absolute;
+  inset-inline: 5px 27px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  display: block;
+  color: #252a31;
+  font-size: clamp(11px, 3.1vw, 14px);
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.mb-register-page .mb-entry-date-display.is-placeholder {
+  color: #9aa3ad;
+}
+.mb-register-page .mb-entry-date-icon {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  color: #52677f;
+  font-size: 16px;
+  pointer-events: none;
+}
+.mb-register-page .mb-entry-date-input {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 42px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Search remains inside its own normal input; disabled state does not create a second box. */
+.mb-register-page .mb-entry-field-search .mb-entry-search-wrap {
+  position: relative;
+  display: flex !important;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  min-height: 42px;
+  opacity: 1;
+}
+.mb-register-page .mb-entry-field-search .mb-entry-search-wrap > i {
+  position: absolute;
+  left: 9px;
+  z-index: 2;
+  color: #1d58a5;
+  font-size: 15px;
+  pointer-events: none;
+}
+.mb-register-page .mb-entry-field-search .mb-entry-search-wrap .form-control {
+  width: 100%;
+  height: 42px;
+  min-height: 42px;
+  padding: 7px 25px 7px 30px;
+  font-size: clamp(10px, 2.9vw, 13px);
+}
+.mb-register-page .mb-entry-field-search .mb-entry-search-wrap.is-disabled {
+  display: flex !important;
+  opacity: .58;
+  pointer-events: none;
+}
+.mb-register-page .mb-entry-field-search .mb-entry-selected-count {
+  right: 6px;
+}
+.mb-register-page .mb-entry-search-placeholder {
+  display: none !important;
+}
+
+/* The old MB-number select was only a legacy edit helper, not a visible extra field. */
+.mb-register-page #mbNumberSelect {
+  display: none !important;
+}
+.mb-register-page #groupMBNo .smart-msg {
+  margin-top: 3px;
+  font-size: 10px;
+  line-height: 1.15;
+  text-align: center;
+}
+
+/* Names from previously saved records remain available through the existing datalist. */
+.mb-register-page #previousNamesList {
+  display: none;
+}
+
+/* Buttons stay visible; content area is not clipped by the form/table container. */
+.mb-register-page .mb-register-card {
+  overflow: visible;
+}
+.mb-register-page #saveBtn:not(.hidden),
+.mb-register-page #cancelBtn:not(.hidden),
+.mb-register-page .btn-report {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+.mb-register-page .table-container {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: auto;
+}
+
+/* Action column is approximately half its earlier width, but both edit/delete controls remain visible. */
+.mb-register-page #mbTable {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+.mb-register-page #mbTable th:last-child,
+.mb-register-page #mbTable td:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 5;
+  width: 108px !important;
+  min-width: 108px !important;
+  max-width: 108px !important;
+  padding: 2px 3px !important;
+  background: #fff;
+  box-shadow: -2px 0 4px -3px rgba(0,0,0,.25);
+}
+.mb-register-page #mbTable th:last-child {
+  z-index: 7;
+  background: #f5f5f5;
+}
+.mb-register-page #mbTable .action-btns {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 5px;
+  width: 100%;
+  visibility: visible !important;
+}
+.mb-register-page #mbTable .btn-edit,
+.mb-register-page #mbTable .btn-delete {
+  display: inline-flex !important;
+  visibility: visible !important;
+  box-sizing: border-box;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  max-width: 36px !important;
+  max-height: 36px !important;
+  flex: 0 0 36px !important;
+  padding: 0 !important;
+  align-items: center;
+  justify-content: center;
+  font-size: 0 !important;
+  line-height: 1;
+}
+.mb-register-page #mbTable .btn-edit i,
+.mb-register-page #mbTable .btn-delete i,
+.mb-register-page #mbTable .btn-edit svg,
+.mb-register-page #mbTable .btn-delete svg {
+  display: inline-block !important;
+  width: 17px !important;
+  height: 17px !important;
+  font-size: 17px !important;
+}
+
+@media (max-width: 380px) {
+  .mb-register-page .mb-entry-form-grid {
+    gap: 6px 6px;
+  }
+  .mb-register-page .mb-entry-field .form-control,
+  .mb-register-page .mb-entry-date-wrapper,
+  .mb-register-page .mb-entry-date-input,
+  .mb-register-page .mb-entry-field-search .mb-entry-search-wrap,
+  .mb-register-page .mb-entry-field-search .mb-entry-search-wrap .form-control {
+    height: 38px;
+    min-height: 38px;
+  }
+  .mb-register-page .mb-entry-field .form-control {
+    font-size: 10px;
+    padding-left: 4px;
+    padding-right: 18px;
+  }
+  .mb-register-page .mb-entry-field input.form-control {
+    padding-inline: 5px;
+  }
+  .mb-register-page #mbTable th:last-child,
+  .mb-register-page #mbTable td:last-child {
+    width: 100px !important;
+    min-width: 100px !important;
+    max-width: 100px !important;
+  }
+  .mb-register-page #mbTable .btn-edit,
+  .mb-register-page #mbTable .btn-delete {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    max-width: 34px !important;
+    max-height: 34px !important;
+    flex-basis: 34px !important;
+  }
+}
