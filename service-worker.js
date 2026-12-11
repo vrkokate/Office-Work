@@ -1,12 +1,11 @@
-
 'use strict';
 
 /*
  * Office Work PWA Service Worker
- * Cache v62: safe global notification loading; print templates kept script-free.
+ * Cache v64: MB search field sizing and plain-text office picker; notification loading retained.
  * Network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-global-notification-v62';
+const CACHE_NAME = 'office-work-global-notification-v64';
 
 const APP_FILES = [
   './',
