@@ -131,6 +131,218 @@ function owReadLocalJSON(key, fallback) {
     }
 }
 
+/*
+ * M.B. data recovery helper.
+ * It scans only this app origin's browser storage. It never deletes an old source copy.
+ * Recovery runs only when the primary M.B. array is missing/empty.
+ */
+function owIsRecoverableArray(key, value) {
+    if (!Array.isArray(value) || value.length === 0) return false;
+    if (key === 'mb_records') {
+        return value.some(item => item && typeof item === 'object' &&
+            ('mbNo' in item || 'type' in item || 'size' in item || 'detail' in item));
+    }
+    if (key === 'mb_je_records') {
+        return value.some(item => item && typeof item === 'object' &&
+            ('name' in item || 'jeName' in item || 'je' in item));
+    }
+    return false;
+}
+
+function owExtractRecoveryArray(key, rawValue) {
+    let parsed = rawValue;
+    if (typeof parsed === 'string') {
+        try { parsed = JSON.parse(parsed); } catch (error) { return null; }
+    }
+    if (owIsRecoverableArray(key, parsed)) return parsed;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+
+    const possible = [];
+    if (Object.prototype.hasOwnProperty.call(parsed, key)) possible.push(parsed[key]);
+    if (parsed.key === key || owRecoveryNameMatches(parsed.key, key)) {
+        possible.push(parsed.value, parsed.data, parsed.records, parsed.payload);
+    }
+    possible.push(parsed.value, parsed.data, parsed.records, parsed.payload);
+
+    for (const item of possible) {
+        let candidate = item;
+        if (typeof candidate === 'string') {
+            try { candidate = JSON.parse(candidate); } catch (error) { continue; }
+        }
+        if (owIsRecoverableArray(key, candidate)) return candidate;
+    }
+    return null;
+}
+
+function owRecoveryNameMatches(storageName, key) {
+    const normalizedName = String(storageName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const normalizedKey = String(key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    return normalizedName === normalizedKey || normalizedName.includes(normalizedKey);
+}
+
+async function owReadIDBStoreValues(db, storeName) {
+    return new Promise((resolve, reject) => {
+        let transaction;
+        try {
+            transaction = db.transaction([storeName], 'readonly');
+            const store = transaction.objectStore(storeName);
+            if (typeof store.getAll === 'function') {
+                const request = store.getAll();
+                request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result : []);
+                request.onerror = () => reject(request.error || new Error('जुनी IndexedDB माहिती वाचता आली नाही.'));
+            } else {
+                const values = [];
+                const request = store.openCursor();
+                request.onsuccess = event => {
+                    const cursor = event.target.result;
+                    if (cursor) { values.push(cursor.value); cursor.continue(); }
+                    else resolve(values);
+                };
+                request.onerror = () => reject(request.error || new Error('जुनी IndexedDB माहिती वाचता आली नाही.'));
+            }
+        } catch (error) { reject(error); }
+    });
+}
+
+function owOpenExistingDatabase(name) {
+    return new Promise((resolve, reject) => {
+        let request;
+        try { request = window.indexedDB.open(name); }
+        catch (error) { reject(error); return; }
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('जुना database उघडता आला नाही.'));
+        request.onblocked = () => reject(new Error('जुना database सध्या वापरात आहे.'));
+    });
+}
+
+async function owFindBrowserRecoveryCopy(key, currentDb) {
+    const candidates = [];
+    const pushCandidate = (value, source, updatedAt) => {
+        const candidate = owExtractRecoveryArray(key, value);
+        if (candidate) candidates.push({ value: candidate, source, updatedAt: updatedAt || '' });
+    };
+
+    // 1. Scan matching localStorage keys (including old backup-key naming patterns).
+    try {
+        for (let i = 0; i < window.localStorage.length; i++) {
+            const storageKey = window.localStorage.key(i);
+            if (!storageKey || !owRecoveryNameMatches(storageKey, key)) continue;
+            const raw = window.localStorage.getItem(storageKey);
+            if (raw !== null) pushCandidate(raw, 'localStorage:' + storageKey, '');
+        }
+    } catch (error) {
+        console.warn('जुनी localStorage प्रत तपासता आली नाही:', error);
+    }
+
+    // 2. Scan backup-like entries in the current database too (without changing its active key).
+    if (currentDb) {
+        for (const storeName of Array.from(currentDb.objectStoreNames || [])) {
+            let rows = [];
+            try { rows = await owReadIDBStoreValues(currentDb, storeName); }
+            catch (readError) { console.warn('सध्याच्या DB मधील backup store वाचता आला नाही:', storeName, readError); continue; }
+            for (const row of rows) {
+                const rowKey = row && (row.key || row.storageKey || row.id);
+                if (rowKey && owRecoveryNameMatches(rowKey, key)) {
+                    pushCandidate(row, 'IndexedDB:' + OW_DATA_DB_NAME + '/' + storeName, row.updatedAt);
+                } else if (owRecoveryNameMatches(storeName, key) && Array.isArray(row)) {
+                    pushCandidate(row, 'IndexedDB:' + OW_DATA_DB_NAME + '/' + storeName, '');
+                }
+            }
+        }
+    }
+
+    // 3. Scan other IndexedDB databases already present for this same app origin.
+    //    No new database is created: only names returned by indexedDB.databases() are opened.
+    try {
+        const idb = window.indexedDB;
+        if (idb && typeof idb.databases === 'function') {
+            const databaseInfo = await idb.databases();
+            for (const info of databaseInfo || []) {
+                const name = info && info.name;
+                if (!name || name === OW_DATA_DB_NAME) continue;
+                let legacyDb = null;
+                try {
+                    legacyDb = await owOpenExistingDatabase(name);
+                    const storeNames = Array.from(legacyDb.objectStoreNames || []);
+                    for (const storeName of storeNames) {
+                        let rows = [];
+                        try { rows = await owReadIDBStoreValues(legacyDb, storeName); }
+                        catch (readError) { console.warn('जुना store वाचता आला नाही:', name, storeName, readError); continue; }
+                        for (const row of rows) {
+                            const storeMatch = owRecoveryNameMatches(storeName, key);
+                            if (storeMatch && Array.isArray(row)) pushCandidate(row, 'IndexedDB:' + name + '/' + storeName, '');
+                            else pushCandidate(row, 'IndexedDB:' + name + '/' + storeName, row && row.updatedAt);
+                        }
+                    }
+                } catch (openError) {
+                    console.warn('जुना IndexedDB database तपासता आला नाही:', name, openError);
+                } finally {
+                    if (legacyDb) { try { legacyDb.close(); } catch (error) {} }
+                }
+            }
+        }
+    } catch (error) {
+        console.warn('IndexedDB backup शोध पूर्ण झाला नाही:', error);
+    }
+
+    if (!candidates.length) {
+        window.owLastDataRecovery = { key, found: false, count: 0, source: '' };
+        return null;
+    }
+
+    // Deduplicate identical copies. Prefer the longest full snapshot; ties require a clear timestamp.
+    const distinct = new Map();
+    for (const candidate of candidates) {
+        const signature = JSON.stringify(candidate.value);
+        const existing = distinct.get(signature);
+        const stamp = Date.parse(candidate.updatedAt || '') || 0;
+        const existingStamp = existing ? (Date.parse(existing.updatedAt || '') || 0) : 0;
+        if (!existing || stamp > existingStamp) distinct.set(signature, candidate);
+    }
+    const ranked = Array.from(distinct.values()).sort((a, b) => {
+        if (b.value.length !== a.value.length) return b.value.length - a.value.length;
+        return (Date.parse(b.updatedAt || '') || 0) - (Date.parse(a.updatedAt || '') || 0);
+    });
+    if (ranked.length > 1 && ranked[0].value.length === ranked[1].value.length) {
+        const firstStamp = Date.parse(ranked[0].updatedAt || '') || 0;
+        const secondStamp = Date.parse(ranked[1].updatedAt || '') || 0;
+        if (firstStamp === secondStamp) {
+            throw new Error('जुन्या M.B. डेटाच्या एकापेक्षा अधिक वेगळ्या प्रती सापडल्या. चुकीची प्रत लागू होऊ नये म्हणून स्वयंचलित पुनर्संचयितीकरण थांबवले आहे.');
+        }
+    }
+    return ranked[0];
+}
+
+async function owRestoreBrowserCopy(db, key) {
+    if (key !== 'mb_records' && key !== 'mb_je_records') return null;
+    const candidate = await owFindBrowserRecoveryCopy(key, db);
+    if (!candidate) return null;
+
+    if (db) {
+        await owWriteDataDB(db, key, candidate.value);
+        const verified = await owReadDataDB(db, key);
+        if (!verified || JSON.stringify(verified.value) !== JSON.stringify(candidate.value)) {
+            throw new Error('जुन्या नोंदी सापडल्या; पण नवीन साठवणीत पडताळणी अपयशी झाली. मूळ प्रत सुरक्षित ठेवली आहे.');
+        }
+    } else {
+        const serialized = JSON.stringify(candidate.value);
+        window.localStorage.setItem(key, serialized);
+        if (window.localStorage.getItem(key) !== serialized) {
+            throw new Error('जुन्या नोंदी सापडल्या; पण स्थानिक साठवणीत पडताळणी अपयशी झाली.');
+        }
+    }
+
+    window.owLastDataRecovery = {
+        key,
+        found: true,
+        count: candidate.value.length,
+        source: candidate.source,
+        restoredAt: new Date().toISOString()
+    };
+    console.info('जुन्या नोंदी सुरक्षितपणे पुनर्संचयित केल्या:', key, candidate.value.length, candidate.source);
+    return candidate.value;
+}
+
 async function owGetJSON(key, fallbackValue) {
     const fallback = (typeof fallbackValue === 'undefined') ? [] : fallbackValue;
     let db = null;
@@ -144,18 +356,42 @@ async function owGetJSON(key, fallbackValue) {
     if (db) {
         try {
             const stored = await owReadDataDB(db, key);
-            if (stored && Object.prototype.hasOwnProperty.call(stored, 'value')) return stored.value;
+            if (stored && Object.prototype.hasOwnProperty.call(stored, 'value')) {
+                if ((key === 'mb_records' || key === 'mb_je_records') &&
+                    Array.isArray(stored.value) && stored.value.length === 0) {
+                    const recovered = await owRestoreBrowserCopy(db, key);
+                    if (recovered) return recovered;
+                }
+                return stored.value;
+            }
 
             const legacyValue = owReadLocalJSON(key, fallback);
             let legacyExists = false;
-            try { legacyExists = window.localStorage.getItem(key) !== null; } catch (error) { /* handled by the fallback below */ }
-            if (legacyExists) {
+            try { legacyExists = window.localStorage.getItem(key) !== null; } catch (error) { /* handled below */ }
+
+            if (owIsRecoverableArray(key, legacyValue)) {
                 await owWriteDataDB(db, key, legacyValue);
                 const verified = await owReadDataDB(db, key);
                 if (!verified || JSON.stringify(verified.value) !== JSON.stringify(legacyValue)) {
                     throw new Error('जुन्या नोंदींचे स्थलांतर पडताळता आले नाही. मूळ नोंदी सुरक्षित ठेवल्या आहेत.');
                 }
-                try { window.localStorage.removeItem(key); } catch (error) { console.warn('जुनी प्रत काढता आली नाही:', error); }
+                // Keep the original localStorage copy as a recovery source until the user confirms the restored data.
+                window.owLastDataRecovery = { key, found: true, count: legacyValue.length, source: 'localStorage:' + key, restoredAt: new Date().toISOString() };
+                return legacyValue;
+            }
+
+            if (key === 'mb_records' || key === 'mb_je_records') {
+                const recovered = await owRestoreBrowserCopy(db, key);
+                if (recovered) return recovered;
+            }
+
+            if (legacyExists) {
+                await owWriteDataDB(db, key, legacyValue);
+                const verified = await owReadDataDB(db, key);
+                if (!verified || JSON.stringify(verified.value) !== JSON.stringify(legacyValue)) {
+                    throw new Error('जुन्या रिकाम्या नोंदींची पडताळणी अयशस्वी झाली. मूळ प्रत सुरक्षित ठेवली आहे.');
+                }
+                // Do not delete the original localStorage key during recovery-sensitive reads.
             }
             return legacyValue;
         } catch (error) {
@@ -168,11 +404,17 @@ async function owGetJSON(key, fallbackValue) {
                 try { return JSON.parse(legacyRaw); }
                 catch (parseError) { throw new Error('जुन्या साठवणीत असलेली माहिती वाचता आली नाही. मूळ डेटा हटवलेला नाही.'); }
             }
-            throw new Error('साठवण प्रणाली तात्पुरती उपलब्ध नाही. नोंदी रिकाम्या दाखवण्याऐवजी वाचन थांबवले आहे. पुन्हा प्रयत्न करा.');
+            throw error;
         }
     }
 
-    return owReadLocalJSON(key, fallback);
+    const localValue = owReadLocalJSON(key, fallback);
+    if (owIsRecoverableArray(key, localValue)) return localValue;
+    if (key === 'mb_records' || key === 'mb_je_records') {
+        const recovered = await owRestoreBrowserCopy(null, key);
+        if (recovered) return recovered;
+    }
+    return localValue;
 }
 
 async function owSetJSON(key, value) {
