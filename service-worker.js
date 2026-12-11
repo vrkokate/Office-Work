@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v58: MB search, field-state, marquee and fixed navigation refinements.
+ * Cache v62: safe global notification loading; print templates kept script-free.
  * Network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-mb-register-final-v58';
+const CACHE_NAME = 'office-work-global-notification-v62';
 
 const APP_FILES = [
   './',
@@ -50,6 +50,7 @@ const APP_FILES = [
   './profile-components.css',
   './user-management-components.css',
   './common.js',
+  './common-notification.js',
   './app-shell.js',
   './manifest.webmanifest',
   './app-icon.svg',
