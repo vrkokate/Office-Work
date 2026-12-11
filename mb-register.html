@@ -138,7 +138,7 @@
                 <section class="mb-entry-field mb-entry-field-search">
                     <label for="availableMBSearch">M.B. क्रमांक शोधा</label>
                     <div class="mb-entry-search-wrap is-disabled" id="groupMBSearch">
-                        <input type="search" id="availableMBSearch" class="form-control ow-field"
+                        <input type="text" inputmode="numeric" id="availableMBSearch" class="form-control ow-field"
                                placeholder="M.B. क्रमांक शोधा" oninput="handleMBSearchInput()" onblur="validateMBSearchAvailability()" autocomplete="off" disabled>
                         <i class="fa-solid fa-magnifying-glass mb-entry-search-icon" aria-hidden="true"></i>
                         <button type="button" class="mb-entry-search-clear" id="clearMBSearch" aria-label="शोध पुसून टाका" title="Clear" onclick="clearMBSearch()">×</button>
@@ -725,6 +725,7 @@
                     if (wrapper) {
                         wrapper.classList.toggle('is-field-complete', hasValue);
                         wrapper.classList.toggle('is-field-missing', activeFlow && !hasValue);
+                        wrapper.classList.toggle('is-field-active', document.activeElement === field);
                     }
                 }
             });
@@ -734,15 +735,27 @@
             const input = document.getElementById('availableMBSearch');
             if (input) input.classList.remove('is-unavailable');
             renderTable();
+            validateMBSearchAvailability();
             updateMBSearchClearButton();
         }
 
         function validateMBSearchAvailability() {
             const input = document.getElementById('availableMBSearch');
             if (!input) return;
-            const value = input.value.trim();
-            const available = value && mbRecords.some(record => String(record.mbNo || '').trim() === value);
-            input.classList.toggle('is-unavailable', Boolean(value) && !available);
+            const value = input.value.trim().toLocaleLowerCase();
+            if (!value) {
+                input.classList.remove('is-unavailable');
+                return;
+            }
+            const type = document.getElementById('entryType').value;
+            const size = document.getElementById('mbSize').value;
+            const matches = mbRecords.some(record => {
+                if (!record) return false;
+                const eligibleType = type !== 'दिली' || record.type === 'मिळाली' || record.type === 'दिली';
+                const eligibleSize = !size || record.size === size;
+                return eligibleType && eligibleSize && String(record.mbNo || '').trim().toLocaleLowerCase().includes(value);
+            });
+            input.classList.toggle('is-unavailable', !matches);
         }
 
         function clearMBSearch() {
@@ -883,8 +896,8 @@
                 .sort((a, b) => b.index - a.index);
             if (query) {
                 rows.sort((a, b) => {
-                    const aMatch = String(a.rec.mbNo || '').toLocaleLowerCase().includes(query);
-                    const bMatch = String(b.rec.mbNo || '').toLocaleLowerCase().includes(query);
+                    const aMatch = String(a.rec.mbNo || '').toLocaleLowerCase().includes(query) && (!size || a.rec.size === size);
+                    const bMatch = String(b.rec.mbNo || '').toLocaleLowerCase().includes(query) && (!size || b.rec.size === size);
                     return Number(bMatch) - Number(aMatch) || b.index - a.index;
                 });
             }
@@ -892,7 +905,7 @@
             rows.forEach(({rec, index}, displayIndex) => {
                 const tr = document.createElement('tr');
                 const mbNo = String(rec.mbNo || '');
-                const isMatch = Boolean(query && mbNo.toLocaleLowerCase().includes(query));
+                const isMatch = Boolean(query && mbNo.toLocaleLowerCase().includes(query) && (!size || rec.size === size));
                 const isSelected = selectedMBIndexes.has(index);
                 const canSelect = type === 'दिली' && Boolean(size) && rec.size === size &&
                     (rec.type === 'मिळाली' || (index === editIndex && rec.type === 'दिली'));
@@ -1079,6 +1092,12 @@
             if (field) {
                 field.addEventListener('input', updateFieldStatuses);
                 field.addEventListener('change', updateFieldStatuses);
+                field.addEventListener('focus', () => {
+                    document.querySelectorAll('.mb-register-page .mb-entry-field .is-field-active').forEach(el => el.classList.remove('is-field-active'));
+                    field.classList.add('is-field-active');
+                    updateFieldStatuses();
+                });
+                field.addEventListener('blur', () => field.classList.remove('is-field-active'));
             }
         });
         updateFieldStatuses();
