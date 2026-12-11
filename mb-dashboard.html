@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="mr">
 <head>
+    <script src="common-notification.js"></script>
+
     <script src="auth-guard.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -484,10 +486,11 @@
         }
 
         function showToast(msg, isError = false) {
-            let toast = document.getElementById("toast");
-            toast.innerText = msg;
-            toast.className = isError ? "show error" : "show";
-            setTimeout(function(){ toast.className = toast.className.replace("show", "").replace("error", ""); }, 2500);
+            if (typeof window.owNotify === 'function') {
+                window.owNotify(msg, isError ? 'error' : undefined);
+                return;
+            }
+            console.warn('Global notification module is not available:', msg);
         }
 
         function toggleDateClass(input) {
@@ -1575,7 +1578,8 @@
             if(!latestRec) return;
             let printWindow = window.open('', '_blank');
             printWindow.document.write(`
-                <html><head><title>MB Report</title><style>body{font-family:Arial;padding:20px;} h2{text-align:center;} table{width:100%; border-collapse:collapse; margin-top:20px;} th,td{border:1px solid #333; padding:8px; text-align:left;}</style></head><body>
+                <html><head><title>MB Report</title><style>body{font-family:Arial;padding:20px;} h2{text-align:center;} table{width:100%; border-collapse:collapse; margin-top:20px;} th,td{border:1px solid #333; padding:8px; text-align:left;}</style><script src="common-notification.js"></script>
+</head><body>
                 <h2>मोजमाप पुस्तिका (M.B.) तपशील</h2>
                 <table>
                     <tr><th>M.B. क्रमांक</th><td>${latestRec.mbNo}</td></tr>
