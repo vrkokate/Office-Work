@@ -1,11 +1,12 @@
+
 'use strict';
 
 /*
  * Office Work PWA Service Worker
- * Cache v51: serial plus sticky checkbox, half-width Action column with 46px stacked buttons, and six equal form slots.
+ * Cache v54: serial plus sticky checkbox, half-width Action column with 18px horizontal compact buttons, and six equal form slots.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-mb-register-sticky-checkbox-v51';
+const CACHE_NAME = 'office-work-mb-register-master-final-v54';
 
 const APP_FILES = [
   './',
