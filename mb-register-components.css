@@ -47,7 +47,7 @@ body { padding-bottom: 0 !important; }
 #mbTable {
   width: 100%;
   border-collapse: separate;
-  border-spacing: 0 4px;
+  border-spacing: 0 var(--ow-record-row-gap, 4px);
   font-size: var(--ow-table-font-size, 13px);
 }
 #mbTable th, #mbTable td {
@@ -115,7 +115,7 @@ body { padding-bottom: 0 !important; }
 /* Requested report-row spacing and compact, fixed action column. */
 #mbTable {
   border-collapse: separate;
-  border-spacing: 0 4px;
+  border-spacing: 0 var(--ow-record-row-gap, 4px);
 }
 #mbTable th:last-child,
 #mbTable td:last-child {
@@ -167,7 +167,7 @@ body { padding-bottom: 0 !important; }
 
 /* Compact record rows — M.B. tab: reduce body-row height by approximately 60%.
    Keep the sticky header/action column and report output intact. */
-#mbTable { border-spacing: 0 1px !important; }
+#mbTable { border-spacing: 0 var(--ow-record-row-gap, 4px) !important; }
 #mbTable tbody tr:not(.total-row) > td {
   padding: 2px 4px !important;
   line-height: 1.1 !important;
@@ -560,7 +560,7 @@ body { padding-bottom: 0 !important; }
   min-width: 0;
   table-layout: fixed;
   border-collapse: separate;
-  border-spacing: 0 1px !important;
+  border-spacing: 0 var(--ow-record-row-gap, 4px) !important;
 }
 .mb-register-page #mbTable th,
 .mb-register-page #mbTable td {
@@ -1202,303 +1202,57 @@ body { padding-bottom: 0 !important; }
   }
 }
 
-
 /* ============================================================
-   V51 — M.B. Register approved layout correction
-   - serial number followed by checkbox
-   - checkbox alone remains sticky on the left during horizontal scroll
-   - 46x46 action buttons retained in a half-width, vertical action column
-   - six equal form slots remain fixed; fifth-field mode leaves slot 4 empty
+   V56 — M.B. Register authoritative layout rules
+   One final block replaces the previous V51/V52/V55 override chain.
    ============================================================ */
-.mb-register-page .mb-register-card .table-container {
-  width: 100% !important;
-  min-width: 0 !important;
-  overflow-x: auto !important;
-  overflow-y: auto !important;
-  position: relative !important;
-  isolation: isolate;
-  -webkit-overflow-scrolling: touch;
-}
 
-.mb-register-page #mbTable {
-  width: max-content !important;
-  min-width: 650px !important;
-  table-layout: fixed !important;
-  border-collapse: separate !important;
-  border-spacing: 0 4px !important;
-}
-
-.mb-register-page #mbTable th,
-.mb-register-page #mbTable td {
-  box-sizing: border-box !important;
-  white-space: normal !important;
-  overflow-wrap: anywhere;
-  word-break: normal;
-  text-align: center !important;
-  vertical-align: middle !important;
-}
-
-/* Serial number is the first normal scrolling column. */
-.mb-register-page #mbTable th:nth-child(1),
-.mb-register-page #mbTable td:nth-child(1) {
-  width: 48px !important;
-  min-width: 48px !important;
-  max-width: 48px !important;
-  white-space: nowrap !important;
-}
-
-/* Checkbox is the only left-sticky column. */
-.mb-register-page #mbTable th:nth-child(2),
-.mb-register-page #mbTable td:nth-child(2) {
-  position: sticky !important;
-  left: 0 !important;
-  width: 48px !important;
-  min-width: 48px !important;
-  max-width: 48px !important;
-  padding: 4px 2px !important;
-  background: #fff !important;
-  z-index: 8 !important;
-  box-shadow: 2px 0 4px -3px rgba(0,0,0,.35);
-}
-.mb-register-page #mbTable th:nth-child(2) {
-  z-index: 12 !important;
-  background: #f5f5f5 !important;
-}
-.mb-register-page #mbTable .mb-register-row-checkbox {
-  display: inline-block !important;
-  width: 20px !important;
-  height: 20px !important;
-  min-width: 20px !important;
-  min-height: 20px !important;
-  margin: 0 auto !important;
-  vertical-align: middle !important;
-  accent-color: #1455b8;
-}
-
-/* Readable widths for the data columns; horizontal scrolling is intentional. */
-.mb-register-page #mbTable th:nth-child(3),
-.mb-register-page #mbTable td:nth-child(3) {
-  width: 112px !important;
-  min-width: 112px !important;
-}
-.mb-register-page #mbTable th:nth-child(4),
-.mb-register-page #mbTable td:nth-child(4) {
-  width: 104px !important;
-  min-width: 104px !important;
-}
-.mb-register-page #mbTable th:nth-child(5),
-.mb-register-page #mbTable td:nth-child(5) {
-  width: 180px !important;
-  min-width: 180px !important;
-}
-
-/* Half-width action column: 46 × 46 controls stack vertically. */
-.mb-register-page #mbTable th:nth-child(6),
-.mb-register-page #mbTable td:nth-child(6) {
-  position: static !important;
-  right: auto !important;
-  width: 56px !important;
-  min-width: 56px !important;
-  max-width: 56px !important;
-  padding: 3px 4px !important;
-  background: #fff !important;
-  box-shadow: none !important;
-  white-space: nowrap !important;
-}
-.mb-register-page #mbTable th:nth-child(6) {
-  background: #f5f5f5 !important;
-  z-index: 3 !important;
-}
-.mb-register-page #mbTable td:nth-child(6) .action-btns,
-.mb-register-page #mbTable td:nth-child(6) .ow-action-group {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  flex-wrap: nowrap !important;
-  gap: 4px !important;
-  width: 46px !important;
-  min-width: 46px !important;
-  margin: 0 auto !important;
-}
-.mb-register-page #mbTable td:nth-child(6) .btn-edit,
-.mb-register-page #mbTable td:nth-child(6) .btn-delete {
-  display: inline-flex !important;
-  box-sizing: border-box !important;
-  flex: 0 0 46px !important;
-  width: 46px !important;
-  min-width: 46px !important;
-  max-width: 46px !important;
-  height: 46px !important;
-  min-height: 46px !important;
-  max-height: 46px !important;
-  padding: 0 !important;
-  align-items: center !important;
-  justify-content: center !important;
-  font-size: 0 !important;
-}
-.mb-register-page #mbTable td:nth-child(6) .btn-edit i,
-.mb-register-page #mbTable td:nth-child(6) .btn-delete i {
-  display: inline-block !important;
-  font-size: 17px !important;
-  line-height: 1 !important;
-}
-
-/* Keep all six input slots geometrically equal in both modes. */
-.mb-register-page .mb-entry-form-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  grid-template-rows: repeat(2, 44px) !important;
-  grid-auto-rows: 44px !important;
-}
-.mb-register-page .mb-entry-form-grid.is-five-fields .mb-entry-field-date {
-  grid-column: 2 !important;
-  grid-row: 2 !important;
-}
-.mb-register-page .mb-entry-form-grid.is-five-fields .mb-entry-field-search {
-  grid-column: 3 !important;
-  grid-row: 2 !important;
-}
-.mb-register-page .mb-entry-field .form-control,
-.mb-register-page .mb-entry-field input.form-control,
-.mb-register-page .mb-entry-field select.form-control {
-  text-align: center !important;
-  text-align-last: center !important;
-}
-.mb-register-page .mb-entry-field input.form-control::placeholder,
-.mb-register-page .mb-entry-field .form-control::placeholder {
-  text-align: center !important;
-}
-.mb-register-page .mb-entry-field select.form-control option {
-  text-align: center !important;
-}
-
-@media (max-width: 380px) {
-  .mb-register-page #mbTable { min-width: 620px !important; }
-  .mb-register-page #mbTable th:nth-child(6),
-  .mb-register-page #mbTable td:nth-child(6) {
-    width: 56px !important;
-    min-width: 56px !important;
-    max-width: 56px !important;
-  }
-}
-
-
-/* ============================================================
-   V52 — Compact M.B. register rows (reference screenshot match)
-   - Edit/Delete controls return to a horizontal inline pair.
-   - Controls are 18 CSS px (roughly 36 screen px on a 2x phone capture).
-   - Table rows stay compact; text remains on one line with horizontal scroll.
-   - Keeps V51 column order and checkbox-only sticky behavior.
-   ============================================================ */
-.mb-register-page #mbTable {
-  /* Follow the project-wide master row-gap rule. */
-  border-spacing: 0 var(--ow-record-row-gap, 1px) !important;
-}
-.mb-register-page #mbTable tbody tr:not(.total-row) {
-  height: 23px !important;
-}
-.mb-register-page #mbTable tbody tr:not(.total-row) > td {
-  height: 23px !important;
-  min-height: 23px !important;
-  padding: 1px 3px !important;
-  line-height: 1.1 !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  vertical-align: middle !important;
-}
-.mb-register-page #mbTable td:nth-child(5) {
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-}
-.mb-register-page #mbTable td:nth-child(6) {
-  width: 56px !important;
-  min-width: 56px !important;
-  max-width: 56px !important;
-  padding: 1px 2px !important;
-}
-.mb-register-page #mbTable td:nth-child(6) .action-btns,
-.mb-register-page #mbTable td:nth-child(6) .ow-action-group {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  justify-content: center !important;
-  flex-wrap: nowrap !important;
-  gap: 3px !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  margin: 0 auto !important;
-}
-.mb-register-page #mbTable td:nth-child(6) .btn-edit,
-.mb-register-page #mbTable td:nth-child(6) .btn-delete {
-  display: inline-flex !important;
-  box-sizing: border-box !important;
-  flex: 0 0 18px !important;
-  width: 18px !important;
-  min-width: 18px !important;
-  max-width: 18px !important;
-  height: 18px !important;
-  min-height: 18px !important;
-  max-height: 18px !important;
-  padding: 0 !important;
-  border-radius: 4px !important;
-  align-items: center !important;
-  justify-content: center !important;
-  font-size: 0 !important;
-  line-height: 1 !important;
-}
-.mb-register-page #mbTable td:nth-child(6) .btn-edit i,
-.mb-register-page #mbTable td:nth-child(6) .btn-delete i,
-.mb-register-page #mbTable td:nth-child(6) .btn-edit svg,
-.mb-register-page #mbTable td:nth-child(6) .btn-delete svg {
-  display: inline-block !important;
-  width: 11px !important;
-  height: 11px !important;
-  font-size: 11px !important;
-  line-height: 1 !important;
-}
-.mb-register-page #mbTable .mb-register-row-checkbox {
-  width: 17px !important;
-  height: 17px !important;
-  min-width: 17px !important;
-  min-height: 17px !important;
-  margin: 0 auto !important;
-}
-
-
-/* ============================================================
-   V55 — M.B. Register final alignment and compact scroll layout
-   - Keep all form slots and top navigation geometry stable.
-   - Use the Master Design Standard 4px row-gap token.
-   - Left-align all received/given detail text consistently.
-   - Keep Action column sticky at the right edge during horizontal scroll.
-   - Show at most 10 data rows; row 11 onward scrolls inside the table.
-   - Replace binocular/count with a faint search icon that disappears on typing.
-   ============================================================ */
+/* Six permanent form slots: three columns × two rows. */
 .mb-register-page .mb-entry-form-grid {
   display: grid !important;
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   grid-template-rows: repeat(2, 44px) !important;
   grid-auto-rows: 44px !important;
+  grid-auto-flow: row !important;
   align-items: stretch !important;
 }
-.mb-register-page .mb-entry-form-grid > .mb-entry-field {
-  min-width: 0 !important;
-  width: 100% !important;
-  align-self: stretch !important;
-}
-.mb-register-page .mb-entry-form-grid .form-control,
-.mb-register-page .mb-entry-form-grid .mb-entry-date-wrapper,
-.mb-register-page .mb-entry-form-grid .mb-entry-search-wrap {
+.mb-register-page .mb-entry-form-grid .mb-entry-field-type { grid-column: 1 !important; grid-row: 1 !important; }
+.mb-register-page .mb-entry-form-grid .mb-entry-field-size { grid-column: 2 !important; grid-row: 1 !important; }
+.mb-register-page .mb-entry-form-grid .mb-entry-field-route { grid-column: 3 !important; grid-row: 1 !important; }
+.mb-register-page .mb-entry-form-grid .mb-entry-field-detail { display: flex !important; grid-column: 1 !important; grid-row: 2 !important; }
+.mb-register-page .mb-entry-form-grid .mb-entry-field-date { grid-column: 2 !important; grid-row: 2 !important; }
+.mb-register-page .mb-entry-form-grid .mb-entry-field-search { grid-column: 3 !important; grid-row: 2 !important; }
+
+/* Inactive conditional fields keep their slot and show a neutral placeholder. */
+.mb-register-page .mb-entry-field-route,
+.mb-register-page .mb-entry-field-detail { position: relative !important; }
+.mb-register-page .mb-entry-slot-placeholder {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 2 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   box-sizing: border-box !important;
   width: 100% !important;
-  min-width: 0 !important;
   height: 44px !important;
-  min-height: 44px !important;
+  min-width: 0 !important;
+  padding: 5px 6px !important;
+  border: 1px solid #cfd5dd !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  color: #9aa3ad !important;
+  font-size: clamp(10px, 2.9vw, 13px) !important;
+  line-height: 1.15 !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  pointer-events: none !important;
 }
+.mb-register-page .mb-entry-slot-placeholder.is-not-needed { display: none !important; }
 
-/* Search field: faint magnifier only while the input is empty. */
+/* Search icon is faint when empty and disappears as soon as text is entered. */
 .mb-register-page .mb-entry-search-wrap > .mb-entry-search-icon {
   position: absolute !important;
   left: 12px !important;
@@ -1520,51 +1274,91 @@ body { padding-bottom: 0 !important; }
   text-align: center !important;
 }
 
-/* Ten visible records; the 11th and following rows scroll inside this box. */
+/* Horizontal table scrolling; the action column and checkbox stay pinned. */
+.mb-register-page .mb-register-card .table-container,
 .mb-register-page .table-container.ow-table-wrap {
-  max-height: 326px !important;
-  height: 326px !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 296px !important;
+  min-height: 296px !important;
+  max-height: 296px !important;
   overflow-x: auto !important;
   overflow-y: auto !important;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
+  position: relative !important;
+  isolation: isolate;
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch !important;
   scrollbar-gutter: stable;
 }
 .mb-register-page #mbTable {
+  width: max-content !important;
+  min-width: 650px !important;
+  table-layout: fixed !important;
   border-collapse: separate !important;
   border-spacing: 0 var(--ow-record-row-gap, 4px) !important;
+  font-size: var(--ow-table-font-size, 13px) !important;
+}
+.mb-register-page #mbTable th,
+.mb-register-page #mbTable td {
+  box-sizing: border-box !important;
+  vertical-align: middle !important;
+  text-align: center !important;
+  white-space: nowrap !important;
 }
 .mb-register-page #mbTable thead th {
   position: sticky !important;
   top: 0 !important;
   z-index: 6 !important;
+  background: #f5f5f5 !important;
 }
-.mb-register-page #mbTable tbody tr:not(.total-row) {
-  height: 23px !important;
+.mb-register-page #mbTable th:nth-child(1),
+.mb-register-page #mbTable td:nth-child(1) {
+  width: 48px !important;
+  min-width: 48px !important;
+  max-width: 48px !important;
 }
-.mb-register-page #mbTable tbody tr:not(.total-row) > td {
-  height: 23px !important;
-  min-height: 23px !important;
-  padding: 1px 4px !important;
-  line-height: 1.1 !important;
+/* Checkbox is the only sticky left column. */
+.mb-register-page #mbTable th:nth-child(2),
+.mb-register-page #mbTable td:nth-child(2) {
+  position: -webkit-sticky !important;
+  position: sticky !important;
+  left: 0 !important;
+  z-index: 8 !important;
+  width: 48px !important;
+  min-width: 48px !important;
+  max-width: 48px !important;
+  padding: 4px 2px !important;
+  background: #fff !important;
+  box-shadow: 2px 0 4px -3px rgba(0,0,0,.35) !important;
+}
+.mb-register-page #mbTable thead th:nth-child(2) { z-index: 12 !important; background: #f5f5f5 !important; }
+.mb-register-page #mbTable .mb-register-row-checkbox {
+  display: inline-block !important;
+  width: 17px !important;
+  height: 17px !important;
+  min-width: 17px !important;
+  min-height: 17px !important;
+  margin: 0 auto !important;
   vertical-align: middle !important;
-  white-space: nowrap !important;
+  accent-color: #1455b8;
 }
-
-/* The detail string (मिळाली / दिली + name) always starts at one left edge. */
+.mb-register-page #mbTable th:nth-child(3),
+.mb-register-page #mbTable td:nth-child(3) { width: 112px !important; min-width: 112px !important; }
+.mb-register-page #mbTable th:nth-child(4),
+.mb-register-page #mbTable td:nth-child(4) { width: 104px !important; min-width: 104px !important; }
 .mb-register-page #mbTable th:nth-child(5),
-.mb-register-page #mbTable td:nth-child(5) {
-  text-align: left !important;
-  padding-left: 8px !important;
-}
+.mb-register-page #mbTable td:nth-child(5) { width: 180px !important; min-width: 180px !important; }
+.mb-register-page #mbTable th:nth-child(5) { text-align: center !important; padding-left: 4px !important; }
+.mb-register-page #mbTable td:nth-child(5) { text-align: left !important; padding-left: 8px !important; }
 
-/* Sticky Action column at the right edge of the horizontally scrolling table. */
+/* Right-sticky action column: two compact icon buttons in one row. */
 .mb-register-page #mbTable th:nth-child(6),
 .mb-register-page #mbTable td:nth-child(6) {
   position: -webkit-sticky !important;
   position: sticky !important;
   right: 0 !important;
-  z-index: 5 !important;
+  z-index: 10 !important;
   width: 56px !important;
   min-width: 56px !important;
   max-width: 56px !important;
@@ -1573,10 +1367,7 @@ body { padding-bottom: 0 !important; }
   box-shadow: -2px 0 5px -3px rgba(0,0,0,.28) !important;
   white-space: nowrap !important;
 }
-.mb-register-page #mbTable thead th:nth-child(6) {
-  z-index: 9 !important;
-  background: #f5f5f5 !important;
-}
+.mb-register-page #mbTable thead th:nth-child(6) { z-index: 12 !important; background: #f5f5f5 !important; }
 .mb-register-page #mbTable td:nth-child(6) .action-btns,
 .mb-register-page #mbTable td:nth-child(6) .ow-action-group {
   display: flex !important;
@@ -1592,6 +1383,7 @@ body { padding-bottom: 0 !important; }
 .mb-register-page #mbTable td:nth-child(6) .btn-edit,
 .mb-register-page #mbTable td:nth-child(6) .btn-delete {
   display: inline-flex !important;
+  box-sizing: border-box !important;
   flex: 0 0 18px !important;
   width: 18px !important;
   min-width: 18px !important;
@@ -1610,14 +1402,30 @@ body { padding-bottom: 0 !important; }
 .mb-register-page #mbTable td:nth-child(6) .btn-delete i,
 .mb-register-page #mbTable td:nth-child(6) .btn-edit svg,
 .mb-register-page #mbTable td:nth-child(6) .btn-delete svg {
+  display: inline-block !important;
   width: 11px !important;
   height: 11px !important;
   font-size: 11px !important;
+  line-height: 1 !important;
 }
+.mb-register-page #mbTable tbody tr:not(.total-row) { height: 23px !important; }
+.mb-register-page #mbTable tbody tr:not(.total-row) > td {
+  height: 23px !important;
+  min-height: 23px !important;
+  padding: 1px 4px !important;
+  line-height: 1.1 !important;
+  vertical-align: middle !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.mb-register-page #mbTable td:nth-child(6) { padding: 1px 3px !important; }
 
 @media (max-width: 380px) {
-  .mb-register-page .table-container.ow-table-wrap {
-    max-height: 326px !important;
-    height: 326px !important;
+  .mb-register-page .mb-entry-form-grid {
+    grid-template-rows: repeat(2, 41px) !important;
+    grid-auto-rows: 41px !important;
   }
+  .mb-register-page .mb-entry-slot-placeholder { height: 41px !important; }
+  .mb-register-page #mbTable { min-width: 620px !important; }
 }
