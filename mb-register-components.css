@@ -1203,7 +1203,7 @@ body { padding-bottom: 0 !important; }
 }
 
 /* ============================================================
-   V56 — M.B. Register authoritative layout rules
+   V56 baseline — M.B. Register authoritative layout rules
    One final block replaces the previous V51/V52/V55 override chain.
    ============================================================ */
 
@@ -1428,4 +1428,138 @@ body { padding-bottom: 0 !important; }
   }
   .mb-register-page .mb-entry-slot-placeholder { height: 41px !important; }
   .mb-register-page #mbTable { min-width: 620px !important; }
+}
+
+/* ============================================================
+   V57 — approved follow-up refinements
+   ============================================================ */
+/* Date field matches the same fixed control geometry; native date input remains tappable. */
+.mb-register-page .mb-entry-date-wrapper,
+.mb-register-page .mb-entry-field-date .mb-entry-date-input {
+  height: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
+}
+.mb-register-page .mb-entry-date-display {
+  inset-inline: 5px !important;
+  padding: 0 4px !important;
+}
+.mb-register-page .mb-entry-date-icon { display: none !important; }
+.mb-register-page .mb-entry-field-date .mb-entry-date-input { cursor: pointer !important; }
+
+/* Input completion states: only visible/required fields receive status colors. */
+.mb-register-page .mb-entry-field .form-control.is-field-complete,
+.mb-register-page .mb-entry-field .form-control.is-field-complete:focus {
+  border: 1.5px solid #218847 !important;
+  color: #176b36 !important;
+  box-shadow: 0 0 0 1px rgba(33,136,71,.08) !important;
+}
+.mb-register-page .mb-entry-field .form-control.is-field-missing,
+.mb-register-page .mb-entry-field .form-control.is-field-missing:focus,
+.mb-register-page .mb-entry-date-wrapper.is-field-missing {
+  border: 1.5px solid #d32f2f !important;
+  color: #b3261e !important;
+  box-shadow: 0 0 0 1px rgba(211,47,47,.07) !important;
+}
+.mb-register-page .mb-entry-date-wrapper.is-field-complete {
+  border: 1.5px solid #218847 !important;
+  color: #176b36 !important;
+}
+.mb-register-page .mb-entry-date-wrapper.is-field-missing .mb-entry-date-display { color: #c62828 !important; }
+
+/* Search input: ten digits remain visible, with clear control at the far right. */
+.mb-register-page .mb-entry-field-search .mb-entry-search-wrap .form-control {
+  padding-left: 34px !important;
+  padding-right: 34px !important;
+  text-align: left !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .15px;
+}
+.mb-register-page .mb-entry-search-clear {
+  position: absolute !important;
+  right: 5px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  z-index: 5 !important;
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: #687789 !important;
+  font-size: 20px !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.mb-register-page .mb-entry-search-clear[hidden] { display: none !important; }
+.mb-register-page #availableMBSearch.is-unavailable,
+.mb-register-page #availableMBSearch.is-unavailable::placeholder {
+  color: #c62828 !important;
+  -webkit-text-fill-color: #c62828 !important;
+  border-color: #d32f2f !important;
+  animation: mbSearchUnavailablePulse 1.15s ease-in-out infinite;
+}
+@keyframes mbSearchUnavailablePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .48; }
+}
+
+/* Office name suggestions: selectable list plus free typing. */
+.mb-register-page .mb-office-combo-host { position: relative !important; z-index: 30 !important; }
+.mb-register-page .mb-office-suggestions {
+  position: absolute !important;
+  top: calc(100% + 3px) !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 1000 !important;
+  max-height: 190px !important;
+  overflow-y: auto !important;
+  border: 1px solid #c8d2df !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  box-shadow: 0 5px 16px rgba(0,0,0,.18) !important;
+}
+.mb-register-page .mb-office-suggestions[hidden] { display: none !important; }
+.mb-register-page .mb-office-suggestion {
+  display: block !important;
+  width: 100% !important;
+  min-height: 38px !important;
+  padding: 8px 10px !important;
+  border: 0 !important;
+  border-bottom: 1px solid #edf0f3 !important;
+  background: #fff !important;
+  color: #263238 !important;
+  text-align: left !important;
+  font-size: 13px !important;
+}
+.mb-register-page .mb-office-suggestion:active { background: #eaf2ff !important; }
+
+/* Long details move slowly only when text exceeds the available cell width. */
+.mb-register-page #mbTable td:nth-child(5) { overflow: hidden !important; }
+.mb-register-page .mb-detail-marquee {
+  display: block !important;
+  width: 100% !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-align: left !important;
+}
+.mb-register-page .mb-detail-marquee-text { display: inline-block; min-width: 100%; }
+.mb-register-page .mb-detail-marquee.is-overflow .mb-detail-marquee-text {
+  min-width: max-content;
+  padding-left: 100%;
+  animation: mbDetailMarquee 18s linear infinite;
+}
+@keyframes mbDetailMarquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mb-register-page #availableMBSearch.is-unavailable,
+  .mb-register-page .mb-detail-marquee.is-overflow .mb-detail-marquee-text {
+    animation: none !important;
+  }
 }
