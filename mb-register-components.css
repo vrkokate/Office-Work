@@ -1508,35 +1508,142 @@ body { padding-bottom: 0 !important; }
   50% { opacity: .48; }
 }
 
-/* Office name suggestions: selectable list plus free typing. */
-.mb-register-page .mb-office-combo-host { position: relative !important; z-index: 30 !important; }
-.mb-register-page .mb-office-suggestions {
-  position: absolute !important;
-  top: calc(100% + 3px) !important;
-  left: 0 !important;
-  right: 0 !important;
-  z-index: 1000 !important;
-  max-height: 190px !important;
-  overflow-y: auto !important;
-  border: 1px solid #c8d2df !important;
-  border-radius: 8px !important;
-  background: #fff !important;
-  box-shadow: 0 5px 16px rgba(0,0,0,.18) !important;
+/* V66: Department-office picker. The option names are plain text rows,
+   not individual cards/buttons with their own background or border. */
+.mb-register-page .mb-office-picker-host {
+  position: relative !important;
+  z-index: 2 !important;
 }
-.mb-register-page .mb-office-suggestions[hidden] { display: none !important; }
-.mb-register-page .mb-office-suggestion {
+.mb-register-page .mb-office-picker-host input {
+  padding-right: 36px !important;
+}
+.mb-register-page .mb-office-picker-trigger {
+  position: absolute !important;
+  right: 5px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #315b48 !important;
+  font-size: 19px !important;
+  line-height: 1 !important;
+  z-index: 3 !important;
+}
+#mbOfficeNamePickerOverlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483200 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 16px !important;
+  background: rgba(0, 0, 0, .58) !important;
+  backdrop-filter: blur(3px) !important;
+  -webkit-backdrop-filter: blur(3px) !important;
+}
+#mbOfficeNamePickerOverlay[hidden] { display: none !important; }
+#mbOfficeNamePickerOverlay .mb-office-picker-dialog {
+  display: flex !important;
+  flex-direction: column !important;
+  width: min(92vw, 460px) !important;
+  max-height: min(72vh, 620px) !important;
+  overflow: hidden !important;
+  padding: 10px 0 12px !important;
+  border: 0 !important;
+  border-radius: 24px !important;
+  background: #302321 !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .28) !important;
+}
+#mbOfficeNamePickerOverlay .mb-office-picker-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding: 8px 20px 12px !important;
+}
+#mbOfficeNamePickerOverlay .mb-office-picker-header h3 {
+  margin: 0 !important;
+  color: #fff !important;
+  font-size: 19px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+}
+#mbOfficeNamePickerOverlay .mb-office-picker-close {
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  height: 40px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: rgba(255,255,255,.12) !important;
+  color: #fff !important;
+  font-size: 27px !important;
+  line-height: 1 !important;
+}
+#mbOfficeNamePickerOverlay .mb-office-picker-list {
+  min-height: 0 !important;
+  max-height: 54vh !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  padding: 2px 20px !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior: contain !important;
+  touch-action: pan-y !important;
+}
+#mbOfficeNamePickerOverlay .mb-office-picker-option {
   display: block !important;
   width: 100% !important;
-  min-height: 38px !important;
-  padding: 8px 10px !important;
+  min-height: 46px !important;
+  padding: 9px 0 !important;
+  margin: 0 !important;
   border: 0 !important;
-  border-bottom: 1px solid #edf0f3 !important;
-  background: #fff !important;
-  color: #263238 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #f7f2f0 !important;
   text-align: left !important;
-  font-size: 13px !important;
+  font-family: inherit !important;
+  font-size: 18px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  white-space: nowrap !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  -webkit-overflow-scrolling: touch !important;
 }
-.mb-register-page .mb-office-suggestion:active { background: #eaf2ff !important; }
+#mbOfficeNamePickerOverlay .mb-office-picker-option:active,
+#mbOfficeNamePickerOverlay .mb-office-picker-option[aria-selected="true"] {
+  background: transparent !important;
+  color: #9bf3a5 !important;
+}
+#mbOfficeNamePickerOverlay .mb-office-picker-manual {
+  display: block !important;
+  min-height: 44px !important;
+  margin: 6px 20px 0 !important;
+  padding: 8px 0 !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(255,255,255,.16) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #b9d9ff !important;
+  text-align: left !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+@media (max-width: 380px) {
+  #mbOfficeNamePickerOverlay .mb-office-picker-header h3 { font-size: 17px !important; }
+  #mbOfficeNamePickerOverlay .mb-office-picker-option { font-size: 16px !important; }
+}
 
 /* Long details move slowly only when text exceeds the available cell width. */
 .mb-register-page #mbTable td:nth-child(5) { overflow: hidden !important; }
