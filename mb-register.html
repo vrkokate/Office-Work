@@ -129,7 +129,6 @@
                     <label for="entryDate">दिनांक *</label>
                     <div class="mb-entry-date-wrapper">
                         <span id="entryDateDisplay" class="mb-entry-date-display is-placeholder">दिनांक निवडा</span>
-                        <i class="fa-regular fa-calendar-days mb-entry-date-icon" aria-hidden="true"></i>
                         <input type="date" id="entryDate" class="mb-entry-date-input" aria-label="दिनांक निवडा"
                                oninput="toggleEntryDateClass(this)" onchange="toggleEntryDateClass(this)">
                     </div>
@@ -140,8 +139,9 @@
                     <label for="availableMBSearch">M.B. क्रमांक शोधा</label>
                     <div class="mb-entry-search-wrap is-disabled" id="groupMBSearch">
                         <input type="search" id="availableMBSearch" class="form-control ow-field"
-                               placeholder="M.B. क्रमांक शोधा" oninput="renderTable()" autocomplete="off" disabled>
+                               placeholder="M.B. क्रमांक शोधा" oninput="handleMBSearchInput()" onblur="validateMBSearchAvailability()" autocomplete="off" disabled>
                         <i class="fa-solid fa-magnifying-glass mb-entry-search-icon" aria-hidden="true"></i>
+                        <button type="button" class="mb-entry-search-clear" id="clearMBSearch" aria-label="शोध पुसून टाका" title="Clear" onclick="clearMBSearch()">×</button>
                     </div>
                     <div id="mbSearchPlaceholder" class="mb-entry-search-placeholder">M.B. दिली निवडल्यावर शोधता येईल</div>
                 </section>
@@ -470,7 +470,16 @@
             const index = Number(checkbox.value);
             if (checkbox.checked) selectedMBIndexes.add(index);
             else selectedMBIndexes.delete(index);
+
+            // Checkbox निवडल्यानंतर शोध क्रमांक पुसा; निवडलेली नोंद कायम ठेवा.
+            const search = document.getElementById('availableMBSearch');
+            if (search && search.value) {
+                search.value = '';
+                search.classList.remove('is-unavailable');
+                renderTable();
+            }
             updateSelectedMBCount();
+            updateMBSearchClearButton();
         }
 
         function populateAvailableMBSelect(selectedSize) {
@@ -628,27 +637,136 @@
             const dataList = document.getElementById('previousNamesList');
             if (!dataList) return;
             dataList.innerHTML = '';
+            getPreviousOfficeNames().forEach(name => {
+                const option = document.createElement('option');
+                option.value = name;
+                dataList.appendChild(option);
+            });
+            setupOfficeNameCombobox('givenOffice');
+            setupOfficeNameCombobox('receivedOfficeInput');
+        }
 
+        function getPreviousOfficeNames() {
             const jeNames = new Set(jeRecords.map(normalizeJEName).filter(Boolean));
             const uniqueOffices = new Set();
-
             mbRecords.forEach(record => {
                 if (!record || typeof record !== 'object') return;
                 const name = String(record.detail || '').trim();
                 if (!name || name === 'भांडारपाल' || name === 'उपलब्ध') return;
-
                 const explicitOffice = record.sourceType === 'Office';
                 const legacyOffice = !record.sourceType && !jeNames.has(name);
                 if (explicitOffice || legacyOffice) uniqueOffices.add(name);
             });
+            return Array.from(uniqueOffices).sort((a, b) => a.localeCompare(b, 'mr'));
+        }
 
-            Array.from(uniqueOffices)
-                .sort((a, b) => a.localeCompare(b, 'mr'))
-                .forEach(name => {
-                    const option = document.createElement('option');
-                    option.value = name;
-                    dataList.appendChild(option);
+        // Android वर Datalist सूचना लपून राहू नयेत म्हणून हाताने टाइप करता येणारा Custom Dropdown.
+        function setupOfficeNameCombobox(inputId) {
+            const input = document.getElementById(inputId);
+            if (!input || input.dataset.officeComboReady === '1') return;
+            input.dataset.officeComboReady = '1';
+            const host = input.parentElement;
+            host.classList.add('mb-office-combo-host');
+            const menu = document.createElement('div');
+            menu.className = 'mb-office-suggestions';
+            menu.setAttribute('role', 'listbox');
+            menu.hidden = true;
+            host.appendChild(menu);
+
+            const close = () => { menu.hidden = true; };
+            const draw = () => {
+                const query = input.value.trim().toLocaleLowerCase();
+                const matches = getPreviousOfficeNames().filter(name => !query || name.toLocaleLowerCase().includes(query));
+                menu.innerHTML = '';
+                if (!matches.length) { close(); return; }
+                matches.forEach(name => {
+                    const option = document.createElement('button');
+                    option.type = 'button';
+                    option.className = 'mb-office-suggestion';
+                    option.setAttribute('role', 'option');
+                    option.textContent = name;
+                    option.addEventListener('pointerdown', event => event.preventDefault());
+                    option.addEventListener('click', () => {
+                        input.value = name;
+                        input.dispatchEvent(new Event('input', { bubbles: true }));
+                        close();
+                        updateFieldStatuses();
+                    });
+                    menu.appendChild(option);
                 });
+                menu.hidden = false;
+            };
+            input.addEventListener('focus', draw);
+            input.addEventListener('input', () => { draw(); updateFieldStatuses(); });
+            input.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
+            document.addEventListener('pointerdown', event => { if (!host.contains(event.target)) close(); });
+        }
+
+        function updateFieldStatuses() {
+            const ids = ['entryType', 'mbSize', 'givenToType', 'receivedType', 'givenJE', 'givenOffice',
+                'bhandarpalName', 'receivedFromType', 'receivedJE', 'receivedOfficeInput', 'entryDate'];
+            const activeFlow = Boolean(document.getElementById('entryType').value);
+            ids.forEach(id => {
+                const field = document.getElementById(id);
+                if (!field) return;
+                const group = field.closest('.form-group');
+                if (group && group.classList.contains('hidden')) {
+                    field.classList.remove('is-field-complete', 'is-field-missing');
+                    return;
+                }
+                const isDate = id === 'entryDate';
+                const required = ['entryType', 'mbSize', 'entryDate', 'givenToType', 'receivedType',
+                    'givenJE', 'givenOffice', 'bhandarpalName', 'receivedFromType', 'receivedJE', 'receivedOfficeInput'].includes(id);
+                const hasValue = Boolean(String(field.value || '').trim());
+                field.classList.toggle('is-field-complete', hasValue);
+                field.classList.toggle('is-field-missing', activeFlow && required && !hasValue && (!group || !group.classList.contains('hidden')));
+                if (isDate) {
+                    const wrapper = field.closest('.mb-entry-date-wrapper');
+                    if (wrapper) {
+                        wrapper.classList.toggle('is-field-complete', hasValue);
+                        wrapper.classList.toggle('is-field-missing', activeFlow && !hasValue);
+                    }
+                }
+            });
+        }
+
+        function handleMBSearchInput() {
+            const input = document.getElementById('availableMBSearch');
+            if (input) input.classList.remove('is-unavailable');
+            renderTable();
+            updateMBSearchClearButton();
+        }
+
+        function validateMBSearchAvailability() {
+            const input = document.getElementById('availableMBSearch');
+            if (!input) return;
+            const value = input.value.trim();
+            const available = value && mbRecords.some(record => String(record.mbNo || '').trim() === value);
+            input.classList.toggle('is-unavailable', Boolean(value) && !available);
+        }
+
+        function clearMBSearch() {
+            const input = document.getElementById('availableMBSearch');
+            if (!input) return;
+            input.value = '';
+            input.classList.remove('is-unavailable');
+            renderTable();
+            updateMBSearchClearButton();
+            input.focus();
+        }
+
+        function updateMBSearchClearButton() {
+            const input = document.getElementById('availableMBSearch');
+            const button = document.getElementById('clearMBSearch');
+            if (button && input) button.hidden = !input.value;
+        }
+
+        function setupDetailMarquees() {
+            document.querySelectorAll('#mbTableBody .mb-detail-marquee').forEach(box => {
+                const text = box.querySelector('.mb-detail-marquee-text');
+                if (text && text.scrollWidth > box.clientWidth + 2) box.classList.add('is-overflow');
+                else box.classList.remove('is-overflow');
+            });
         }
 
         // Render table text safely; this helper was missing in the previous update.
@@ -789,7 +907,7 @@
                     </td>
                     <td>${escapeMBText(formatDate(rec.date))}</td>
                     <td><b class="mb-register-number ${isMatch ? 'is-search-match' : ''}">${escapeMBText(mbNo)}</b></td>
-                    <td>${escapeMBText(rec.type || '')} (${escapeMBText(rec.detail || '')})</td>
+                    <td><div class="mb-detail-marquee" title="${escapeMBText((rec.type || '') + ' (' + (rec.detail || '') + ')')}"><span class="mb-detail-marquee-text">${escapeMBText((rec.type || '') + ' (' + (rec.detail || '') + ')')}</span></div></td>
                     <td>
                         <div class="action-btns ow-action-group">
                             <button class="btn-edit ow-button ow-button--success ow-button--compact" type="button" aria-label="Edit entry" title="Edit" onclick="editEntry(${index})"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
@@ -801,6 +919,8 @@
             });
             updateSelectedMBCount();
             updateMBTableViewportHeight();
+            requestAnimationFrame(setupDetailMarquees);
+            updateMBSearchClearButton();
         }
 
         function editEntry(index) {
@@ -953,6 +1073,16 @@
         updateEntryGridLayout();
         toggleEntryDateClass(document.getElementById('entryDate'));
         refreshSelectPlaceholderColors();
+        ['entryType','mbSize','givenToType','receivedType','givenJE','givenOffice','bhandarpalName',
+         'receivedFromType','receivedJE','receivedOfficeInput','entryDate'].forEach(id => {
+            const field = document.getElementById(id);
+            if (field) {
+                field.addEventListener('input', updateFieldStatuses);
+                field.addEventListener('change', updateFieldStatuses);
+            }
+        });
+        updateFieldStatuses();
+        updateMBSearchClearButton();
     };
     </script>
 </body>
