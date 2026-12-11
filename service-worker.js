@@ -3,11 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v57: MB register refinements, office-name suggestions,
- * field status, search validation and shared sticky navigation.
+ * Cache v58: MB search, field-state, marquee and fixed navigation refinements.
  * Network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-mb-register-final-v57';
+const CACHE_NAME = 'office-work-mb-register-final-v58';
 
 const APP_FILES = [
   './',
@@ -28,16 +27,12 @@ const APP_FILES = [
   './mb-bill-reg.html',
   './mb-add-entry.html',
   './pay-fixation.html',
-
-  /* Shared styles */
   './common.css',
   './common-nav.css',
   './common-navigation-table.css',
   './common-page.css',
   './common-components.css',
   './design-tokens.css',
-
-  /* Page component styles */
   './advanced-tools-components.css',
   './chat-components.css',
   './establishment-components.css',
@@ -54,14 +49,10 @@ const APP_FILES = [
   './pay-fixation-components.css',
   './profile-components.css',
   './user-management-components.css',
-
-  /* App scripts and manifest */
   './common.js',
   './app-shell.js',
   './manifest.webmanifest',
   './app-icon.svg',
-
-  /* Font Awesome 6.4.0 local assets */
   './all.min.css',
   './fa-solid-900.woff2',
   './fa-regular-400.woff2',
