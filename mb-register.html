@@ -82,11 +82,13 @@
                             <option value="चालू">चालू</option>
                         </select>
                     </div>
+                    <div class="mb-entry-slot-placeholder" id="routeFieldPlaceholder" aria-hidden="true">प्रकार निवडा</div>
                 </section>
 
                 <!-- ४. संबंधित नाव / M.B. क्रमांक आणि प्राप्तीची माहिती -->
                 <section class="mb-entry-field mb-entry-field-detail">
                     <label id="detailFieldLabel">JE / कार्यालयाचे नाव</label>
+                    <div class="mb-entry-slot-placeholder" id="detailFieldPlaceholder" aria-hidden="true">संबंधित माहिती</div>
                     <div class="mb-entry-detail-stack">
                         <div class="form-group hidden" id="groupGivenJE">
                             <select id="givenJE" class="form-control ow-field">
@@ -133,7 +135,7 @@
                     </div>
                 </section>
 
-                <!-- ६. M.B. क्रमांक शोधण्यासाठी दुर्बीण -->
+                <!-- ६. M.B. क्रमांक शोधण्यासाठी Magnifying Glass -->
                 <section class="mb-entry-field mb-entry-field-search">
                     <label for="availableMBSearch">M.B. क्रमांक शोधा</label>
                     <div class="mb-entry-search-wrap is-disabled" id="groupMBSearch">
@@ -302,20 +304,102 @@
             const grid = document.getElementById('mbEntryFormGrid');
             if (!grid) return;
 
+            const routeGroupIds = ['groupGivenTo', 'groupReceivedType'];
             const detailGroupIds = [
                 'groupGivenJE', 'groupGivenOffice', 'groupMBNo',
                 'groupBhandarpal', 'groupReceivedFromType',
                 'groupReceivedJE', 'groupReceivedOffice'
             ];
-            const detailIsVisible = detailGroupIds.some(id => {
+            const anyVisible = ids => ids.some(id => {
                 const el = document.getElementById(id);
                 return el && !el.classList.contains('hidden');
             });
+            const routeIsVisible = anyVisible(routeGroupIds);
+            const detailIsVisible = anyVisible(detailGroupIds);
 
-            // पाच जागा: पहिली ओळ ३; दुसरी ओळ दिनांक + दोन कॉलमचा सर्च.
-            // सहा जागा: दोन्ही ओळी प्रत्येकी ३; नाव/तपशील स्वतंत्र जागेत.
-            grid.classList.toggle('is-five-fields', !detailIsVisible);
-            grid.classList.toggle('is-six-fields', detailIsVisible);
+            // सर्व वेळ ६ स्लॉट्स: पहिली ओळ ३ आणि दुसरी ओळ ३.
+            // पर्यायी नियंत्रण निवडले नसेल तर त्याच जागी placeholder दिसतो.
+            grid.classList.remove('is-five-fields');
+            grid.classList.add('is-six-fields');
+
+            const routePlaceholder = document.getElementById('routeFieldPlaceholder');
+            const detailPlaceholder = document.getElementById('detailFieldPlaceholder');
+            const entryType = document.getElementById('entryType')?.value || '';
+            const givenTo = document.getElementById('givenToType')?.value || '';
+            const receivedType = document.getElementById('receivedType')?.value || '';
+            const receivedFrom = document.getElementById('receivedFromType')?.value || '';
+
+            if (routePlaceholder) {
+                routePlaceholder.classList.toggle('is-not-needed', routeIsVisible);
+                routePlaceholder.textContent = entryType === 'दिली'
+                    ? 'कुणाला दिली?'
+                    : entryType === 'मिळाली' ? 'प्राप्ती प्रकार' : 'प्रकार निवडा';
+            }
+            if (detailPlaceholder) {
+                detailPlaceholder.classList.toggle('is-not-needed', detailIsVisible);
+                if (entryType === 'दिली') {
+                    detailPlaceholder.textContent = givenTo ? 'नाव / कार्यालय' : 'नाव निवडा';
+                } else if (entryType === 'मिळाली') {
+                    detailPlaceholder.textContent = receivedType === 'चालू' && !receivedFrom
+                        ? 'प्राप्ती स्रोत निवडा'
+                        : 'M.B. / नाव माहिती';
+                } else {
+                    detailPlaceholder.textContent = 'संबंधित माहिती';
+                }
+            }
+        }
+
+        // टेबलमध्ये पहिल्या १० नोंदी पूर्ण दिसतील; ११ वी नोंद सुरू होण्यापूर्वी
+        // viewport संपेल. उंची अंदाजाने न ठेवता प्रत्यक्ष row geometry मोजली जाते.
+        function updateMBTableViewportHeight() {
+            const wrapper = document.querySelector('.mb-register-page .table-container.ow-table-wrap');
+            const table = document.getElementById('mbTable');
+            const tbody = document.getElementById('mbTableBody');
+            if (!wrapper || !table || !tbody) return;
+
+            wrapper.scrollTop = 0;
+            const wrapperRect = wrapper.getBoundingClientRect();
+            const rows = Array.from(tbody.rows).filter(row =>
+                !row.classList.contains('total-row') && !row.querySelector('.ow-empty-cell')
+            );
+            const spacingParts = getComputedStyle(table).borderSpacing.split(/\s+/);
+            const rowGap = Math.max(0, parseFloat(spacingParts[1] || spacingParts[0]) || 4);
+            let firstRowTop;
+            let rowStep;
+
+            if (rows.length) {
+                const firstRect = rows[0].getBoundingClientRect();
+                firstRowTop = firstRect.top - wrapperRect.top;
+                if (rows.length > 1) {
+                    const secondRect = rows[1].getBoundingClientRect();
+                    rowStep = secondRect.top - firstRect.top;
+                } else {
+                    rowStep = firstRect.height + rowGap;
+                }
+                if (rows.length > 10) {
+                    firstRowTop = rows[10].getBoundingClientRect().top - wrapperRect.top;
+                    rowStep = 0;
+                }
+            } else {
+                const headerRow = table.tHead && table.tHead.rows[0];
+                const headerBottom = headerRow
+                    ? headerRow.getBoundingClientRect().bottom - wrapperRect.top
+                    : 34;
+                firstRowTop = headerBottom + rowGap;
+                const defaultRowHeight = 23;
+                rowStep = defaultRowHeight + rowGap;
+            }
+
+            const targetHeight = rows.length > 10
+                ? firstRowTop
+                : firstRowTop + (10 * rowStep);
+            // 1px safety gap मुळे ११व्या ओळीची सीमा viewport मध्ये दिसत नाही.
+            const finalHeight = Math.max(220, Math.floor(targetHeight - 1));
+            wrapper.style.setProperty('box-sizing', 'border-box', 'important');
+            wrapper.style.setProperty('height', `${finalHeight}px`, 'important');
+            wrapper.style.setProperty('min-height', `${finalHeight}px`, 'important');
+            wrapper.style.setProperty('max-height', `${finalHeight}px`, 'important');
+            wrapper.dataset.visibleRecordLimit = '10';
         }
 
         function handleSizeChange() {
@@ -666,6 +750,7 @@
             tbody.innerHTML = '';
             if (!mbRecords.length) {
                 tbody.innerHTML = '<tr><td colspan="6" class="ow-empty-cell">कोणतीही नोंद उपलब्ध नाही.</td></tr>';
+                updateMBTableViewportHeight();
                 return;
             }
 
@@ -715,6 +800,7 @@
                 tbody.appendChild(tr);
             });
             updateSelectedMBCount();
+            updateMBTableViewportHeight();
         }
 
         function editEntry(index) {
@@ -859,6 +945,8 @@
             printWindow.focus();
             setTimeout(() => { printWindow.print(); printWindow.close(); }, 500);
         }
+
+        window.addEventListener('resize', updateMBTableViewportHeight, {passive: true});
 
         window.onload = async function () {
         await loadData();
