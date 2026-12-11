@@ -1,12 +1,11 @@
-
 'use strict';
 
 /*
  * Office Work PWA Service Worker
- * Cache v49: normal no-card M.B. fields, five/six-field two-row layout, restored saved-record rendering and visible compact Action column.
+ * Cache v51: serial plus sticky checkbox, half-width Action column with 46px stacked buttons, and six equal form slots.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-mb-register-recovery-uniform-v49';
+const CACHE_NAME = 'office-work-mb-register-sticky-checkbox-v51';
 
 const APP_FILES = [
   './',
