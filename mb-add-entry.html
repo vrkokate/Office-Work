@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="mr">
 <head>
+    <script src="common-notification.js"></script>
+
     <script src="auth-guard.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -185,7 +187,7 @@
                 populatePreviousOfficeNames();
             } catch (error) {
                 console.error('M.B. Add Entry data load failed:', error);
-                alert(owStorageErrorMessage(error));
+                owNotify(owStorageErrorMessage(error));
             }
         }
 
@@ -393,8 +395,8 @@
             const size = document.getElementById('mbSize').value;
             const editIndex = parseInt(document.getElementById('editIndex').value);
             const dateVal = document.getElementById('entryDate').value;
-            if (!dateVal) { alert('कृपया दिनांक निवडा!'); return; }
-            if (!type || !['लहान','मोठी'].includes(size)) { alert('कृपया नोंद प्रकार आणि M.B. आकार निवडा!'); return; }
+            if (!dateVal) { owNotify('कृपया दिनांक निवडा!'); return; }
+            if (!type || !['लहान','मोठी'].includes(size)) { owNotify('कृपया नोंद प्रकार आणि M.B. आकार निवडा!'); return; }
 
             let detail = '', sourceType = '';
             if (type === 'दिली') {
@@ -402,13 +404,13 @@
                 sourceType = givenTo;
                 if (givenTo === 'JE') detail = document.getElementById('givenJE').value;
                 else if (givenTo === 'Office') detail = document.getElementById('givenOffice').value.trim();
-                if (!givenTo || !detail) { alert('कुणाला दिली हे निवडा किंवा टाईप करा!'); return; }
+                if (!givenTo || !detail) { owNotify('कुणाला दिली हे निवडा किंवा टाईप करा!'); return; }
                 let indexes = editIndex !== -1 ? [editIndex] : Array.from(selectedMBIndexes);
-                if (!indexes.length) { alert('कृपया किमान एक उपलब्ध M.B. निवडा!'); return; }
+                if (!indexes.length) { owNotify('कृपया किमान एक उपलब्ध M.B. निवडा!'); return; }
                 const invalid = indexes.filter(i => !mbRecords[i] || mbRecords[i].size !== size ||
                     (i !== editIndex && mbRecords[i].type !== 'मिळाली') ||
                     (i === editIndex && !['मिळाली', 'दिली'].includes(mbRecords[i].type)));
-                if (invalid.length) { alert('निवडलेल्या M.B. पैकी काही आता उपलब्ध नाहीत. यादी पुन्हा तपासा.'); await loadData(); return; }
+                if (invalid.length) { owNotify('निवडलेल्या M.B. पैकी काही आता उपलब्ध नाहीत. यादी पुन्हा तपासा.'); await loadData(); return; }
                 const nextRecords = mbRecords.map((rec, i) => indexes.includes(i)
                     ? {...rec, type:'दिली', size, detail, sourceType, date:dateVal}
                     : rec);
@@ -417,27 +419,27 @@
                     mbRecords = nextRecords;
                     cancelEdit();
                     await loadData();
-                    alert(indexes.length + ' M.B. यशस्वीरित्या दिल्या.');
+                    owNotify(indexes.length + ' M.B. यशस्वीरित्या दिल्या.');
                 } catch (error) {
                     console.error('M.B. Add Entry save failed:', error);
-                    alert(owStorageErrorMessage(error));
+                    owNotify(owStorageErrorMessage(error));
                 }
                 return;
             }
 
             const mbNo = document.getElementById('mbNumberInput').value.trim();
-            if (!mbNo) { alert('कृपया M.B. क्रमांक टाका!'); return; }
-            if (mbRecords.some((r, i) => i !== editIndex && r.mbNo === mbNo)) { alert('हा M.B. क्रमांक आधीच नोंदवला आहे!'); return; }
+            if (!mbNo) { owNotify('कृपया M.B. क्रमांक टाका!'); return; }
+            if (mbRecords.some((r, i) => i !== editIndex && r.mbNo === mbNo)) { owNotify('हा M.B. क्रमांक आधीच नोंदवला आहे!'); return; }
             const recType = document.getElementById('receivedType').value;
             if (recType === 'नवीन') {
                 detail = document.getElementById('bhandarpalName').value.trim(); sourceType = 'Bhandarpal';
-                if (!detail) { alert('भांडारपाल यांचे नाव टाका!'); return; }
+                if (!detail) { owNotify('भांडारपाल यांचे नाव टाका!'); return; }
             } else if (recType === 'चालू') {
                 sourceType = document.getElementById('receivedFromType').value;
                 if (sourceType === 'JE') detail = document.getElementById('receivedJE').value;
                 else if (sourceType === 'Office') detail = document.getElementById('receivedOfficeInput').value.trim();
-                if (!sourceType || !detail) { alert('कोणाकडून मिळाली हे निवडा किंवा टाईप करा!'); return; }
-            } else { alert('कृपया नवीन / चालू निवडा!'); return; }
+                if (!sourceType || !detail) { owNotify('कोणाकडून मिळाली हे निवडा किंवा टाईप करा!'); return; }
+            } else { owNotify('कृपया नवीन / चालू निवडा!'); return; }
 
             const createdAtTime = editIndex !== -1 && mbRecords[editIndex].createdAt ? mbRecords[editIndex].createdAt : new Date().toISOString();
             const newRecord = {type, size, mbNo, detail, sourceType, date:dateVal, createdAt:createdAtTime};
@@ -450,7 +452,7 @@
                 await loadData();
             } catch (error) {
                 console.error('M.B. Add Entry save failed:', error);
-                alert(owStorageErrorMessage(error));
+                owNotify(owStorageErrorMessage(error));
             }
         }
 
@@ -617,14 +619,14 @@
                     await loadData();
                 } catch (error) {
                     console.error('M.B. Add Entry delete failed:', error);
-                    alert(owStorageErrorMessage(error));
+                    owNotify(owStorageErrorMessage(error));
                 }
             }
         });
 
         function printReport() {
             if (mbRecords.length === 0) {
-                alert('प्रिंट करण्यासाठी कोणतीही नोंद नाही!');
+                owNotify('प्रिंट करण्यासाठी कोणतीही नोंद नाही!');
                 return;
             }
 
@@ -637,7 +639,8 @@
                     table { width: 100%; border-collapse: collapse; margin-top: 20px; }
                     th, td { border: 1px solid #333; padding: 8px; text-align: left; }
                     th { background-color: #f2f2f2; }
-                </style></head><body>
+                </style><script src="common-notification.js"></script>
+</head><body>
                 <h2>मोजमाप पुस्तिका (M.B.) नोंदवही</h2>
                 <table><thead><tr><th>अ.क्र.</th><th>दिनांक</th><th>M.B. क्र.</th><th>तपशील</th></tr></thead><tbody>
             `;
