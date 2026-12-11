@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v45: correct active mb-register page, pinned MB header/tabs and responsive date/search controls.
+ * Cache v47: six-field M.B. register form, inline multi-select table search and half-width Action column.
  * network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-mb-fixed-layout-v45';
+const CACHE_NAME = 'office-work-mb-register-six-fields-v47';
 
 const APP_FILES = [
   './',
