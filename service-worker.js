@@ -3,10 +3,11 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v56: serial plus sticky checkbox, half-width Action column with 18px horizontal compact buttons, and six equal form slots.
- * network-first loading and cached offline fallbacks.
+ * Cache v57: MB register refinements, office-name suggestions,
+ * field status, search validation and shared sticky navigation.
+ * Network-first loading and cached offline fallbacks.
  */
-const CACHE_NAME = 'office-work-mb-register-final-v56';
+const CACHE_NAME = 'office-work-mb-register-final-v57';
 
 const APP_FILES = [
   './',
@@ -111,7 +112,9 @@ self.addEventListener('fetch', event => {
       .then(response => {
         if (response && response.ok) {
           const responseCopy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, responseCopy));
+          caches.open(CACHE_NAME).then(cache =>
+            cache.put(request, responseCopy)
+          );
         }
         return response;
       })
