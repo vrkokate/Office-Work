@@ -256,10 +256,11 @@
         }
 
         function showToast(msg, isError = false) {
-            let toast = document.getElementById("toast");
-            toast.innerText = msg;
-            toast.className = isError ? "show error" : "show";
-            setTimeout(function(){ toast.className = toast.className.replace("show", "").replace("error", ""); }, 2500);
+            if (typeof window.owNotify === 'function') {
+                window.owNotify(msg, isError ? undefined : 'success');
+                return;
+            }
+            console.warn('Global notification module is not available:', msg);
         }
 
         async function loadData() {
