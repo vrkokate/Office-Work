@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="mr">
 <head>
+  <script src="common-notification.js"></script>
+
     <script src="auth-guard.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
@@ -976,43 +978,12 @@
 
   let grSuccessToastTimer = 0;
   function showGRSuccessToast(message, actionButtonId) {
-    let overlay = $('grActionSuccessOverlay');
-    if (!overlay) {
-      overlay = document.createElement('div');
-      overlay.id = 'grActionSuccessOverlay';
-      overlay.className = 'gr-action-success-overlay';
-      overlay.hidden = true;
-      overlay.setAttribute('role', 'status');
-      overlay.setAttribute('aria-live', 'polite');
-
-      const card = document.createElement('div');
-      card.className = 'gr-action-success-card';
-      const iconNode = document.createElement('span');
-      iconNode.className = 'gr-action-success-icon';
-      iconNode.setAttribute('aria-hidden', 'true');
-      iconNode.textContent = '✓';
-      const messageNode = document.createElement('p');
-      messageNode.id = 'grActionSuccessMessage';
-      messageNode.className = 'gr-action-success-message';
-      card.appendChild(iconNode);
-      card.appendChild(messageNode);
-      overlay.appendChild(card);
-      document.body.appendChild(overlay);
-    }
     if (grSuccessToastTimer) window.clearTimeout(grSuccessToastTimer);
-
-    const messageNode = $('grActionSuccessMessage');
-    messageNode.textContent = message;
-    overlay.hidden = false;
-    overlay.style.display = 'flex';
-    overlay.style.visibility = 'visible';
-    overlay.style.pointerEvents = 'auto';
-
-    /* The centered popup stays for 3 seconds, then the Smart Action panel closes. */
+    if (typeof window.owNotify === 'function') {
+      window.owNotify(message, 'success');
+    }
+    // Keep the existing Smart Action behavior: close the action panel after the banner's 3-second life.
     grSuccessToastTimer = window.setTimeout(() => {
-      overlay.hidden = true;
-      overlay.style.display = 'none';
-      messageNode.textContent = '';
       grSuccessToastTimer = 0;
       closeAction();
     }, 3000);
