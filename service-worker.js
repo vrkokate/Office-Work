@@ -6,7 +6,7 @@
  * Cache v67: compact inline department-office name suggestions.
  * Native Android datalist popup removed from MB office-name fields.
  */
-const CACHE_NAME = 'office-work-global-notification-v67';
+const CACHE_NAME = 'office-work-global-notification-v68';
 
 const APP_FILES = [
   './',
