@@ -161,6 +161,7 @@
                             <th class="ow-text-center mb-register-select-head">निवड</th>
                             <th>दिनांक</th>
                             <th>M.B. क्र.</th>
+                            <th>आकार</th>
                             <th>तपशील</th>
                             <th class="ow-text-center">Action</th>
                         </tr>
@@ -920,7 +921,7 @@
                 });
                 if (invalid.length) { owNotify('निवडलेल्या M.B. पैकी काही आता उपलब्ध नाहीत. यादी पुन्हा तपासा.'); await loadData(); return; }
                 const nextRecords = mbRecords.map((rec, i) => indexes.includes(i)
-                    ? {...rec, type:'दिली', size, detail, sourceType, date:dateVal}
+                    ? {...rec, type:'दिली', size, detail, sourceType, date:dateVal, history:[...(Array.isArray(rec.history)?rec.history:[]), {action:'हस्तांतरण', from:rec.detail||'', fromType:rec.sourceType||'', to:detail, toType:sourceType, date:dateVal}]}
                     : rec);
                 try {
                     await owSetJSON('mb_records', nextRecords);
@@ -949,8 +950,10 @@
                 if (!sourceType || !detail) { owNotify('कोणाकडून मिळाली हे निवडा किंवा टाईप करा!'); return; }
             } else { owNotify('कृपया नवीन / चालू निवडा!'); return; }
 
-            const createdAtTime = editIndex !== -1 && mbRecords[editIndex].createdAt ? mbRecords[editIndex].createdAt : new Date().toISOString();
-            const newRecord = {type, size, mbNo, detail, sourceType, date:dateVal, createdAt:createdAtTime};
+            const previousRecord = editIndex !== -1 ? mbRecords[editIndex] : null;
+            const entryHistory = previousRecord && Array.isArray(previousRecord.history) ? previousRecord.history.slice() : [];
+            entryHistory.push({action: editIndex === -1 ? 'प्राप्ती नोंद' : 'नोंद दुरुस्ती', from: previousRecord ? (previousRecord.detail || '') : '', fromType: previousRecord ? (previousRecord.sourceType || '') : '', to: detail, toType: sourceType, date: dateVal});
+            const newRecord = {type, size, mbNo, detail, sourceType, date:dateVal, history:entryHistory};
             const nextRecords = mbRecords.slice();
             if (editIndex === -1) nextRecords.push(newRecord); else nextRecords[editIndex] = newRecord;
             try {
@@ -968,7 +971,7 @@
             const tbody = document.getElementById('mbTableBody');
             tbody.innerHTML = '';
             if (!mbRecords.length) {
-                tbody.innerHTML = '<tr><td colspan="6" class="ow-empty-cell">कोणतीही नोंद उपलब्ध नाही.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" class="ow-empty-cell">कोणतीही नोंद उपलब्ध नाही.</td></tr>';
                 updateMBTableViewportHeight();
                 return;
             }
@@ -1008,6 +1011,7 @@
                     </td>
                     <td>${escapeMBText(formatDate(rec.date))}</td>
                     <td><b class="mb-register-number ${isMatch ? 'is-search-match' : ''}">${escapeMBText(mbNo)}</b></td>
+                    <td class="mb-register-size-cell">${escapeMBText(rec.size || '—')}</td>
                     <td><div class="mb-detail-marquee" title="${escapeMBText((rec.type || '') + ' (' + (rec.detail || '') + ')')}"><span class="mb-detail-marquee-text">${escapeMBText((rec.type || '') + ' (' + (rec.detail || '') + ')')}</span></div></td>
                     <td>
                         <div class="action-btns ow-action-group">
