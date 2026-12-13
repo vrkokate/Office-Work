@@ -1,12 +1,11 @@
-
 'use strict';
 
 /*
  * Office Work PWA Service Worker
- * Cache v67: compact inline department-office name suggestions.
- * Native Android datalist popup removed from MB office-name fields.
+ * Cache v69: single M.B. master record, Admin selection rules,
+ * and separate transfer history.
  */
-const CACHE_NAME = 'office-work-global-notification-v68';
+const CACHE_NAME = 'office-work-global-notification-mb-ledger-v70';
 
 const APP_FILES = [
   './',
@@ -50,6 +49,7 @@ const APP_FILES = [
   './profile-components.css',
   './user-management-components.css',
   './common.js',
+  './mb-transfer-enhancements.js',
   './common-notification.js',
   './app-shell.js',
   './manifest.webmanifest',
