@@ -404,7 +404,7 @@
                         <select id="transferJE" class="form-control"></select>
                     </div>
                     <div class="form-group ow-mbd-inline-12" id="transferOfficeDiv">
-                        <input type="text" id="transferOfficeName" class="form-control" list="previousNamesList" placeholder="कार्यालयाचे नाव टाका">
+                        <select id="transferOfficeName" class="form-control"><option value="">-- संबंधित पूर्वीचे कार्यालय निवडा --</option></select>
                     </div>
                     
                     <div class="table-container ow-mbd-inline-23">
@@ -455,10 +455,13 @@
     <div id="toast">यशस्वी!</div>
 
     <script src="common.js"></script>
+    <script src="mb-transfer-enhancements.js"></script>
     <script>
         checkAuth();
-        let mbRecords = [];
-        let jeRecords = [];
+        window.mbRecords = [];
+        window.jeRecords = [];
+        let mbRecords = window.mbRecords;
+        let jeRecords = window.jeRecords;
         let currentActiveMB = '';
         let currentActivePerson = '';
         
@@ -508,7 +511,9 @@
                     owGetJSON('mb_records', [])
                 ]);
                 jeRecords = Array.isArray(values[0]) ? values[0] : [];
+                window.jeRecords = jeRecords;
                 mbRecords = Array.isArray(values[1]) ? values[1] : [];
+                window.mbRecords = mbRecords;
 
                 mbRecords.forEach(rec => {
                     if (rec && !rec.mbNo) rec.mbNo = "अज्ञात-" + Math.floor(Math.random() * 1000);
@@ -963,6 +968,7 @@
         }
 
         function setupBulkTransfer() {
+            populateTransferOfficeOptions();
             let tDate = document.getElementById('transferDateInput');
             tDate.value = new Date().toISOString().split('T')[0];
             toggleDateClass(tDate);
@@ -993,6 +999,7 @@
             } else if(type === 'Office') {
                 document.getElementById('transferJeDiv').style.display = 'none';
                 document.getElementById('transferOfficeDiv').style.display = 'block';
+                populateTransferOfficeOptions();
             } else {
                 document.getElementById('transferJeDiv').style.display = 'none';
                 document.getElementById('transferOfficeDiv').style.display = 'none';
@@ -1026,7 +1033,7 @@
             showConfirm(`तुम्हाला नक्की ${selected.length} M.B. ${finalTarget} यांना द्यायच्या आहेत का?`, async () => {
                 const selectedSet = new Set(selected);
                 const nextRecords = mbRecords.map((rec, idx) => selectedSet.has(idx)
-                    ? { ...rec, type: 'दिली', detail: finalTarget, sourceType: targetType, date: dateVal }
+                    ? { ...rec, type: 'दिली', detail: finalTarget, sourceType: targetType, date: dateVal, history: [...(Array.isArray(rec.history) ? rec.history : []), { action: 'हस्तांतरण', from: rec.detail || '', fromType: rec.sourceType || '', to: finalTarget, toType: targetType, date: dateVal }] }
                     : rec);
                 await owSetJSON('mb_records', nextRecords);
                 mbRecords = nextRecords;
