@@ -5,7 +5,7 @@
  * Office Work PWA Service Worker
  * Cache v71: revised M.B. holder status PDF report layout.
  */
-const CACHE_NAME = 'office-work-global-notification-mb-ledger-v71';
+const CACHE_NAME = 'office-work-global-notification-med-bill-v72';
 
 const APP_FILES = [
   './',
@@ -26,6 +26,7 @@ const APP_FILES = [
   './mb-bill-reg.html',
   './mb-add-entry.html',
   './pay-fixation.html',
+  './med-bill.html',
   './common.css',
   './common-nav.css',
   './common-navigation-table.css',
