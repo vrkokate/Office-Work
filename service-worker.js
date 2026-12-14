@@ -1,11 +1,11 @@
+
 'use strict';
 
 /*
  * Office Work PWA Service Worker
- * Cache v69: single M.B. master record, Admin selection rules,
- * and separate transfer history.
+ * Cache v71: revised M.B. holder status PDF report layout.
  */
-const CACHE_NAME = 'office-work-global-notification-mb-ledger-v70';
+const CACHE_NAME = 'office-work-global-notification-mb-ledger-v71';
 
 const APP_FILES = [
   './',
