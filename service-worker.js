@@ -3,9 +3,9 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v71: revised M.B. holder status PDF report layout.
+ * Cache v75: Med. Bill single header, New home, sequential tabs and record list.
  */
-const CACHE_NAME = 'office-work-global-notification-med-bill-v74';
+const CACHE_NAME = 'office-work-global-notification-med-bill-v75';
 
 const APP_FILES = [
   './',
