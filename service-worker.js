@@ -5,7 +5,7 @@
  * Office Work PWA Service Worker
  * Cache v71: revised M.B. holder status PDF report layout.
  */
-const CACHE_NAME = 'office-work-global-notification-med-bill-v72';
+const CACHE_NAME = 'office-work-global-notification-med-bill-v73';
 
 const APP_FILES = [
   './',
@@ -112,7 +112,7 @@ self.addEventListener('fetch', event => {
         return response;
       })
       .catch(async () => {
-        const cached = await caches.match(request);
+        const cached = await caches.match(request, { ignoreSearch: true });
         if (cached) return cached;
 
         if (request.mode === 'navigate') {
