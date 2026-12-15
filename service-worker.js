@@ -1,10 +1,11 @@
+
 'use strict';
 
 /*
  * Office Work PWA Service Worker
- * Cache v76
+ * Cache v77
  */
-const CACHE_NAME = 'office-work-global-notification-med-bill-v76';
+const CACHE_NAME = 'office-work-global-notification-med-bill-v77';
 
 const APP_FILES = [
   './',
