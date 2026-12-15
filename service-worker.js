@@ -1,11 +1,10 @@
-
 'use strict';
 
 /*
  * Office Work PWA Service Worker
- * Cache v75: Med. Bill single header, New home, sequential tabs and record list.
+ * Cache v76
  */
-const CACHE_NAME = 'office-work-global-notification-med-bill-v75';
+const CACHE_NAME = 'office-work-global-notification-med-bill-v76';
 
 const APP_FILES = [
   './',
@@ -115,7 +114,10 @@ self.addEventListener('fetch', event => {
         return response;
       })
       .catch(async () => {
-        const cached = await caches.match(request, { ignoreSearch: true });
+        const cached = await caches.match(request, {
+          ignoreSearch: true
+        });
+
         if (cached) return cached;
 
         if (request.mode === 'navigate') {
