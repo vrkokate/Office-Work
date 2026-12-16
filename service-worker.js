@@ -3,9 +3,9 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v81
+ * Cache v82
  */
-const CACHE_NAME = 'office-work-global-notification-med-bill-v81';
+const CACHE_NAME = 'office-work-global-notification-med-bill-v82';
 
 const APP_FILES = [
   './',
