@@ -3,9 +3,9 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v81
+ * Cache v87: restored finalized Bill Register component stylesheet.
  */
-const CACHE_NAME = 'office-work-cache-v86';
+const CACHE_NAME = 'office-work-cache-v87';
 
 const APP_FILES = [
   './',
@@ -30,6 +30,7 @@ const APP_FILES = [
   './med-bill-data.js',
   './med-bill-storage.js',
   './med-bill-utils.js',
+  './mb-bill-reg-components.css',
   './common.css',
   './common-nav.css',
   './common-navigation-table.css',
