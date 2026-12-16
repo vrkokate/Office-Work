@@ -71,13 +71,19 @@ body{background:var(--mb-page);color:#212121;font-family:"Noto Sans Devanagari",
 .field.name-combo{grid-column:1/-1}
 .field .name-prefix,.field .name-entry{width:100%;min-width:0;height:26px;padding:2px 7px;border:1px solid #D9DEE5;border-radius:10px;font-size:14px;background:#fff;color:#212121}
 .field .name-prefix{padding-inline:5px}
-.field.marquee-field{position:relative;min-width:0;overflow:hidden}
-.field.marquee-field input{position:relative;z-index:1;background:transparent}.field.marquee-field input::placeholder{color:transparent}.field.marquee-field:focus-within input::placeholder{color:#858b94}
-.field.marquee-field::before{content:attr(data-placeholder);position:absolute;left:10px;right:10px;top:50%;transform:translateY(-50%);color:#858b94;opacity:1;white-space:nowrap;overflow:hidden;pointer-events:none;display:none;z-index:2}
-.field.marquee-field.marquee-active::before{display:block;width:max-content;right:auto;animation:owPlaceholderMarquee 12s linear infinite}
-.field.marquee-field:focus-within::before{display:none}
-.field.marquee-field.has-value::before{display:none}
-@keyframes owPlaceholderMarquee{0%{transform:translate(0,-50%)}100%{transform:translate(-45%,-50%)}}
+.field.marquee-field{position:relative;min-width:0;max-width:100%;overflow:hidden}
+.field.marquee-field input{position:relative;z-index:1;background:#fff;min-width:0;max-width:100%;width:100%;padding-left:10px;padding-right:10px;box-sizing:border-box;text-align:left;direction:ltr}
+.field.marquee-field input::placeholder{color:#858b94;opacity:1;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.field.marquee-field:focus-within input::placeholder{color:#858b94}
+.field.marquee-field::before{display:none!important}
+/* Validation state: filled fields green; missing fields blink red after Save/Update attempt. */
+.field.mb-valid input,.field.mb-valid select,.field.mb-valid textarea,.ow-row-field.mb-valid input,.ow-row-field.mb-valid select,.ow-row-field.mb-valid textarea{border:1.7px solid #2E7D32!important;color:#2E7D32!important}
+.field.mb-invalid input,.field.mb-invalid select,.field.mb-invalid textarea,.ow-row-field.mb-invalid input,.ow-row-field.mb-invalid select,.ow-row-field.mb-invalid textarea{border:2px solid #D32F2F!important;color:#D32F2F!important;animation:mbInvalidBlink .85s ease-in-out infinite}
+@keyframes mbInvalidBlink{0%,100%{border-color:#D32F2F;color:#D32F2F}50%{border-color:#ff8a80;color:#D32F2F}}
+.field.mb-valid .name-prefix,.field.mb-valid .name-entry{border-color:#2E7D32!important;color:#2E7D32!important}
+.field.mb-invalid .name-prefix,.field.mb-invalid .name-entry{border-color:#D32F2F!important;color:#D32F2F!important;animation:mbInvalidBlink .85s ease-in-out infinite}
+.field input, .field select, .field textarea{max-width:100%;box-sizing:border-box}
+.field.marquee-field input::placeholder{direction:ltr;text-align:left}
 .record-open-name{color:#0D47A1;font-weight:700;text-decoration:none;cursor:pointer}.record-open-name:focus,.record-open-name:hover{text-decoration:underline}
 .records-wide{min-width:760px;width:100%}.record-columns,.record-item{display:grid;grid-template-columns:54px minmax(180px,1.5fr) minmax(115px,1fr) minmax(170px,1.35fr) minmax(105px,.9fr) 54px;gap:8px;align-items:center}
 .record-columns{padding:0 12px 8px}.record-head{font-size:12px;font-weight:700;color:#64748b;text-align:center;white-space:nowrap}.record-list{display:grid;gap:4px;margin:0}.record-item{padding:8px 12px;border:1px solid #D9DEE5;border-radius:10px;background:#fff;min-height:58px;box-shadow:0 1px 3px rgba(15,23,42,.04)}.record-cell{min-width:0;font-size:13px;overflow-wrap:anywhere;color:#334155}.record-open{width:100%;text-align:left;border:0;background:transparent;color:#0D47A1;font-weight:700;padding:2px;line-height:1.35}.record-open small{display:block;color:#6C757D;font-size:11px;font-weight:600;margin-top:2px}.record-pdf{width:42px;height:42px;border:0;background:transparent;color:#c62828;border-radius:0;display:flex;align-items:center;justify-content:center;font-size:27px;padding:0}.record-pdf i{color:#c62828}
@@ -113,7 +119,7 @@ body{background:var(--mb-page);color:#212121;font-family:"Noto Sans Devanagari",
 }
 
 @media print{body{background:#fff}.top-header,.tabs,.actions,.no-print,.page-actions{display:none!important}.wrap{max-width:none;margin:0;padding:0;overflow:visible}.panel{box-shadow:none;border:0;border-radius:0;break-inside:avoid;padding:8px 0}.print-page{break-after:page}.print-page:last-child{break-after:auto}.print-table{min-width:0}th,td{font-size:10pt;padding:5px}.print-title{text-align:center;font-size:18pt;margin:10px 0}.print-sub{text-align:center;font-size:12pt;margin-bottom:12px}}
-/* v85: floating-label visibility and compact, aligned saved-record actions */
+/* v86: safe placeholder alignment and mandatory-field validation states */
 .field.marquee-field{overflow:visible}
 .field.marquee-field::before{max-width:calc(100% - 20px)}
 .field .ow-floating-label{z-index:20;top:-8px}
@@ -279,7 +285,28 @@ function showActivePage(){
 function proposalUrl(tab){return `med-bill.html?new=1&tab=${encodeURIComponent(tab)}${editingId?'&edit='+encodeURIComponent(editingId):''}`;}
 function goTab(id){if(!sections.some(x=>x.id===id))return;readUI();activeTab=id;history.replaceState(null,'',proposalUrl(id));renderTabs();showActivePage();}
 function startNewProposal(){editingId=null;viewOnly=false;localStorage.removeItem(DRAFT_EDIT_ID_KEY);data=blank();localStorage.setItem(KEY,JSON.stringify(data));document.getElementById('basicFields').innerHTML=fields.map(fieldHTML).join('');addDataLists();refreshPlaceholderMarquees();document.getElementById('certFields').innerHTML=certs.map((c,i)=>`<label class="field"><span><input type="checkbox" data-cert="${i}"> ${esc(c)}</span></label>`).join('');renderRows();renderTotals();syncSaveLabels();document.getElementById('homeView').classList.add('hidden');document.getElementById('entryView').classList.remove('hidden');document.getElementById('tabs').classList.remove('hidden');activeTab='data';completedTabs.clear();renderTabs();showActivePage();history.replaceState(null,'','med-bill.html?new=1&tab=data');}
-function saveCurrentTab(){saveData(false);completedTabs.add(activeTab);const idx=sections.findIndex(x=>x.id===activeTab);if(idx<sections.length-1){activeTab=sections[idx+1].id;history.replaceState(null,'',proposalUrl(activeTab));renderTabs();showActivePage();}else{renderTabs();document.getElementById('saveStatus').textContent='सर्व विभाग जतन झाले. अंतिम Save करून प्रस्ताव नोंदवा.';}}
+function fieldControls(box){return [...box.querySelectorAll('input:not([type=checkbox]):not([type=button]),select,textarea')];}
+function fieldHasValue(el){return String(el.value??'').trim()!=='';}
+function validatePanel(panel){
+ if(!panel)return true;let firstInvalid=null;
+ panel.querySelectorAll('.field,.ow-row-field').forEach(box=>{
+  const controls=fieldControls(box);if(!controls.length)return;
+  const ok=controls.every(fieldHasValue);box.classList.toggle('mb-valid',ok);box.classList.toggle('mb-invalid',!ok);
+  if(!ok&&!firstInvalid)firstInvalid=controls.find(x=>!fieldHasValue(x));
+ });
+ if(firstInvalid){firstInvalid.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});try{firstInvalid.focus({preventScroll:true})}catch(e){firstInvalid.focus()}return false;}
+ return true;
+}
+function validateAllPanels(){let valid=true,first=null;
+ document.querySelectorAll('#entryView [data-page-panel]').forEach(panel=>{
+  if(panel.dataset.pagePanel==='certs'||panel.dataset.pagePanel==='totals')return;
+  const ok=validatePanel(panel);if(!ok){valid=false;if(!first)first=panel;}
+ });
+ if(!valid&&first){activeTab=first.dataset.pagePanel;renderTabs();showActivePage();}
+ return valid;
+}
+function refreshFieldValidation(el){if(el.matches('input[type=checkbox],input[type=button],button'))return;const box=el.closest('.field,.ow-row-field');if(!box)return;if(fieldHasValue(el)){const controls=fieldControls(box);if(controls.every(fieldHasValue)){box.classList.remove('mb-invalid');box.classList.add('mb-valid');}else{box.classList.remove('mb-valid');}}else{box.classList.remove('mb-valid');if(box.classList.contains('mb-invalid'))box.classList.add('mb-invalid');}}
+function saveCurrentTab(){const panel=document.querySelector(`[data-page-panel="${activeTab}"]`);if(!validatePanel(panel)){if(typeof owNotify==='function')owNotify('कृपया लाल रंगात दिसणारे सर्व रकाने भरा.','error');return;}saveData(false);completedTabs.add(activeTab);const idx=sections.findIndex(x=>x.id===activeTab);if(idx<sections.length-1){activeTab=sections[idx+1].id;history.replaceState(null,'',proposalUrl(activeTab));renderTabs();showActivePage();}else{renderTabs();document.getElementById('saveStatus').textContent='सर्व विभाग जतन झाले. अंतिम Save करून प्रस्ताव नोंदवा.';}}
 
 function clearCurrentPage(){
  const page=sections.some(x=>x.id===activeTab)?activeTab:'data';
@@ -316,7 +343,7 @@ function readUI(){document.querySelectorAll('[data-basic]').forEach(x=>data.basi
 function totals(){let hospital=data.formD.reduce((s,r)=>s+(Number(r.amount)||calc(r.rate,r.days)),0);let med=data.medicine.reduce((s,r)=>s+(Number(r.amount)||0),0);let non=data.nonpay.reduce((s,r)=>s+(Number(r.amount)||0),0);let stay=data.stay.reduce((s,r)=>s+(Number(r.amount)||calc(r.rate,r.days)),0);let gross=hospital+med;let net=gross-non;let pct=Math.max(0,Math.min(100,Number(data.basic.percentage)||100));let eligible=net*pct/100;return {hospital,med,non,stay,gross,net,pct,eligible,total:eligible+stay}}
 function renderTotals(){let t=totals();document.getElementById('totals').innerHTML=Object.entries({'Form D खर्च':t.hospital,'औषधांचा खर्च':t.med,'एकूण खर्च':t.gross,'ना-देय खर्च':t.non,'प्रत्यक्ष खर्च':t.net,'अनुज्ञेय औषधोपचार खर्च':t.eligible,'वास्तव्य खर्च':t.stay,'एकूण अनुज्ञेय रक्कम':t.total}).map(([k,v])=>`<div class="chip">${k}: ₹${v.toFixed(2)}</div>`).join('')}
 function saveData(show=false){readUI();rememberSuggestions();localStorage.setItem(KEY,JSON.stringify(data));if(editingId&&!viewOnly)localStorage.setItem(DRAFT_EDIT_ID_KEY,String(editingId));renderTotals();const status=document.getElementById('saveStatus');if(status)status.textContent='जतन: '+new Date().toLocaleTimeString('en-IN');if(show&&typeof owNotify==='function')owNotify('Med. Bill माहिती या उपकरणात जतन झाली.');}
-document.addEventListener('input',e=>{if(e.target.matches('[data-date-field]')){formatDateTyping(e.target);}if(e.target.matches('[data-basic],[data-type],[data-cert]')){if(e.target.dataset.type==='formD'||e.target.dataset.type==='stay'){let r=data[e.target.dataset.type][+e.target.dataset.index];if(r){r[e.target.dataset.key]=e.target.value;if(['rate','days'].includes(e.target.dataset.key)){r.amount=calc(r.rate,r.days);renderRows()}}}saveData();refreshPlaceholderMarquees();refreshFloatingLabels();}});document.addEventListener('focusin',e=>{if(e.target.matches('#basicFields input, .ow-row-field input, .ow-row-field textarea'))refreshFloatingLabels();});document.addEventListener('focusout',e=>{if(e.target.matches('#basicFields input, .ow-row-field input, .ow-row-field textarea'))requestAnimationFrame(refreshFloatingLabels);});document.addEventListener('blur',e=>{if(e.target.matches('[data-date-field]')){e.target.value=formatDate(e.target.value);saveData();}refreshPlaceholderMarquees();refreshFloatingLabels();},true);document.addEventListener('change',e=>{if(e.target.matches('[data-basic],[data-type],[data-cert]')){if(e.target.dataset.basic==='patientRelation' && e.target.value==='स्वतः'){data.basic.patient=data.basic.employee||'';data.basic.patientPrefix=data.basic.employeePrefix||'';const name=document.querySelector('[data-basic="patient"]');const prefix=document.querySelector('[data-basic="patientPrefix"]');if(name)name.value=data.basic.patient;if(prefix)prefix.value=data.basic.patientPrefix;}saveData();refreshPlaceholderMarquees();refreshFloatingLabels();}});
+document.addEventListener('input',e=>{if(e.target.matches('[data-date-field]')){formatDateTyping(e.target);}if(e.target.matches('[data-basic],[data-type],[data-cert]')){if(e.target.dataset.type==='formD'||e.target.dataset.type==='stay'){let r=data[e.target.dataset.type][+e.target.dataset.index];if(r){r[e.target.dataset.key]=e.target.value;if(['rate','days'].includes(e.target.dataset.key)){r.amount=calc(r.rate,r.days);renderRows()}}}saveData();refreshPlaceholderMarquees();refreshFloatingLabels();refreshFieldValidation(e.target);}});document.addEventListener('focusin',e=>{if(e.target.matches('#basicFields input, .ow-row-field input, .ow-row-field textarea'))refreshFloatingLabels();});document.addEventListener('focusout',e=>{if(e.target.matches('#basicFields input, .ow-row-field input, .ow-row-field textarea'))requestAnimationFrame(refreshFloatingLabels);});document.addEventListener('blur',e=>{if(e.target.matches('[data-date-field]')){e.target.value=formatDate(e.target.value);saveData();}refreshPlaceholderMarquees();refreshFloatingLabels();},true);document.addEventListener('change',e=>{if(e.target.matches('[data-basic],[data-type],[data-cert]')){if(e.target.dataset.basic==='patientRelation' && e.target.value==='स्वतः'){data.basic.patient=data.basic.employee||'';data.basic.patientPrefix=data.basic.employeePrefix||'';const name=document.querySelector('[data-basic="patient"]');const prefix=document.querySelector('[data-basic="patientPrefix"]');if(name)name.value=data.basic.patient;if(prefix)prefix.value=data.basic.patientPrefix;}saveData();refreshPlaceholderMarquees();refreshFloatingLabels();refreshFieldValidation(e.target);}});
 function exportJSON(){saveData();let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Med-Bill-Backup.json';a.click();URL.revokeObjectURL(a.href)}function clearProposal(){if(confirm('सध्याचा प्रस्ताव साफ करून नवीन प्रस्ताव सुरू करायचा का? आधी बॅकअप घ्या.')){data=blank();localStorage.removeItem(KEY);location.reload()}}
 function tablePrint(title,headers,rows){return `<h3>${title}</h3><table class="print-table"><thead><tr>${headers.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
 function splitHonorific(value){return parseLegacyPerson(value);}
@@ -402,6 +429,7 @@ function renderRecords(){
 }
 function installRecordActions(){const tbody=document.getElementById('homeRecords');if(!tbody||tbody.dataset.actionsInstalled==='true')return;tbody.dataset.actionsInstalled='true';tbody.addEventListener('click',event=>{const button=event.target.closest('[data-record-action][data-record-id]');if(!button||!tbody.contains(button))return;event.preventDefault();event.stopPropagation();const id=button.dataset.recordId;switch(button.dataset.recordAction){case 'pdf':printSavedRecord(id);break;case 'view':viewSavedRecord(id);break;case 'edit':editSavedRecord(id);break;case 'delete':deleteSavedRecord(id);break;}});}
 function saveFinalProposal(){
+ if(!validateAllPanels()){if(typeof owNotify==='function')owNotify('कृपया प्रत्येक टॅबमधील लाल रंगात दिसणारे सर्व रकाने भरा.','error');return;}
  saveData();const rs=getRecords();const id=editingId||('MB'+Date.now());
  const stored=normalizeProposal(data);const rec={id,data:JSON.parse(JSON.stringify(stored)),basic:JSON.parse(JSON.stringify(stored.basic)),savedAt:new Date().toLocaleString('en-IN')};
  const at=rs.findIndex(x=>String(x.id)===String(id));if(at>=0)rs[at]=rec;else rs.push(rec);
