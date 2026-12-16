@@ -1,10 +1,198 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Med. Bill – वैद्यकीय प्रतिपूर्ती</title>
+<script src="common-notification.js"></script><script src="app-shell.js" defer></script>
+<link rel="stylesheet" href="all.min.css"><link rel="stylesheet" href="common-page.css"><link rel="stylesheet" href="common-navigation-table.css"><link rel="stylesheet" href="design-tokens.css"><link rel="stylesheet" href="common-components.css">
+<style>
+:root{--mb-blue:#0D47A1;--mb-blue-dark:#083578;--mb-page:#F0F2F5;--mb-line:#D9DEE5}
+*{box-sizing:border-box}
+html,body{width:100%;max-width:100%;margin:0;overflow-x:hidden}
+body{background:var(--mb-page);color:#212121;font-family:"Noto Sans Devanagari","Nirmala UI","Segoe UI",Arial,sans-serif}
+.top-header{height:56px;min-height:56px;display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:8px;padding:4px 8px;margin:0;background:#0D47A1;color:#fff;position:sticky;top:0;z-index:1100;box-shadow:0 2px 10px rgba(0,0,0,.14)}
+.back-btn,.home-icon{width:48px;height:48px;min-width:48px;display:flex;align-items:center;justify-content:center;color:#fff!important;text-decoration:none;font-size:28px;background:transparent;border:0;border-radius:6px}
+.back-btn i,.home-icon i{font-size:28px;color:#fff!important;line-height:1}
+.header-title{min-width:0;margin:0 4px;text-align:center;font-size:clamp(14px,4vw,18px);font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrap{width:100%;max-width:1000px;margin:14px auto;padding:0 14px 90px;overflow-x:clip}
+.tabs{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:5px 2px 7px;scrollbar-width:thin;scroll-behavior:smooth;overscroll-behavior-x:contain;position:sticky;top:56px;z-index:1000;background:var(--mb-page)}
+.tab{flex:0 0 auto;min-width:86px;height:32px;padding:3px 12px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #D9DEE5;background:#fff;color:#24446f;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap}
+.tab.active{background:#0D47A1;color:#fff;border-color:#0D47A1}.tab.saved{background:#2E7D32;color:#fff;border-color:#2E7D32}
+.panel{background:#fff;border:1px solid #D9DEE5;border-radius:12px;padding:14px;margin:10px 0;box-shadow:0 2px 8px rgba(15,23,42,.06)}.panel h2{display:none}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.grid .field{grid-column:1/-1}.grid .field.date-pair,.grid .field.compact-half{grid-column:span 3}.grid .field.compact-third{grid-column:span 2}.field label{display:none}
+.field input,.field select,.field textarea{width:100%;height:46px;padding:7px 10px;border:1px solid #D9DEE5;border-radius:10px;font-size:14px;background:#fff;color:#212121;min-width:0}
+.field input::placeholder,.field textarea::placeholder{color:#858b94;opacity:1}.field select:invalid{color:#858b94}.field textarea{height:auto;min-height:54px}.wide{grid-column:1/-1}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.btn{min-height:46px;border:0;border-radius:9px;padding:10px 16px;font-weight:700;background:#0D47A1;color:#fff}.btn.secondary{background:#e8eef8;color:#17365f}.btn.danger{background:#D32F2F}.muted{color:#6C757D;font-size:12px}
+.tablewrap{overflow:auto;max-width:100%;overscroll-behavior-x:contain}table{width:100%;border-collapse:collapse;min-width:650px}th,td{border:1px solid #D9DEE5;padding:7px;text-align:left;font-size:13px}th{background:#eaf1fb}td input{width:100%;min-width:75px;padding:7px;border:1px solid #D9DEE5;border-radius:5px}
+.summary{display:flex;flex-wrap:wrap;gap:8px}.chip{background:#edf4ff;border:1px solid #c9dcf8;padding:10px 13px;border-radius:9px;font-weight:700}.hidden{display:none!important}.status{font-size:12px;color:#fff;margin:0;min-width:0;text-align:right}
+.home-new{display:flex;justify-content:center;margin:22px auto 16px}.home-new .btn{min-width:140px;font-size:17px}.home-heading{font-size:20px;color:#0D47A1;text-align:center;margin:18px 2px 12px;font-weight:700}.home-empty{text-align:center;color:#6C757D;padding:18px 8px}
+.records-scroll{width:100%;max-width:100%;overflow-x:auto;overflow-y:visible;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scrollbar-width:thin}
+.records-wide{min-width:760px;width:100%}.record-columns,.record-item{display:grid;grid-template-columns:54px minmax(180px,1.5fr) minmax(115px,1fr) minmax(170px,1.35fr) minmax(105px,.9fr) 54px;gap:8px;align-items:center}
+.record-columns{padding:0 12px 8px}.record-head{font-size:12px;font-weight:700;color:#64748b;text-align:center;white-space:nowrap}.record-list{display:grid;gap:4px;margin:0}.record-item{padding:8px 12px;border:1px solid #D9DEE5;border-radius:10px;background:#fff;min-height:58px;box-shadow:0 1px 3px rgba(15,23,42,.04)}.record-cell{min-width:0;font-size:13px;overflow-wrap:anywhere;color:#334155}.record-open{width:100%;text-align:left;border:0;background:transparent;color:#0D47A1;font-weight:700;padding:2px;line-height:1.35}.record-open small{display:block;color:#6C757D;font-size:11px;font-weight:600;margin-top:2px}.record-pdf{width:42px;height:42px;border:0;background:transparent;color:#c62828;border-radius:0;display:flex;align-items:center;justify-content:center;font-size:27px;padding:0}.record-pdf i{color:#c62828}
+.page-actions{display:flex;align-items:center;justify-content:center;gap:12px;position:sticky;bottom:6px;z-index:4;background:#ffffffed;border:1px solid #D9DEE5;border-radius:12px;padding:8px;margin:12px auto;box-shadow:0 2px 10px #1d355714;max-width:420px}.page-actions .btn{flex:0 1 44%;min-width:120px}
+@media(max-width:650px){.grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.grid .field{grid-column:1/-1}.grid .field.date-pair{grid-column:span 3}.grid .field.compact-third{grid-column:span 2}.grid .field.compact-half{grid-column:span 3}.panel{padding:10px}.wrap{padding-inline:12px}.tab{min-width:78px}.records-wide{min-width:760px}.page-actions{width:100%;max-width:360px}.page-actions .btn{min-width:110px}}
+@media(max-width:380px){.field input,.field select{font-size:12px;padding-inline:6px}.record-columns,.record-item{gap:6px}}
 
+/* v78: separate Excel-style Data print and Family-tab print */
+.data-sheet-page{font-family:"Noto Sans Devanagari","Nirmala UI","Segoe UI",Arial,sans-serif;color:#111}
+.data-sheet-table,.family-sheet-table{width:100%;min-width:0;border-collapse:collapse;table-layout:fixed;border:1.4px solid #111}
+.data-sheet-table col.no{width:6%}.data-sheet-table col.label{width:34%}.data-sheet-table col.value{width:60%}
+.data-sheet-table td,.family-sheet-table th,.family-sheet-table td{border:1.15px solid #111;padding:4px 5px;font-size:9.5pt;line-height:1.25;vertical-align:middle;overflow-wrap:anywhere}
+.data-sheet-table td.ds-no{text-align:center;background:#eef3ef;font-weight:600}
+.data-sheet-table td.ds-label{background:#eaf1ec;font-weight:500}
+.data-sheet-table td.ds-value{text-align:left;background:#fff}
+.data-sheet-table td.ds-value.center{text-align:center}
+.data-sheet-table td.ds-value.select-value{background:#e5efd9;color:#b3261e;font-weight:600;text-align:center}
+.family-sheet-title{text-align:center;font-size:16pt;font-weight:700;margin:0 0 12px}
+.family-sheet-table th{background:#d9a0a0;text-align:center;font-weight:700}
+.family-sheet-table td{background:#dce8f1}
+.family-sheet-table td.center{text-align:center}
+.family-empty-row td{height:22px}
+@media print{
+ @page{size:A4 portrait;margin:12mm}
+ .data-sheet-page,.family-sheet-page{break-after:page;page-break-after:always}
+ .data-sheet-page:last-child,.family-sheet-page:last-child{break-after:auto;page-break-after:auto}
+ .data-sheet-table td,.family-sheet-table th,.family-sheet-table td{font-size:9pt;padding:3px 4px}
+ .family-sheet-table{page-break-inside:auto}
+ .family-sheet-table tr{break-inside:avoid;page-break-inside:avoid}
+}
+
+@media print{body{background:#fff}.top-header,.tabs,.actions,.no-print,.page-actions{display:none!important}.wrap{max-width:none;margin:0;padding:0;overflow:visible}.panel{box-shadow:none;border:0;border-radius:0;break-inside:avoid;padding:8px 0}.print-page{break-after:page}.print-page:last-child{break-after:auto}.print-table{min-width:0}th,td{font-size:10pt;padding:5px}.print-title{text-align:center;font-size:18pt;margin:10px 0}.print-sub{text-align:center;font-size:12pt;margin-bottom:12px}}
+</style></head>
+<body>
+<header class="top-header"><a href="establishment.html" class="back-btn" aria-label="मागे"><i class="fa-solid fa-arrow-left"></i></a><h1 class="header-title">Med. Bill – वैद्यकीय प्रतिपूर्ती</h1><a href="dashboard.html" class="home-icon" aria-label="Home"><i class="fa-solid fa-house"></i></a></header>
+<main class="wrap">
+<section id="homeView">
+  <div class="home-new"><button class="btn" type="button" onclick="startNewProposal()">New</button></div>
+  <h2 class="home-heading">जतन केलेल्या नोंदी</h2>
+  <div class="records-scroll" aria-label="जतन केलेल्या नोंदी – आडवा स्क्रोल">
+    <div class="records-wide">
+      <div class="record-columns record-head no-print"><span>अ.क्र.</span><span>नाव</span><span>पदनाम</span><span>देयक कालावधी</span><span>आर्थिक वर्ष</span><span>PDF</span></div>
+      <div id="homeRecords" class="record-list"></div>
+    </div>
+  </div>
+</section>
+<div class="tabs no-print hidden" id="tabs"></div>
+<section id="entryView" class="hidden">
+<div class="panel" data-page-panel="data"><h2>Data</h2><div class="grid" id="basicFields"></div></div>
+<div class="panel" data-page-panel="family"><h2>कुटुंबाचा तपशील</h2><div class="tablewrap"><table><thead><tr><th>अ.क्र.</th><th>नाव</th><th>जन्म दिनांक</th><th>नाते</th><th>व्यवसाय</th><th></th></tr></thead><tbody id="familyRows"></tbody></table></div><div class="actions"><button class="btn secondary" onclick="addRow('family')">+ सदस्य जोडा</button></div></div>
+<div class="panel" data-page-panel="formD"><h2>Form D – Hospital Bill Charges</h2><p class="muted">Excel मधील Form D प्रमाणे 28 खर्च नोंदी. रक्कम = दर × दिवस; आवश्यक असल्यास थेट रक्कमही भरता येईल.</p><div class="tablewrap"><table><thead><tr><th>अ.क्र.</th><th>खर्चाचा तपशील</th><th>दर</th><th>दिवस</th><th>एकूण रक्कम</th><th></th></tr></thead><tbody id="formDRows"></tbody></table></div><div class="actions"><button class="btn secondary" onclick="addRow('formD')">+ खर्च जोडा</button></div></div>
+<div class="panel" data-page-panel="medicine"><h2>औषधांची यादी (Medicine)</h2><div class="tablewrap"><table><thead><tr><th>अ.क्र.</th><th>पावती क्रमांक</th><th>दिनांक</th><th>रक्कम</th><th></th></tr></thead><tbody id="medicineRows"></tbody></table></div><div class="actions"><button class="btn secondary" onclick="addRow('medicine')">+ औषध पावती जोडा</button></div></div>
+<div class="panel" data-page-panel="nonpay"><h2>ना-देय औषधांची यादी (Non-Payable)</h2><div class="tablewrap"><table><thead><tr><th>अ.क्र.</th><th>पावती क्रमांक</th><th>दिनांक</th><th>रक्कम</th><th>वस्तूचे नाव</th><th></th></tr></thead><tbody id="nonpayRows"></tbody></table></div><div class="actions"><button class="btn secondary" onclick="addRow('nonpay')">+ ना-देय नोंद जोडा</button></div></div>
+<div class="panel" data-page-panel="stay"><h2>वास्तव्याचे प्रमाणपत्र</h2><div class="tablewrap"><table><thead><tr><th>पासून</th><th>पर्यंत</th><th>दिवस</th><th>दर</th><th>वास्तव्याचा प्रकार</th><th>रक्कम</th><th></th></tr></thead><tbody id="stayRows"></tbody></table></div><div class="actions"><button class="btn secondary" onclick="addRow('stay')">+ वास्तव्य नोंद जोडा</button></div></div>
+<div class="panel" data-page-panel="certs"><h2>प्रमाणपत्रे व सहपत्रे</h2><p class="muted">Excel मधील सहपत्रांच्या यादीवर आधारित. लागू असलेली कागदपत्रे निवडा.</p><div class="grid" id="certFields"></div></div>
+<div class="panel" data-page-panel="totals"><h2>परिगणना – स्वयंचलित सारांश</h2><div class="summary" id="totals"></div><p class="muted">टीप: ही रक्कम नोंदींवर आधारित गणना आहे. शासन नियमांनुसार अनुज्ञेय दर/मर्यादा कार्यालयाने पडताळाव्यात.</p><div class="section-bottom no-print"><button class="btn" data-final-save type="button" onclick="saveFinalProposal()">अंतिम Save – प्रस्ताव नोंदवा</button><button class="btn secondary" type="button" onclick="printProposal()">संपूर्ण प्रस्ताव Print</button></div><p class="muted"><b>मांडणीविषयी:</b> मूळ Excel शीटमधील अक्षर, ओळी, चौकटी, सेलची जागा व पानरचना जशीच्या तशी असलेला अंतिम PDF अद्याप या टप्प्यात जोडलेला नाही. सध्याचा साधा प्रिंट नमुना मूळ Excel फॉर्म समजू नये.</p></div>
+
+<div class="page-actions no-print" id="pageActions"><button class="btn" type="button" onclick="saveCurrentTab()">Save</button><button class="btn secondary" type="button" onclick="printCurrentSection()">Print</button><span id="saveStatus" class="hidden" aria-live="polite"></span></div>
+<div class="actions no-print" data-page-panel="totals"><button class="btn secondary" onclick="exportJSON()">डेटा बॅकअप</button><button class="btn secondary" type="button" onclick="alert('मूळ Excel शीटच्या अक्षरशः समान मांडणीचा PDF तयार करण्याचे काम स्वतंत्रपणे करणे आवश्यक आहे. सध्याचा प्रिंट नमुना मूळ Excel शीटशी समान नाही; त्यामुळे तो अंतिम PDF म्हणून वापरू नका.')">मूळ Excel PDF स्थिती</button></div>
+</section>
+<section id="printView" class="hidden"></section>
+</main>
+<script>
+const KEY='ow_med_bill_proposals_v1';
+const fields=[['office','अर्ज सादर करावयाच्या कार्यालयाचे नाव','text'],['employee','कर्मचाऱ्याचे नाव','text'],['designation','पदनाम','text'],['basicPay','मूळ वेतन','number'],['financialYear','आर्थिक वर्ष','financialYear'],['medicalOfficer','वैद्यकीय अधिकाऱ्याचे नाव','text'],['medicalOfficerPost','वैद्यकीय अधिकाऱ्याचे पदनाम','text'],['hospital','रुग्णालयाचे नाव','text'],['place','अर्ज सादर करावयाचे ठिकाण','text'],['registration','रुग्णालय/डॉक्टर नोंदणी क्रमांक','text'],['admission','रुग्णालयात दाखल दिनांक','date'],['discharge','रुग्णालयातून सोडल्याचा दिनांक','date'],['days','रुग्णालयातील वास्तव्याचे दिवस','number'],['stayType','आंतररुग्ण / बाह्यरुग्ण','select:आंतररुग्ण|बाह्यरुग्ण'],['patientRelation','रुग्णाचे नाते','text'],['patient','रुग्णाचे नाव','text'],['age','वय','age'],['illness','आजाराचे नाव','text'],['percentage','प्रतिपूर्ती टक्केवारी','select:90|100'],['claimDate','प्रस्ताव दिनांक','date'],['address','प्रत्यक्ष निवासस्थानाचा पत्ता','text'],['advance','अग्रिम घेतले?','select:नाही|होय'],['surgery','शस्त्रक्रिया झाली?','select:नाही|होय']];
+const certs=['जिल्हा शल्यचिकित्सकांचे मूळ प्रमाणपत्र','वैद्यकीय प्रतिपूर्तीचा अर्ज','प्रपत्र-अ (सुधारित)','तपासणी सूची','वैद्यकीय खर्चाची परिगणना','परिशिष्ट एक','परिशिष्ट दोन – प्रमाणपत्र अ','परिशिष्ट तीन – प्रमाणपत्र ब','परिशिष्ट चार – Form C','परिशिष्ट पाच – Form D','परिशिष्ट सहा – मधुमेह प्रमाणपत्र','रुग्णालयाची मूळ पावती','डिस्चार्ज कार्ड','औषधांची यादी','वास्तव्याचे प्रमाणपत्र','तातडीचे / Emergency Certificate','अल्कोहोल / टॉनिक नसल्याचे प्रमाणपत्र','साधने व उपकरणे पुन्हा वापरली नसल्याचे प्रमाणपत्र','कुटुंब मर्यादा प्रमाणपत्र','अपत्य मर्यादा प्रमाणपत्र','अवलंबिता प्रमाणपत्र – जोडीदार','अवलंबिता प्रमाणपत्र – इतर नातेवाईक','प्रतिपूर्तीच्या दाव्याचे प्रमाणपत्र','कुटुंबिय निवड प्रमाणपत्र','हमीपत्र','रेशनकार्ड','मेडीक्लेम नसल्याचे प्रमाणपत्र','रजा मंजुरी आदेश','नोकरीत नसल्याचे प्रमाणपत्र','यापूर्वी देयक सादर केले नसल्याचे प्रमाणपत्र','शासकीय रुग्णालयात उपचार न घेण्याचा खुलासा','विशेष परिचर्या प्रमाणपत्र','अपघाताची नोंद','संस्थेकडून मागणी केली नसल्याचे प्रमाणपत्र','वारस प्रमाणपत्र','कार्यालय प्रमुखाचे शिफारसपत्र','विहित मुदतीतील प्रस्ताव / उशीराचा खुलासा','न्यायालयीन प्रकरण नसल्याचे प्रमाणपत्र','महिला कर्मचारी प्रमाणपत्र','अग्रीम न घेतल्याचे प्रमाणपत्र','आयकर प्रमाणपत्र'];
+let data=load();function blank(){return {basic:{},family:[],formD:[],medicine:[],nonpay:[],stay:[],certs:{}}}function load(){try{return JSON.parse(localStorage.getItem(KEY))||blank()}catch(e){return blank()}}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fieldHTML(f){
+ const [k,l,t]=f; const v=data.basic[k]??''; let inp='';
+ if(['admission','discharge','claimDate'].includes(k)){
+  const ph=k==='admission'?'दिनांकापासून (DD/MM/YYYY)':k==='discharge'?'दिनांकापर्यंत (DD/MM/YYYY)':'प्रस्ताव दिनांक (DD/MM/YYYY)';
+  inp=`<input data-basic="${k}" data-date-field="1" type="text" inputmode="numeric" maxlength="10" value="${esc(formatDate(v))}" placeholder="${ph}" aria-label="${ph}">`;
+ }else if(t==='financialYear'){
+  let y=new Date().getFullYear(),opts=[];for(let n=2020;n<=y+1;n++)opts.push(`${n}-${String(n+1).slice(-2)}`);
+  inp=`<select data-basic="${k}" aria-label="${l}"><option value="">${l}</option>${opts.map(x=>`<option value="${x}" ${v===x?'selected':''}>${x}</option>`).join('')}</select>`;
+ }else if(t==='age'){
+  inp=`<select data-basic="${k}" aria-label="${l}"><option value="">${l}</option>${Array.from({length:121},(_,i)=>i).map(x=>`<option value="${x}" ${String(v)===String(x)?'selected':''}>${x} वर्ष</option>`).join('')}</select>`;
+ }else if(t.startsWith('select:')){
+  inp=`<select data-basic="${k}" aria-label="${l}"><option value="">${l}</option>${t.slice(7).split('|').map(x=>`<option value="${x}" ${v===x?'selected':''}>${x}</option>`).join('')}</select>`;
+ }else{inp=`<input data-basic="${k}" type="${t}" value="${esc(v)}" placeholder="${l}" aria-label="${l}">`;}
+ let cls='';
+ if(['admission','discharge'].includes(k))cls=' date-pair';
+ if(['designation','basicPay','financialYear','days','stayType','patientRelation','age','illness','percentage','advance','surgery','claimDate'].includes(k))cls=' compact-third';
+ return `<div class="field${cls}">${inp}</div>`;
+}
+function formatDate(value){
+ if(!value)return '';const v=String(value).trim();
+ let m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)return `${m[3].padStart(2,'0')}/${m[2].padStart(2,'0')}/${m[1]}`;
+ m=v.match(/^(\d{1,2})[\/. -](\d{1,2})[\/. -](\d{4})$/);if(m)return `${m[1].padStart(2,'0')}/${m[2].padStart(2,'0')}/${m[3]}`;
+ return v;
+}
+function dateInputAttrs(value){return `type="text" inputmode="numeric" maxlength="10" data-date-field="1" value="${esc(formatDate(value))}" placeholder="DD/MM/YYYY"`}
+function formatDateTyping(input){let digits=input.value.replace(/\D/g,'').slice(0,8);if(digits.length>4)input.value=digits.slice(0,2)+'/'+digits.slice(2,4)+'/'+digits.slice(4);else if(digits.length>2)input.value=digits.slice(0,2)+'/'+digits.slice(2);else input.value=digits;}
+
+document.getElementById('basicFields').innerHTML=fields.map(fieldHTML).join('');
+function addDataLists(){[['hospital','medHospitals'],['designation','medDesignations']].forEach(([k,id])=>{let inp=document.querySelector(`[data-basic="${k}"]`);if(!inp)return;inp.setAttribute('list',id);if(!document.getElementById(id)){let dl=document.createElement('datalist');dl.id=id;document.body.appendChild(dl);}let vals=JSON.parse(localStorage.getItem('ow_med_bill_suggest_'+k)||'[]');document.getElementById(id).innerHTML=vals.map(v=>`<option value="${esc(v)}"></option>`).join('');});}
+function rememberSuggestions(){['hospital','designation'].forEach(k=>{let v=data.basic[k];if(!v)return;let key='ow_med_bill_suggest_'+k;let a=JSON.parse(localStorage.getItem(key)||'[]');if(!a.includes(v)){a.push(v);localStorage.setItem(key,JSON.stringify(a.slice(-100)));}})}
+addDataLists();
+
+const sections=[
+ {id:'data',label:'Data',title:'Data'},
+ {id:'family',label:'कुटुंब',title:'कुटुंबाचा तपशील'},
+ {id:'formD',label:'Form D',title:'Form D – Hospital Bill Charges'},
+ {id:'medicine',label:'औषधे',title:'औषधांची यादी'},
+ {id:'nonpay',label:'ना-देय औषधे',title:'ना-देय औषधांची यादी'},
+ {id:'stay',label:'वास्तव्य',title:'वास्तव्याचे प्रमाणपत्र'},
+ {id:'certs',label:'प्रमाणपत्रे',title:'प्रमाणपत्रे व सहपत्रे'},
+ {id:'totals',label:'परिगणना',title:'परिगणना'}
+];
+let activeTab=new URLSearchParams(location.search).get('tab')||'data';
+let completedTabs=new Set();
+let editingId=new URLSearchParams(location.search).get('edit')||null;
+function syncSaveLabels(){const b=document.querySelector('#pageActions button.btn');if(b)b.textContent=editingId?'Update':'Save';const f=document.querySelector('[data-final-save]');if(f)f.textContent=editingId?'Update – प्रस्ताव अद्ययावत करा':'अंतिम Save – प्रस्ताव नोंदवा';}
+function renderTabs(){
+ const host=document.getElementById('tabs');
+ host.innerHTML=sections.map(x=>`<button type="button" class="tab ${x.id===activeTab?'active':''} ${completedTabs.has(x.id)?'saved':''}" data-tab="${x.id}" onclick="goTab('${x.id}')">${x.label}</button>`).join('');
+ const active=host.querySelector(`[data-tab="${activeTab}"]`); if(active)active.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
+}
+function showActivePage(){
+ const current=sections.some(x=>x.id===activeTab)?activeTab:'data';
+ document.querySelectorAll('[data-page-panel]').forEach(p=>p.classList.toggle('hidden',p.dataset.pagePanel!==current));
+
+}
+function proposalUrl(tab){return `med-bill.html?new=1&tab=${encodeURIComponent(tab)}${editingId?'&edit='+encodeURIComponent(editingId):''}`;}
+function goTab(id){if(!sections.some(x=>x.id===id))return;readUI();activeTab=id;history.replaceState(null,'',proposalUrl(id));renderTabs();showActivePage();}
+function startNewProposal(){editingId=null;data=blank();localStorage.setItem(KEY,JSON.stringify(data));document.getElementById('basicFields').innerHTML=fields.map(fieldHTML).join('');addDataLists();document.getElementById('certFields').innerHTML=certs.map((c,i)=>`<label class="field"><span><input type="checkbox" data-cert="${i}"> ${esc(c)}</span></label>`).join('');renderRows();renderTotals();syncSaveLabels();document.getElementById('homeView').classList.add('hidden');document.getElementById('entryView').classList.remove('hidden');document.getElementById('tabs').classList.remove('hidden');activeTab='data';completedTabs.clear();renderTabs();showActivePage();history.replaceState(null,'','med-bill.html?new=1&tab=data');}
+function saveCurrentTab(){saveData(false);completedTabs.add(activeTab);const idx=sections.findIndex(x=>x.id===activeTab);if(idx<sections.length-1){activeTab=sections[idx+1].id;history.replaceState(null,'',proposalUrl(activeTab));renderTabs();showActivePage();}else{renderTabs();document.getElementById('saveStatus').textContent='सर्व विभाग जतन झाले. अंतिम Save करून प्रस्ताव नोंदवा.';}}
+
+function clearCurrentPage(){
+ const page=sections.some(x=>x.id===activeTab)?activeTab:'data';
+ const labels={data:'Data व कुटुंब तपशील',formD:'Form D नोंदी',medicine:'औषधांच्या नोंदी',nonpay:'ना-देय औषधांच्या नोंदी',stay:'वास्तव्याच्या नोंदी',certs:'प्रमाणपत्र निवडी',totals:'सर्व खर्चाच्या नोंदी'};
+ if(!confirm(`फक्त “${labels[page]}” विभागातील माहिती साफ करायची का? इतर विभाग सुरक्षित राहतील.`)) return;
+ if(page==='data'){data.basic={};data.family=[];}
+ if(page==='formD')data.formD=[];
+ if(page==='medicine')data.medicine=[];
+ if(page==='nonpay')data.nonpay=[];
+ if(page==='stay')data.stay=[];
+ if(page==='certs')data.certs={};
+ if(page==='totals'){data.formD=[];data.medicine=[];data.nonpay=[];data.stay=[];}
+ localStorage.setItem(KEY,JSON.stringify(data));
+ document.getElementById('basicFields').innerHTML=fields.map(fieldHTML).join('');
+
+ document.getElementById('certFields').innerHTML=certs.map((c,i)=>`<label class="field"><span><input type="checkbox" data-cert="${i}"> ${esc(c)}</span></label>`).join('');
+ renderRows();renderTotals();
+ document.getElementById('saveStatus').textContent='निवडलेला विभाग साफ केला';
+}
+function rowTemplate(type,r={},i=0){let input=(key,val,typ='text')=>`<input data-type="${type}" data-index="${i}" data-key="${key}" type="${typ}" value="${esc(val)}">`;let del=`<button class="btn danger" type="button" onclick="removeRow('${type}',${i})">×</button>`;
+if(type==='family')return `<tr><td>${i+1}</td><td>${input('name',r.name)}</td><td><input data-type="${type}" data-index="${i}" data-key="dob" ${dateInputAttrs(r.dob)}></td><td>${input('relation',r.relation)}</td><td>${input('occupation',r.occupation)}</td><td>${del}</td></tr>`;
+if(type==='formD')return `<tr><td>${i+1}</td><td>${input('particular',r.particular)}</td><td>${input('rate',r.rate,'number')}</td><td>${input('days',r.days,'number')}</td><td>${input('amount',r.amount??calc(r.rate,r.days),'number')}</td><td>${del}</td></tr>`;
+if(type==='medicine')return `<tr><td>${i+1}</td><td>${input('receipt',r.receipt)}</td><td><input data-type="${type}" data-index="${i}" data-key="date" ${dateInputAttrs(r.date)}></td><td>${input('amount',r.amount,'number')}</td><td>${del}</td></tr>`;
+if(type==='nonpay')return `<tr><td>${i+1}</td><td>${input('receipt',r.receipt)}</td><td><input data-type="${type}" data-index="${i}" data-key="date" ${dateInputAttrs(r.date)}></td><td>${input('amount',r.amount,'number')}</td><td>${input('item',r.item)}</td><td>${del}</td></tr>`;
+return `<tr><td><input data-type="${type}" data-index="${i}" data-key="from" ${dateInputAttrs(r.from)}></td><td><input data-type="${type}" data-index="${i}" data-key="to" ${dateInputAttrs(r.to)}></td><td>${input('days',r.days,'number')}</td><td>${input('rate',r.rate,'number')}</td><td>${input('type',r.type)}</td><td>${input('amount',r.amount??calc(r.rate,r.days),'number')}</td><td>${del}</td></tr>`}
+function calc(a,b){return (Number(a)||0)*(Number(b)||0)}function renderRows(){for(let [t,id] of [['family','familyRows'],['formD','formDRows'],['medicine','medicineRows'],['nonpay','nonpayRows'],['stay','stayRows']])document.getElementById(id).innerHTML=data[t].map((r,i)=>rowTemplate(t,r,i)).join('')}
+function addRow(t){data[t].push({});renderRows();saveData()}function removeRow(t,i){data[t].splice(i,1);renderRows();saveData()}
+document.getElementById('certFields').innerHTML=certs.map((c,i)=>`<label class="field"><span><input type="checkbox" data-cert="${i}" ${data.certs[i]?'checked':''}> ${esc(c)}</span></label>`).join('');
+function readUI(){document.querySelectorAll('[data-basic]').forEach(x=>data.basic[x.dataset.basic]=x.value);document.querySelectorAll('[data-type]').forEach(x=>{let a=data[x.dataset.type][Number(x.dataset.index)];if(a)a[x.dataset.key]=x.value});document.querySelectorAll('[data-cert]').forEach(x=>data.certs[x.dataset.cert]=x.checked)}
+function totals(){let hospital=data.formD.reduce((s,r)=>s+(Number(r.amount)||calc(r.rate,r.days)),0);let med=data.medicine.reduce((s,r)=>s+(Number(r.amount)||0),0);let non=data.nonpay.reduce((s,r)=>s+(Number(r.amount)||0),0);let stay=data.stay.reduce((s,r)=>s+(Number(r.amount)||calc(r.rate,r.days)),0);let gross=hospital+med;let net=gross-non;let pct=Math.max(0,Math.min(100,Number(data.basic.percentage)||100));let eligible=net*pct/100;return {hospital,med,non,stay,gross,net,pct,eligible,total:eligible+stay}}
+function renderTotals(){let t=totals();document.getElementById('totals').innerHTML=Object.entries({'Form D खर्च':t.hospital,'औषधांचा खर्च':t.med,'एकूण खर्च':t.gross,'ना-देय खर्च':t.non,'प्रत्यक्ष खर्च':t.net,'अनुज्ञेय औषधोपचार खर्च':t.eligible,'वास्तव्य खर्च':t.stay,'एकूण अनुज्ञेय रक्कम':t.total}).map(([k,v])=>`<div class="chip">${k}: ₹${v.toFixed(2)}</div>`).join('')}
+function saveData(show=false){readUI();rememberSuggestions();localStorage.setItem(KEY,JSON.stringify(data));renderTotals();document.getElementById('saveStatus').textContent='जतन: '+new Date().toLocaleTimeString('en-IN');if(show)alert('Med. Bill माहिती या उपकरणात जतन झाली.');}
+document.addEventListener('input',e=>{if(e.target.matches('[data-date-field]')){formatDateTyping(e.target);}if(e.target.matches('[data-basic],[data-type],[data-cert]')){if(e.target.dataset.type==='formD'||e.target.dataset.type==='stay'){let r=data[e.target.dataset.type][+e.target.dataset.index];if(r){r[e.target.dataset.key]=e.target.value;if(['rate','days'].includes(e.target.dataset.key)){r.amount=calc(r.rate,r.days);renderRows()}}}saveData()}});document.addEventListener('blur',e=>{if(e.target.matches('[data-date-field]')){e.target.value=formatDate(e.target.value);saveData();}},true);document.addEventListener('change',e=>{if(e.target.matches('[data-basic],[data-type],[data-cert]')){if(e.target.dataset.basic==='patientRelation' && e.target.value==='स्वतः')data.basic.patient=data.basic.employee||'';saveData();}});
+function exportJSON(){saveData();let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Med-Bill-Backup.json';a.click();URL.revokeObjectURL(a.href)}function clearProposal(){if(confirm('सध्याचा प्रस्ताव साफ करून नवीन प्रस्ताव सुरू करायचा का? आधी बॅकअप घ्या.')){data=blank();localStorage.removeItem(KEY);location.reload()}}
+function tablePrint(title,headers,rows){return `<h3>${title}</h3><table class="print-table"><thead><tr>${headers.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
 function splitHonorific(value){
  const text=String(value??'').trim();
  const m=text.match(/^(श्रीमती\.?|श्री\.?|कुमारी\.?|कु\.?|डॉ\.?)[\s　]+(.+)$/);
  return m?{prefix:m[1],name:m[2]}:{prefix:'',name:text};
 }
-
 function dataSheetPrintPage(){
  const b=data.basic||{};
  const rows=[
@@ -36,32 +224,21 @@ function dataSheetPrintPage(){
  const body=rows.map((r,i)=>`<tr><td class="ds-no">${i+1}</td><td class="ds-label">${esc(r[0])}</td><td class="ds-value ${esc(r[2])}">${esc(r[1]??'')}</td></tr>`).join('');
  return `<section class="print-page data-sheet-page"><table class="data-sheet-table"><colgroup><col class="no"><col class="label"><col class="value"></colgroup><tbody>${body}</tbody></table></section>`;
 }
-
 function familySheetPrintPage(){
  const rows=(data.family||[]).map((r,i)=>`<tr><td class="center">${i+1}</td><td>${esc(r.name||'')}</td><td class="center">${esc(formatDate(r.dob))}</td><td class="center">${esc(r.relation||'')}</td><td>${esc(r.occupation||'')}</td></tr>`).join('');
  const blankRows=(data.family||[]).length?'' : Array.from({length:6},()=>'<tr class="family-empty-row"><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>').join('');
  return `<section class="print-page family-sheet-page"><h1 class="family-sheet-title">कुटुंबाचा तपशील</h1><table class="family-sheet-table"><colgroup><col style="width:8%"><col style="width:38%"><col style="width:20%"><col style="width:16%"><col style="width:18%"></colgroup><thead><tr><th>क्र.</th><th>नाव</th><th>जन्म दिनांक</th><th>नाते</th><th>व्यवसाय</th></tr></thead><tbody>${rows}${blankRows}</tbody></table></section>`;
 }
-
 function printHtmlDocument(html){
  const entry=document.getElementById('entryView');
  const home=document.getElementById('homeView');
  const entryWasHidden=entry.classList.contains('hidden');
  const homeWasHidden=home.classList.contains('hidden');
- entry.classList.add('hidden');
- home.classList.add('hidden');
- const pv=document.getElementById('printView');
- pv.innerHTML=html;
- pv.classList.remove('hidden');
+ entry.classList.add('hidden');home.classList.add('hidden');
+ const pv=document.getElementById('printView');pv.innerHTML=html;pv.classList.remove('hidden');
  window.print();
- setTimeout(()=>{
-  pv.classList.add('hidden');
-  pv.innerHTML='';
-  if(!entryWasHidden)entry.classList.remove('hidden');
-  if(!homeWasHidden)home.classList.remove('hidden');
- },800);
+ setTimeout(()=>{pv.classList.add('hidden');pv.innerHTML='';if(!entryWasHidden)entry.classList.remove('hidden');if(!homeWasHidden)home.classList.remove('hidden');},800);
 }
-
 function printProposal(skipSave=false){
  if(!skipSave)saveData();
  const t=totals();
@@ -72,3 +249,38 @@ function printProposal(skipSave=false){
  pages.push(`<section class="print-page"><h1 class="print-title">सहपत्रांची यादी</h1>${tablePrint('लागू कागदपत्रे',['अ.क्र.','कागदपत्र'],certs.map((c,i)=>data.certs[i]?[i+1,c]:null).filter(Boolean))}<p>कर्मचाऱ्याची सही: ____________________　कार्यालय प्रमुख: ____________________</p></section>`);
  printHtmlDocument(pages.join(''));
 }
+
+const RECORD_KEY='ow_med_bill_records_v1';
+function getRecords(){try{return JSON.parse(localStorage.getItem(RECORD_KEY)||'[]')}catch(e){return []}}
+function displayDate(v){return v?formatDate(v):'—'}
+function renderRecords(){
+ const rs=getRecords();
+ const html=rs.slice().reverse().map((r,index)=>{
+  const b=r.basic||r.data?.basic||{};const from=displayDate(b.admission);const to=displayDate(b.discharge);
+  const period=(b.admission||b.discharge)?`दि. ${from} ते दि. ${to}`:'—';
+  const safeId=String(r.id).replace(/[^a-zA-Z0-9_-]/g,'');
+  return `<div class="record-item"><span class="record-cell">${rs.length-index}</span><button class="record-open record-cell" type="button" onclick="openProposalRecord('${safeId}')">${esc(b.employee||'नाव उपलब्ध नाही')}<small>Update / माहिती उघडा</small></button><span class="record-cell">${esc(b.designation||'—')}</span><span class="record-cell">${esc(period)}</span><span class="record-cell">${esc(b.financialYear||'—')}</span><button class="record-pdf" type="button" title="उपलब्ध प्रस्तावाची प्रिंट / PDF" aria-label="PDF" onclick="printSavedRecord('${safeId}')"><i class="fa-solid fa-file-pdf"></i></button></div>`;
+ }).join('');
+ const home=document.getElementById('homeRecords');if(home)home.innerHTML=html||'<p class="home-empty">अद्याप कोणतीही नोंद उपलब्ध नाही.</p>';
+ const legacy=document.getElementById('proposalRecords');if(legacy)legacy.innerHTML=html;
+}
+function saveFinalProposal(){
+ saveData();const rs=getRecords();const id=editingId||('MB'+Date.now());
+ const rec={id,data:JSON.parse(JSON.stringify(data)),basic:JSON.parse(JSON.stringify(data.basic)),savedAt:new Date().toLocaleString('en-IN')};
+ const at=rs.findIndex(x=>x.id===id);if(at>=0)rs[at]=rec;else rs.push(rec);
+ localStorage.setItem(RECORD_KEY,JSON.stringify(rs));
+ data=blank();editingId=null;completedTabs.clear();localStorage.removeItem(KEY);localStorage.setItem(KEY,JSON.stringify(data));
+ document.getElementById('basicFields').innerHTML=fields.map(fieldHTML).join('');addDataLists();
+ document.getElementById('certFields').innerHTML=certs.map((c,i)=>`<label class="field"><span><input type="checkbox" data-cert="${i}"> ${esc(c)}</span></label>`).join('');
+ renderRows();renderTotals();renderRecords();syncSaveLabels();
+ document.getElementById('homeView').classList.remove('hidden');document.getElementById('entryView').classList.add('hidden');document.getElementById('tabs').classList.add('hidden');
+ history.replaceState(null,'','med-bill.html');
+ if(typeof showNotification==='function')showNotification(at>=0?'प्रस्ताव अद्ययावत झाला.':'प्रस्ताव जतन झाला.');else alert(at>=0?'प्रस्ताव अद्ययावत झाला.':'प्रस्ताव जतन झाला.');
+}
+function openProposalRecord(id){const rec=getRecords().find(x=>x.id===id);if(!rec)return;editingId=id;document.getElementById('homeView').classList.add('hidden');document.getElementById('entryView').classList.remove('hidden');document.getElementById('tabs').classList.remove('hidden');data=JSON.parse(JSON.stringify(rec.data||blank()));localStorage.setItem(KEY,JSON.stringify(data));document.getElementById('basicFields').innerHTML=fields.map(fieldHTML).join('');addDataLists();document.getElementById('certFields').innerHTML=certs.map((c,i)=>`<label class="field"><span><input type="checkbox" data-cert="${i}" ${data.certs[i]?'checked':''}> ${esc(c)}</span></label>`).join('');renderRows();renderTotals();document.getElementById('saveStatus').textContent='जुना प्रस्ताव उघडला – बदल करून Update करा';location.href='med-bill.html?new=1&tab=data&edit='+encodeURIComponent(id);}
+function printSavedRecord(id){const rec=getRecords().find(x=>x.id===id);if(!rec)return;const old=data;data=JSON.parse(JSON.stringify(rec.data||blank()));printProposal(true);data=old;}
+function printCurrentSection(){saveData();const p=new URLSearchParams(location.search).get('tab')||'data';if(p==='totals'){printProposal(true);return;}if(p==='data'){printHtmlDocument(dataSheetPrintPage());return;}if(p==='family'){printHtmlDocument(familySheetPrintPage());return;}const panel=document.querySelector(`[data-page-panel="${p}"]`);if(!panel)return;const old=document.title;document.title='Med-Bill-'+p;window.print();document.title=old;}
+
+function init(){renderRows();renderTotals();renderRecords();const q=new URLSearchParams(location.search);editingId=q.get('edit')||null;syncSaveLabels();if(q.get('new')==='1'||q.get('edit')){document.getElementById('homeView').classList.add('hidden');document.getElementById('entryView').classList.remove('hidden');document.getElementById('tabs').classList.remove('hidden');activeTab=q.get('tab')||'data';renderTabs();showActivePage();}else{document.getElementById('homeView').classList.remove('hidden');document.getElementById('entryView').classList.add('hidden');document.getElementById('tabs').classList.add('hidden');}}init();
+window.addRow=addRow;window.removeRow=removeRow;window.startNewProposal=startNewProposal;window.goTab=goTab;window.saveCurrentTab=saveCurrentTab;window.saveFinalProposal=saveFinalProposal;window.openProposalRecord=openProposalRecord;window.printSavedRecord=printSavedRecord;window.printCurrentSection=printCurrentSection;
+</script></body></html>
