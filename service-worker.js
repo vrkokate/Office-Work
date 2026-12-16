@@ -3,9 +3,9 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v77
+ * Cache v78
  */
-const CACHE_NAME = 'office-work-global-notification-med-bill-v77';
+const CACHE_NAME = 'office-work-global-notification-med-bill-v78';
 
 const APP_FILES = [
   './',
@@ -97,7 +97,6 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   const request = event.request;
-
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
@@ -118,7 +117,6 @@ self.addEventListener('fetch', event => {
         const cached = await caches.match(request, {
           ignoreSearch: true
         });
-
         if (cached) return cached;
 
         if (request.mode === 'navigate') {
