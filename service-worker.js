@@ -3,9 +3,9 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v85
+ * Cache v81
  */
-const CACHE_NAME = 'office-work-cache-v85';
+const CACHE_NAME = 'office-work-cache-v86';
 
 const APP_FILES = [
   './',
