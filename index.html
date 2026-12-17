@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <script src="common-notification.js"></script>
+  <script src="ow-photo-store.js"></script>
+
+    <script>
+    (function(){
+      try {
+        sessionStorage.removeItem('ow_auth_session_v1');
+        sessionStorage.removeItem('ow_auth_user_v1');
+        ['isLoggedIn','currentUser','userRole','displayName'].forEach(function(k){ localStorage.removeItem(k); });
+      } catch (e) { console.warn('जुने Login सत्र साफ करता आले नाही:', e); }
+    })();
+    </script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+        <script src="app-shell.js" defer></script>
+<title>Digital Hub - Login & Registration</title>
+    <link rel="stylesheet" href="all.min.css">
+    <!-- फोटो क्रॉप करण्यासाठी Cropper.js लायब्ररी -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+    <link rel="stylesheet" href="login-components.css">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#020d1b">    <link rel="stylesheet" href="common-navigation-table.css">
+  <!-- OFFICE WORK MASTER DESIGN SYSTEM -->
+  <link rel="stylesheet" href="design-tokens.css">
+  <link rel="stylesheet" href="common-components.css">
+</head>
+<body>
+
+    <div class="main-wrapper">
+        <div class="profile-container">
+            <img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22%3E%3Crect width=%22128%22 height=%22128%22 rx=%2264%22 fill=%22%23102b49%22/%3E%3Ccircle cx=%2264%22 cy=%2245%22 r=%2223%22 fill=%22%2394a3b8%22/%3E%3Cpath d=%22M20 118c4-25 21-39 44-39s40 14 44 39%22 fill=%22%2394a3b8%22/%3E%3C/svg%3E" alt="Profile" class="profile-pic" id="registrationProfilePreview" >
+            <div class="app-title">SMART TOOLS <span>STRONGER WORK</span></div>
+            <div class="app-subtitle">Created by Vitthal Kokate Patil</div>
+        </div>
+
+        <div class="login-card" id="formContainer">
+            <div class="tab-buttons">
+                <button class="tab-btn active" onclick="switchTab('login')">लॉगिन</button>
+                <button class="tab-btn" onclick="switchTab('register')">रजिस्ट्रेशन</button>
+            </div>
+
+            <div id="statusMessage" class="status-msg hidden"></div>
+
+            <!-- LOGIN FORM -->
+            <!-- Autofill may populate credentials, but must never submit the login form. -->
+            <form id="loginForm" autocomplete="on" onsubmit="return false;">
+                <div class="input-group">
+                    <i class="fa-solid fa-user main-icon"></i>
+                    <input type="text" id="loginUsername" class="input-box" placeholder="Username" autocomplete="username" required>
+                </div>
+                <div class="input-group">
+                    <i class="fa-solid fa-lock main-icon"></i>
+                    <input type="password" id="loginPassword" class="input-box" placeholder="Password" autocomplete="current-password" required>
+                    <i class="fa-solid fa-eye eye-icon" onclick="togglePassword('loginPassword', this)"></i>
+                </div>
+                <button type="button" id="loginSubmitButton" class="btn-submit" onclick="handleLogin()">Sign In</button>
+                <a class="forgot-link" onclick="showForgotScreen()">Forgot Password?</a>
+            </form>
+
+            <!-- REGISTRATION FORM -->
+            <form id="registerForm" class="hidden" onsubmit="return false;">
+                
+                <div class="photo-upload-group">
+                    <label class="photo-label" id="photoLabel">
+                        <i class="fa-solid fa-image" id="photoIcon"></i> 
+                        <span id="photoText">फोटो अपलोड करा (गॅलरी)</span>
+                        <input type="file" id="regPhoto" accept="image/*" onchange="openCropModal(event)" required>
+                    </label>
+                </div>
+
+                <div class="input-group">
+                    <i class="fa-solid fa-id-card main-icon"></i>
+                    <input type="text" id="regName" class="input-box" placeholder="पूर्ण नाव" required oninput="checkField(this)">
+                </div>
+                
+                <div class="input-group">
+                    <i class="fa-solid fa-phone main-icon"></i>
+                    <input type="tel" id="regMobile" class="input-box" placeholder="मोबाईल नंबर (१० अंक)" required maxlength="10" oninput="checkMobile(this)">
+                    <span id="mobileMsg" class="validation-text hidden"></span>
+                </div>
+
+                <!-- 🌟 पदनाम (इनलाइन सजेशन, ड्रॉप-डाऊन नाही) -->
+                <div class="input-group">
+                    <i class="fa-solid fa-briefcase main-icon"></i>
+                    <div class="suggestion-wrapper">
+                        <div id="desigSuggestion" class="autocomplete-suggestion hidden"></div>
+                        <!-- येथे 'list' ॲट्रिब्युट पूर्णपणे काढून टाकला आहे -->
+                        <input type="text" id="regDesignation" class="input-box" placeholder="पदनाम (उदा. कनिष्ठ अभियंता)" required autocomplete="off" oninput="handleDesigInput(this)" onkeydown="handleDesigKey(event, this)">
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <i class="fa-solid fa-building main-icon"></i>
+                    <input type="text" id="regOffice" class="input-box" placeholder="कार्यालयाचे नाव" required autocomplete="off" oninput="checkField(this)">
+                </div>
+
+                <div class="input-group">
+                    <i class="fa-solid fa-map-location-dot main-icon"></i>
+                    <select id="regDistrict" class="input-box" required onchange="checkField(this)">
+                        <option value="" disabled selected>जिल्हा निवडा</option>
+                        <option value="अहमदनगर">अहमदनगर</option>
+                        <option value="अकोला">अकोला</option>
+                        <option value="अमरावती">अमरावती</option>
+                        <option value="औरंगाबाद (छत्रपती संभाजीनगर)">औरंगाबाद (छत्रपती संभाजीनगर)</option>
+                        <option value="बीड">बीड</option>
+                        <option value="भंडारा">भंडारा</option>
+                        <option value="बुलढाणा">बुलढाणा</option>
+                        <option value="चंद्रपूर">चंद्रपूर</option>
+                        <option value="धुळे">धुळे</option>
+                        <option value="गडचिरोली">गडचिरोली</option>
+                        <option value="गोंदिया">गोंदिया</option>
+                        <option value="हिंगोली">हिंगोली</option>
+                        <option value="जळगाव">जळगाव</option>
+                        <option value="जालना">जालना</option>
+                        <option value="कोल्हापूर">कोल्हापूर</option>
+                        <option value="लातूर">लातूर</option>
+                        <option value="मुंबई शहर">मुंबई शहर</option>
+                        <option value="मुंबई उपनगर">मुंबई उपनगर</option>
+                        <option value="नागपूर">नागपूर</option>
+                        <option value="नांदेड">नांदेड</option>
+                        <option value="नंदुरबार">नंदुरबार</option>
+                        <option value="नाशिक">नाशिक</option>
+                        <option value="उस्मानाबाद (धाराशिव)">उस्मानाबाद (धाराशिव)</option>
+                        <option value="पालघर">पालघर</option>
+                        <option value="परभणी">परभणी</option>
+                        <option value="पुणे">पुणे</option>
+                        <option value="रायगड">रायगड</option>
+                        <option value="रत्नागिरी">रत्नागिरी</option>
+                        <option value="सांगली">सांगली</option>
+                        <option value="सातारा">सातारा</option>
+                        <option value="सिंधुदुर्ग">सिंधुदुर्ग</option>
+                        <option value="सोलापूर">सोलापूर</option>
+                        <option value="ठाणे">ठाणे</option>
+                        <option value="वर्धा">वर्धा</option>
+                        <option value="वाशिम">वाशिम</option>
+                        <option value="यवतमाळ">यवतमाळ</option>
+                    </select>
+                    <i class="fa-solid fa-chevron-down select-arrow"></i>
+                </div>
+
+                <div class="input-group">
+                    <i class="fa-solid fa-user-tag main-icon" id="userIcon"></i>
+                    <input type="text" id="regUsername" class="input-box" placeholder="Username" required oninput="checkUsername(this)" autocomplete="off">
+                    <span id="userMsg" class="validation-text hidden"></span>
+                </div>
+
+                <div class="input-group">
+                    <i class="fa-solid fa-key main-icon" id="passIcon"></i>
+                    <input type="password" id="regPassword" class="input-box" placeholder="पासवर्ड (कमीत कमी ६ अक्षरे)" required minlength="6" oninput="checkPassword(this)">
+                    <i class="fa-solid fa-eye eye-icon" onclick="togglePassword('regPassword', this)"></i>
+                    <span id="passMsg" class="validation-text hidden"></span>
+                </div>
+                
+                <button type="button" id="registerSubmitButton" class="btn-submit ow-login-submit--success" onclick="handleRegister()">रजिस्टर करा</button>
+            </form>
+        </div>
+
+        <div id="registrationSuccessOverlay" class="registration-success-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="registrationSuccessTitle">
+            <div class="registration-success-card screen" id="successScreen">
+                <div class="registration-success-icon"><i class="fa-solid fa-circle-check"></i></div>
+                <h3 id="registrationSuccessTitle" class="ow-login-success-title">रजिस्ट्रेशन यशस्वी झाले!</h3>
+                <p class="ow-login-success-note">तुमची नोंदणी Admin च्या मंजुरीसाठी पाठवली आहे.</p>
+                <p class="registration-contact-note">खाते सक्रिय करण्यासाठी Admin शी संपर्क करा.</p>
+                <div class="registration-user-summary"><span id="sucName"></span><span id="sucUsername"></span></div>
+                <div class="registration-contact-heading">Admin शी संपर्क साधा</div>
+                <div class="contact-btns registration-contact-actions">
+                    <a href="#" id="btnWaAdmin" class="contact-btn btn-wa" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp वर संपर्क करा"><i class="fa-brands fa-whatsapp"></i><span>WhatsApp</span></a>
+                    <a href="https://www.instagram.com/direct/new/" id="btnInstagramAdmin" class="contact-btn btn-instagram" target="_blank" rel="noopener noreferrer" aria-label="Instagram वर संपर्क करा"><i class="fa-brands fa-instagram"></i><span>Instagram</span></a>
+                    <a href="#" id="btnCallAdmin" class="contact-btn btn-call" aria-label="Admin ला कॉल करा"><i class="fa-solid fa-phone"></i><span>Call</span></a>
+                </div>
+                <button type="button" onclick="location.reload()" class="ow-login-return-button">लॉगिन पेजवर परत जा</button>
+            </div>
+        </div>
+
+        <div class="login-card hidden" id="forgotScreen">
+            <h3 class="ow-login-reset-title">पासवर्ड रिसेट विनंती</h3>
+            
+            <form id="forgotForm" onsubmit="handleForgotSubmit(event)">
+                <div class="input-group">
+                    <i class="fa-solid fa-user-tag main-icon"></i>
+                    <input type="text" id="fUsername" class="input-box" placeholder="तुमचे युजरनेम" required>
+                </div>
+                <div class="input-group">
+                    <i class="fa-solid fa-id-card main-icon"></i>
+                    <input type="text" id="fName" class="input-box" placeholder="पूर्ण नाव" required>
+                </div>
+                <div class="input-group">
+                    <i class="fa-solid fa-phone main-icon"></i>
+                    <input type="tel" id="fMobile" class="input-box" placeholder="मोबाईल नंबर" required>
+                </div>
+                <div class="input-group">
+                    <i class="fa-solid fa-building main-icon"></i>
+                    <input type="text" id="fOffice" class="input-box" placeholder="कार्यालयाचे नाव" required>
+                </div>
+                <div class="input-group">
+                    <i class="fa-solid fa-map-location-dot main-icon"></i>
+                    <select id="fDistrict" class="input-box" required>
+                        <option value="" disabled selected>जिल्हा निवडा</option>
+                        <option value="अहमदनगर">अहमदनगर</option>
+                        <option value="अकोला">अकोला</option>
+                        <option value="अमरावती">अमरावती</option>
+                        <option value="औरंगाबाद (छत्रपती संभाजीनगर)">औरंगाबाद</option>
+                        <option value="बीड">बीड</option>
+                        <option value="भंडारा">भंडारा</option>
+                        <option value="बुलढाणा">बुलढाणा</option>
+                        <option value="चंद्रपूर">चंद्रपूर</option>
+                        <option value="धुळे">धुळे</option>
+                        <option value="गडचिरोली">गडचिरोली</option>
+                        <option value="गोंदिया">गोंदिया</option>
+                        <option value="हिंगोली">हिंगोली</option>
+                        <option value="जळगाव">जळगाव</option>
+                        <option value="जालना">जालना</option>
+                        <option value="कोल्हापूर">कोल्हापूर</option>
+                        <option value="लातूर">लातूर</option>
+                        <option value="मुंबई शहर">मुंबई शहर</option>
+                        <option value="मुंबई उपनगर">मुंबई उपनगर</option>
+                        <option value="नागपूर">नागपूर</option>
+                        <option value="नांदेड">नांदेड</option>
+                        <option value="नंदुरबार">नंदुरबार</option>
+                        <option value="नाशिक">नाशिक</option>
+                        <option value="उस्मानाबाद (धाराशिव)">उस्मानाबाद</option>
+                        <option value="पालघर">पालघर</option>
+                        <option value="परभणी">परभणी</option>
+                        <option value="पुणे">पुणे</option>
+                        <option value="रायगड">रायगड</option>
+                        <option value="रत्नागिरी">रत्नागिरी</option>
+                        <option value="सांगली">सांगली</option>
+                        <option value="सातारा">सातारा</option>
+                        <option value="सिंधुदुर्ग">सिंधुदुर्ग</option>
+                        <option value="सोलापूर">सोलापूर</option>
+                        <option value="ठाणे">ठाणे</option>
+                        <option value="वर्धा">वर्धा</option>
+                        <option value="वाशिम">वाशिम</option>
+                        <option value="यवतमाळ">यवतमाळ</option>
+                    </select>
+                    <i class="fa-solid fa-chevron-down select-arrow"></i>
+                </div>
+                <div class="input-group">
+                    <i class="fa-solid fa-briefcase main-icon"></i>
+                    <input type="text" id="fDesignation" class="input-box" placeholder="पदनाम" required>
+                </div>
+                
+                <button type="submit" class="btn-submit ow-login-submit--reset">रिसेट विनंती पाठवा</button>
+                <a onclick="backToLogin()" class="ow-login-back-link">लॉगिन वर परत जा</a>
+            </form>
+        </div>
+    </div>
+
+    <div id="pausedAccountOverlay" class="ow-account-state-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pausedAccountTitle">
+        <section class="ow-account-state-card">
+            <div class="ow-account-state-icon" aria-hidden="true"><i class="fa-solid fa-pause"></i></div>
+            <h2 id="pausedAccountTitle">तुमचे अकाउंट थांबवण्यात आले आहे.</h2>
+            <p>Admin Contact करा</p>
+            <nav class="ow-account-contact-actions" aria-label="Admin शी संपर्क साधा">
+                <a id="pausedWhatsApp" class="ow-account-contact ow-account-contact--whatsapp" href="#" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp वर Admin शी संपर्क साधा" title="WhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>
+                <a id="pausedInstagram" class="ow-account-contact ow-account-contact--instagram" href="https://www.instagram.com/direct/new/" target="_blank" rel="noopener noreferrer" aria-label="Instagram वर संदेश पाठवा" title="Instagram"><i class="fa-brands fa-instagram" aria-hidden="true"></i></a>
+                <a id="pausedCall" class="ow-account-contact ow-account-contact--call" href="#" aria-label="Admin ला कॉल करा" title="Call"><i class="fa-solid fa-phone" aria-hidden="true"></i></a>
+            </nav>
+        </section>
+    </div>
+
+    <div id="cropModal" class="hidden">
+        <div class="crop-container">
+            <img id="cropImage" src="" alt="Crop Image">
+        </div>
+        <div class="crop-actions">
+            <button type="button" class="btn-cancel" onclick="cancelCrop()">रद्द करा</button>
+            <button type="button" class="btn-save-crop" onclick="saveCrop()">पूर्ण फोटो जतन करा</button>
+        </div>
+    </div>
+
+    <script>
+        const ADMIN_MOBILE = "918446556141";
+        // v20 project मध्ये Admin Instagram profile URL सेव्ह केलेली नाही. हा अधिकृत Instagram Direct compose पत्ता आहे.
+        const ADMIN_INSTAGRAM_URL = "https://www.instagram.com/direct/new/";
+        let cropper = null;
+        let currentCroppedPhotoCanvas = null;
+
+        const designationList = [
+            "कनिष्ठ अभियंता", "कार्यकारी अभियंता", "अधिक्षक अभियंता", "मुख्य अभियंता",
+            "कनिष्ठ लिपिक", "वरिष्ठ लिपिक", "सहाय्यक", "अधिकारी", "शिपाई", "वाहनचालक"
+        ];
+
+        if (!localStorage.getItem('ow_users')) {
+            const defaultUsers = {
+                'admin': { name: 'Vitthal Kokate Patil', password: 'admin123', role: 'admin', status: 'approved' }
+            };
+            localStorage.setItem('ow_users', JSON.stringify(defaultUsers));
+        }
+
+        function switchTab(tab) {
+            document.getElementById('statusMessage').classList.add('hidden');
+            document.getElementById('forgotScreen').classList.add('hidden');
+            document.getElementById('registrationSuccessOverlay').classList.add('hidden');
+            document.getElementById('formContainer').classList.remove('hidden');
+
+            if(tab === 'login') {
+                document.querySelectorAll('.tab-btn')[0].classList.add('active');
+                document.querySelectorAll('.tab-btn')[1].classList.remove('active');
+                document.getElementById('loginForm').classList.remove('hidden');
+                document.getElementById('registerForm').classList.add('hidden');
+            } else {
+                document.querySelectorAll('.tab-btn')[0].classList.remove('active');
+                document.querySelectorAll('.tab-btn')[1].classList.add('active');
+                document.getElementById('loginForm').classList.add('hidden');
+                document.getElementById('registerForm').classList.remove('hidden');
+            }
+        }
+
+        function togglePassword(inputId, icon) {
+            const input = document.getElementById(inputId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye'); icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash'); icon.classList.add('fa-eye');
+            }
+        }
+
+        function showMsg(msg, isError) {
+            const el = document.getElementById('statusMessage');
+            el.textContent = msg;
+            el.className = 'status-msg ' + (isError ? 'msg-error' : 'msg-success');
+            el.classList.remove('hidden');
+            return false;
+        }
+
+        function checkField(inputElement) {
+            const parent = inputElement.closest('.input-group');
+            const icon = parent.querySelector('.main-icon');
+            if (inputElement.value.trim() !== '') {
+                inputElement.classList.add('valid-field'); inputElement.classList.remove('invalid-field');
+                if(icon) { icon.classList.add('icon-valid'); icon.classList.remove('icon-invalid'); }
+            } else {
+                inputElement.classList.remove('valid-field');
+                if(icon) icon.classList.remove('icon-valid');
+            }
+        }
+
+        function checkMobile(inputElement) {
+            const parent = inputElement.closest('.input-group');
+            const icon = parent.querySelector('.main-icon');
+            const msg = document.getElementById('mobileMsg');
+            const val = inputElement.value.trim();
+
+            if (val.length === 10) {
+                inputElement.classList.add('valid-field'); inputElement.classList.remove('invalid-field');
+                if(icon) { icon.classList.add('icon-valid'); icon.classList.remove('icon-invalid'); }
+                msg.classList.add('hidden');
+            } else {
+                inputElement.classList.remove('valid-field'); inputElement.classList.add('invalid-field');
+                if(icon) { icon.classList.add('icon-invalid'); icon.classList.remove('icon-valid'); }
+                msg.textContent = "१० अंकी मोबाईल नंबर टाका";
+                msg.className = "validation-text val-error"; msg.classList.remove('hidden');
+            }
+        }
+
+        function checkUsername(inputElement) {
+            const icon = document.getElementById('userIcon');
+            const msg = document.getElementById('userMsg');
+            const val = inputElement.value.trim();
+
+            if (val === '') {
+                inputElement.classList.remove('valid-field', 'invalid-field');
+                if(icon) icon.classList.remove('icon-valid', 'icon-invalid');
+                msg.classList.add('hidden');
+                return;
+            }
+
+            const users = JSON.parse(localStorage.getItem('ow_users') || '{}');
+            if (users[val]) {
+                inputElement.classList.remove('valid-field'); inputElement.classList.add('invalid-field');
+                if(icon) { icon.classList.add('icon-invalid'); icon.classList.remove('icon-valid'); }
+                msg.textContent = "हा युजरनेम आधीच उपलब्ध आहे!";
+                msg.className = "validation-text val-error"; msg.classList.remove('hidden');
+            } else {
+                inputElement.classList.remove('invalid-field'); inputElement.classList.add('valid-field');
+                if(icon) { icon.classList.add('icon-valid'); icon.classList.remove('icon-invalid'); }
+                msg.textContent = "✓ हा युजरनेम उपलब्ध आहे";
+                msg.className = "validation-text val-success"; msg.classList.remove('hidden');
+            }
+        }
+
+        function checkPassword(inputElement) {
+            const icon = document.getElementById('passIcon');
+            const msg = document.getElementById('passMsg');
+            const val = inputElement.value;
+
+            if (val.length >= 6) {
+                inputElement.classList.add('valid-field'); inputElement.classList.remove('invalid-field');
+                if(icon) { icon.classList.add('icon-valid'); icon.classList.remove('icon-invalid'); }
+                msg.textContent = "✓ पासवर्ड योग्य आहे";
+                msg.className = "validation-text val-success"; msg.classList.remove('hidden');
+            } else {
+                inputElement.classList.remove('valid-field'); inputElement.classList.add('invalid-field');
+                if(icon) { icon.classList.add('icon-invalid'); icon.classList.remove('icon-valid'); }
+                msg.textContent = "कमीत कमी ६ अक्षरे आवश्यक";
+                msg.className = "validation-text val-error"; msg.classList.remove('hidden');
+            }
+        }
+
+        let currentSuggestion = "";
+        function handleDesigInput(inputElement) {
+            checkField(inputElement);
+            const val = inputElement.value;
+            const sugBox = document.getElementById('desigSuggestion');
+
+            if (!val) {
+                sugBox.classList.add('hidden');
+                currentSuggestion = "";
+                return;
+            }
+
+            const match = designationList.find(item => item.startsWith(val));
+
+            if (match && match !== val) {
+                currentSuggestion = match;
+                sugBox.innerHTML = `<span class="bold-part">${val}</span><span class="faded-part">${match.substring(val.length)}</span>`;
+                sugBox.classList.remove('hidden');
+            } else {
+                sugBox.classList.add('hidden');
+                currentSuggestion = "";
+            }
+        }
+
+        function handleDesigKey(e, inputElement) {
+            if ((e.key === 'Tab' || e.key === 'Enter') && currentSuggestion) {
+                e.preventDefault();
+                inputElement.value = currentSuggestion;
+                document.getElementById('desigSuggestion').classList.add('hidden');
+                checkField(inputElement);
+            }
+        }
+
+        function openCropModal(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const cropImage = document.getElementById('cropImage');
+                    cropImage.src = e.target.result;
+                    
+                    document.getElementById('cropModal').classList.remove('hidden');
+                    
+                    if (cropper) { cropper.destroy(); }
+                    
+                    setTimeout(() => {
+                        cropper = new Cropper(cropImage, {
+                            aspectRatio: NaN,
+                            viewMode: 1,
+                            dragMode: 'move',
+                            autoCropArea: 1,
+                            restore: false,
+                            guides: false,
+                            center: true,
+                            highlight: false,
+                            cropBoxMovable: true,
+                            cropBoxResizable: true,
+                            toggleDragModeOnDblclick: false
+                        });
+                    }, 100);
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function cancelCrop() {
+            document.getElementById('cropModal').classList.add('hidden');
+            document.getElementById('regPhoto').value = '';
+            if (cropper) { cropper.destroy(); cropper = null; }
+        }
+
+        function saveCrop() {
+            if (!cropper) return;
+            
+            // स्थानिक Browser Storage मर्यादा लक्षात घेऊन फोटो लहान व हलका जतन करा.
+            // यामुळे मोठ्या फोटोमुळे Registration वेळी QuotaExceededError येण्याची शक्यता कमी होते.
+            let canvas;
+            let croppedImageUrl;
+            try {
+                canvas = cropper.getCroppedCanvas({
+                    maxWidth: 320,
+                    maxHeight: 320,
+                    fillColor: '#ffffff',
+                    imageSmoothingEnabled: true,
+                    imageSmoothingQuality: 'high'
+                });
+                if (!canvas) throw new Error('फोटो क्रॉप करता आला नाही');
+                currentCroppedPhotoCanvas = canvas;
+                croppedImageUrl = canvas.toDataURL('image/jpeg', 0.58);
+                if (croppedImageUrl.length > 180000) {
+                    croppedImageUrl = canvas.toDataURL('image/jpeg', 0.42);
+                }
+            } catch (error) {
+                showMsg('फोटो जतन करता आला नाही. कृपया दुसरा फोटो निवडून पुन्हा प्रयत्न करा.', true);
+                return;
+            }
+
+            const label = document.getElementById('photoLabel');
+            const text = document.getElementById('photoText');
+            const icon = document.getElementById('photoIcon');
+            
+            label.classList.add('uploaded');
+            text.textContent = "फोटो अपलोड झाला (बदलण्यासाठी क्लिक करा)";
+            icon.classList.remove('fa-image');
+            icon.classList.add('fa-check-circle');
+
+            label.dataset.croppedImage = croppedImageUrl;
+
+            // नोंदणीसाठी अपलोड केलेला फोटो वरच्या गोल प्रोफाइलमध्येही दाखवा.
+            const profilePreview = document.getElementById('registrationProfilePreview');
+            if (profilePreview) {
+                profilePreview.src = croppedImageUrl;
+                profilePreview.classList.add('has-uploaded-photo');
+            }
+
+            document.getElementById('cropModal').classList.add('hidden');
+            if (cropper) { cropper.destroy(); cropper = null; }
+        }
+
+        function showPausedAccountOverlay(user) {
+            const overlay = document.getElementById('pausedAccountOverlay');
+            const message = `नमस्कार Admin, माझे Office Work खाते Pause स्थितीत आहे. कृपया माझ्या खात्याबाबत मदत करावी.\nनाव: ${user.name || ''}\nUser ID: ${document.getElementById('loginUsername').value.trim()}`;
+            document.getElementById('pausedWhatsApp').href = `https://wa.me/${ADMIN_MOBILE}?text=${encodeURIComponent(message)}`;
+            document.getElementById('pausedInstagram').href = ADMIN_INSTAGRAM_URL;
+            document.getElementById('pausedCall').href = `tel:+${ADMIN_MOBILE}`;
+            overlay.classList.remove('hidden');
+            document.body.classList.add('ow-account-paused-open');
+            overlay.setAttribute('tabindex', '-1');
+            overlay.focus({ preventScroll: true });
+        }
+
+        function handleLogin() {
+            // Login only after an explicit tap on the Sign In button.
+            // Autofill/password-manager submit events and Enter-key submits are blocked by the form.
+            const loginForm = document.getElementById('loginForm');
+            if (!loginForm || !loginForm.reportValidity()) return;
+
+            const u = document.getElementById('loginUsername').value.trim();
+            const p = document.getElementById('loginPassword').value.trim();
+
+            let users = {};
+            try { users = JSON.parse(localStorage.getItem('ow_users') || '{}'); }
+            catch (error) { return showMsg('वापरकर्ता माहिती वाचता आली नाही. कृपया Admin शी संपर्क करा.', true); }
+            const user = users[u];
+
+            if (!user) return showMsg('चुकीचा युजरनेम!', true);
+            if (user.password !== p) return showMsg('चुकीचा पासवर्ड!', true);
+
+            const accountStatus = String(user.status || 'pending').trim().toLowerCase();
+            if (['paused', 'pause', 'pauch'].includes(accountStatus)) {
+                // Pause खात्यास कोणतेही authenticated session तयार होऊ देऊ नका.
+                sessionStorage.removeItem('ow_auth_session_v1');
+                sessionStorage.removeItem('ow_auth_user_v1');
+                localStorage.removeItem('isLoggedIn');
+                localStorage.removeItem('currentUser');
+                localStorage.removeItem('userRole');
+                localStorage.removeItem('displayName');
+                showPausedAccountOverlay(user);
+                return;
+            }
+            if (accountStatus === 'rejected') return showMsg('तुमची नोंदणी नाकारण्यात आली आहे. Admin शी संपर्क करा.', true);
+            if (accountStatus === 'deactivated') return showMsg('तुमचे खाते निष्क्रिय करण्यात आले आहे. Admin शी संपर्क करा.', true);
+            if (!['approved', 'active', 'done'].includes(accountStatus)) return showMsg('तुमचे खाते Admin मंजुरीसाठी प्रलंबित आहे.', true);
+
+            // Login यशस्वी झाल्यानंतर फक्त या App session साठी प्रवेश द्या.
+            sessionStorage.setItem('ow_auth_session_v1', 'authenticated');
+            sessionStorage.setItem('ow_auth_user_v1', u);
+            localStorage.setItem('isLoggedIn', 'true');
+            localStorage.setItem('currentUser', u);
+            localStorage.setItem('userRole', user.role || 'user');
+            localStorage.setItem('displayName', user.name || u);
+
+            window.location.replace('dashboard.html');
+        }
+
+        function validateRegistrationFields() {
+            const form = document.getElementById('registerForm');
+            if (!form) return false;
+            let firstInvalid = null;
+            form.querySelectorAll('input[required], select[required], textarea[required]').forEach(field => {
+                const isPhoto = field.id === 'regPhoto';
+                const valid = isPhoto
+                    ? !!(document.getElementById('photoLabel')?.dataset?.croppedImage)
+                    : (field.type === 'checkbox' ? field.checked : String(field.value || '').trim().length > 0) && field.checkValidity();
+                field.classList.toggle('invalid-field', !valid);
+                field.classList.toggle('valid-field', valid && !isPhoto);
+                if (!valid && !firstInvalid) firstInvalid = isPhoto ? document.getElementById('photoLabel') : field;
+            });
+            const mobile = document.getElementById('regMobile');
+            if (mobile && mobile.value.trim() && !/^\d{10}$/.test(mobile.value.trim())) {
+                mobile.classList.add('invalid-field'); mobile.classList.remove('valid-field'); firstInvalid = firstInvalid || mobile;
+            }
+            const password = document.getElementById('regPassword');
+            if (password && password.value.length > 0 && password.value.length < 6) {
+                password.classList.add('invalid-field'); password.classList.remove('valid-field'); firstInvalid = firstInvalid || password;
+            }
+            if (firstInvalid) {
+                if (firstInvalid.id === 'photoLabel') firstInvalid.scrollIntoView({behavior:'smooth',block:'center'});
+                else { firstInvalid.scrollIntoView({behavior:'smooth',block:'center'}); firstInvalid.focus({preventScroll:true}); }
+                return false;
+            }
+            return true;
+        }
+
+        async function handleRegister(e) {
+            if (e && typeof e.preventDefault === 'function') e.preventDefault();
+
+            const form = document.getElementById('registerForm');
+            if (!form) return showMsg('नोंदणी फॉर्म उपलब्ध नाही. पेज पुन्हा उघडा.', true);
+
+            // प्रत्येक अपूर्ण/चुकीचे फील्ड लाल ब्लिंक करून दाखवा.
+            if (!validateRegistrationFields()) {
+                showMsg('लाल रंगाने दिसणारी माहिती पूर्ण भरा किंवा दुरुस्त करा.', true);
+                return false;
+            }
+
+            const photoLabel = document.getElementById('photoLabel');
+            const croppedImage = photoLabel && photoLabel.dataset ? photoLabel.dataset.croppedImage : '';
+            if (!croppedImage) {
+                return showMsg('कृपया फोटो अपलोड करून क्रॉप करा!', true);
+            }
+
+            const u = document.getElementById('regUsername').value.trim();
+            const p = document.getElementById('regPassword').value;
+            const name = document.getElementById('regName').value.trim();
+            const mobile = document.getElementById('regMobile').value.trim();
+            const desig = document.getElementById('regDesignation').value.trim();
+            const office = document.getElementById('regOffice').value.trim();
+            const district = document.getElementById('regDistrict').value;
+
+            if (!name || !u || !desig || !office || !district) {
+                return showMsg('कृपया सर्व माहिती पूर्ण भरा!', true);
+            }
+            if (!/^\d{10}$/.test(mobile)) {
+                return showMsg('कृपया योग्य १० अंकी मोबाईल नंबर टाका!', true);
+            }
+            if (p.length < 6) {
+                return showMsg('पासवर्ड कमीत कमी ६ अक्षरांचा असावा!', true);
+            }
+
+            // खराब/अपूर्ण JSON मुळे बटण क्लिक केल्यावर प्रक्रिया शांतपणे थांबू देऊ नका.
+            let users = {};
+            try {
+                users = JSON.parse(localStorage.getItem('ow_users') || '{}');
+                if (!users || typeof users !== 'object' || Array.isArray(users)) users = {};
+            } catch (error) {
+                return showMsg('वापरकर्त्यांची जुनी माहिती वाचता आली नाही. कृपया पेज रिफ्रेश करून पुन्हा प्रयत्न करा.', true);
+            }
+
+            if (users[u]) return showMsg('हा युजरनेम आधीच अस्तित्वात आहे! दुसरा युजरनेम निवडा.', true);
+
+            let compactPhoto = '';
+            try {
+                await OWPhotoStore.migrateLegacyUsers();
+                users = JSON.parse(localStorage.getItem('ow_users') || '{}');
+                compactPhoto = await OWPhotoStore.saveCurrent(u, croppedImage);
+            } catch (photoError) {
+                console.error('Registration photo storage failed:', photoError);
+                return showMsg('फोटो स्वतंत्र साठवणीत जतन करता आला नाही. कृपया इंटरनेट/Browser Storage तपासून पुन्हा प्रयत्न करा. तुमची आधीची माहिती सुरक्षित आहे.', true);
+            }
+
+            const newUser = {
+                name: name,
+                mobile: mobile,
+                designation: desig,
+                office: office,
+                district: district,
+                password: p,
+                role: 'user',
+                status: 'pending',
+                photo: compactPhoto,
+                photoStoreVersion: 1,
+                createdAt: new Date().toISOString()
+            };
+            users[u] = newUser;
+
+            // Registration यशस्वी दाखवण्यापूर्वी डेटा प्रत्यक्ष जतन झाला आहे हे तपासा.
+            try {
+                const usersJson = JSON.stringify(users);
+                localStorage.setItem('ow_users', usersJson);
+                const verifyUsers = JSON.parse(localStorage.getItem('ow_users') || '{}');
+                if (!verifyUsers[u] || verifyUsers[u].status !== 'pending') {
+                    throw new Error('नोंदणीची नोंद पडताळता आली नाही');
+                }
+            } catch (storageError) {
+                const message = storageError && (storageError.name === 'QuotaExceededError' || storageError.code === 22)
+                    ? 'Browser मध्ये वापरकर्ता माहिती साठवण्यासाठी जागा अपुरी आहे. जुना डेटा हटवू नका; आधी Backup घ्या आणि पुन्हा प्रयत्न करा.'
+                    : 'नोंदणी जतन करता आली नाही. त्रुटी: ' + (storageError && storageError.message ? storageError.message : 'अज्ञात Storage त्रुटी');
+                showMsg(message, true);
+                console.error('Registration save failed:', storageError);
+                return false;
+            }
+
+            // डेटा यशस्वी जतन झाल्यावरच Success Popup उघडा.
+            document.getElementById('statusMessage').classList.add('hidden');
+            document.getElementById('formContainer').classList.add('hidden');
+            document.getElementById('sucName').textContent = name;
+            document.getElementById('sucUsername').textContent = `User ID: ${u}`;
+
+            // WhatsApp संदेशात पासवर्ड कधीही पाठवू नका.
+            const waMessage = `नमस्कार Admin,\nमाझी Office Work ॲपमध्ये नोंदणी यशस्वी झाली आहे. कृपया माझे खाते सक्रिय करा.\n\nनाव: ${name}\nUser ID: ${u}\nपदनाम: ${desig}\nकार्यालय: ${office}\nजिल्हा: ${district}\n\nधन्यवाद.`;
+            document.getElementById('btnWaAdmin').href = `https://wa.me/${ADMIN_MOBILE}?text=${encodeURIComponent(waMessage)}`;
+            document.getElementById('btnInstagramAdmin').href = ADMIN_INSTAGRAM_URL;
+            document.getElementById('btnCallAdmin').href = `tel:+${ADMIN_MOBILE}`;
+            document.getElementById('registrationSuccessOverlay').classList.remove('hidden');
+            return true;
+        }
+
+        document.addEventListener('input', function(event) {
+            const field = event.target;
+            if (!field || !field.closest || !field.closest('#registerForm')) return;
+            if (String(field.value || '').trim()) { field.classList.remove('invalid-field'); field.classList.add('valid-field'); }
+            else { field.classList.remove('valid-field'); }
+        });
+        document.addEventListener('change', function(event) {
+            const field = event.target;
+            if (!field || !field.closest || !field.closest('#registerForm')) return;
+            if (field.id === 'regPhoto') return;
+            if (String(field.value || '').trim()) { field.classList.remove('invalid-field'); field.classList.add('valid-field'); }
+            else { field.classList.remove('valid-field'); }
+        });
+
+        function showForgotScreen() {
+            document.getElementById('formContainer').classList.add('hidden');
+            document.getElementById('forgotScreen').classList.remove('hidden');
+        }
+
+        function backToLogin() {
+            document.getElementById('forgotScreen').classList.add('hidden');
+            document.getElementById('formContainer').classList.remove('hidden');
+        }
+
+        function handleForgotSubmit(e) {
+            e.preventDefault();
+            const u = document.getElementById('fUsername').value.trim();
+            const name = document.getElementById('fName').value.trim();
+            const mobile = document.getElementById('fMobile').value.trim();
+            const office = document.getElementById('fOffice').value.trim();
+            const district = document.getElementById('fDistrict').value;
+            const desig = document.getElementById('fDesignation').value.trim();
+            
+            const users = JSON.parse(localStorage.getItem('ow_users') || '{}');
+            const user = users[u];
+
+            if (!user) {
+                alert("हा युजरनेम सापडला नाही! कृपया बरोबर युजरनेम टाका.");
+                return;
+            }
+
+            if (user.name.toLowerCase() !== name.toLowerCase() || user.mobile !== mobile) {
+                alert("तुमचे नाव किंवा मोबाईल नंबर जुळत नाही! कृपया बरोबर माहिती भरा.");
+                return;
+            }
+
+            const resetMsg = `नमस्कार ॲडमिन,%0A%0Aमी माझा पासवर्ड विसरलो आहे. कृपया माझा पासवर्ड रिसेट करून मला कळवावे.%0A%0A*माझी माहिती:*%0A*नाव:* ${name}%0A*पदनाम:* ${desig}%0A*कार्यालय:* ${office}%0A*जिल्हा:* ${district}%0A*युजरनेम:* ${u}%0A*मोबाईल:* ${mobile}%0A%0Aधन्यवाद!`;
+            
+            window.open(`https://wa.me/${ADMIN_MOBILE}?text=${resetMsg}`, '_blank');
+            
+            alert("तुमची पासवर्ड रिसेट विनंती ॲडमिनकडे प्रलंबित आहे. ॲडमिनने अप्रूव्ह केल्यानंतर तुम्ही नवीन पासवर्डने लॉगिन करू शकाल.");
+            backToLogin();
+        }
+    </script>
+</body>
+</html>
