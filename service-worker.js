@@ -3,9 +3,9 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v89: Button navigation audit and Back fixes.
+ * Cache v91: Pay Fixation pay-scale mapping and calculation validation correction.
  */
-const CACHE_NAME = 'office-work-global-notification-v89';
+const CACHE_NAME = 'office-work-global-notification-v91';
 
 const APP_FILES = [
   './',
