@@ -3,9 +3,9 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v91: Pay Fixation pay-scale mapping and calculation validation correction.
+ * Cache v92: Pay Fixation annual increment and 6th CPC pay-band calculation correction.
  */
-const CACHE_NAME = 'office-work-global-notification-v91';
+const CACHE_NAME = 'office-work-global-notification-v92';
 
 const APP_FILES = [
   './',
