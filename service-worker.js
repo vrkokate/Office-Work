@@ -3,9 +3,9 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v88: IndexedDB photo store and registration validation improvements.
+ * Cache v89: Button navigation audit and Back fixes.
  */
-const CACHE_NAME = 'office-work-cache-v88';
+const CACHE_NAME = 'office-work-global-notification-v89';
 
 const APP_FILES = [
   './',
