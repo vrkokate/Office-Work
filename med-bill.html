@@ -270,7 +270,27 @@ function applyRecordMode(){
  const backupButtons=document.querySelectorAll('#entryView button[onclick="exportJSON()"]');backupButtons.forEach(el=>el.classList.toggle('hidden',viewOnly));
 }
 function enableRecordEdit(){viewOnly=false;applyRecordMode();syncSaveLabels();history.replaceState(null,'',proposalUrl(activeTab));}
-function backToRecordHome(event){if(event)event.preventDefault();try{if(!viewOnly){readUI();localStorage.setItem(KEY,JSON.stringify(data));if(editingId)localStorage.setItem(DRAFT_EDIT_ID_KEY,String(editingId));}}catch(e){}location.href='med-bill.html';return false;}
+function backToRecordHome(event){
+ if(event)event.preventDefault();
+ const entryView=document.getElementById('entryView');
+ const isProposalOpen=!!(entryView&&!entryView.classList.contains('hidden'));
+ if(isProposalOpen){
+  try{
+   if(!viewOnly){
+    readUI();
+    localStorage.setItem(KEY,JSON.stringify(data));
+    if(editingId)localStorage.setItem(DRAFT_EDIT_ID_KEY,String(editingId));
+   }
+  }catch(error){
+   console.error('Med. Bill draft जतन करताना त्रुटी:',error);
+   if(typeof owNotify==='function')owNotify('Draft जतन करता आला नाही. तरीही नोंदींच्या यादीकडे परत जात आहे.','error');
+  }
+  location.href='med-bill.html';
+ }else{
+  location.href='establishment.html';
+ }
+ return false;
+}
 
 function renderTabs(){
  const host=document.getElementById('tabs');
