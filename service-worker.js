@@ -3,10 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v93: Pay Fixation annual increment and 6th CPC pay-band calculation correction.
+ * Cache v95: Pay Fixation Logic Correction.
  */
 
-const CACHE_NAME = 'office-work-global-notification-v93';
+const CACHE_NAME = 'office-work-global-notification-v95';
 
 const APP_FILES = [
   './',
@@ -116,7 +116,6 @@ self.addEventListener('fetch', event => {
   event.respondWith(
     fetch(request)
       .then(response => {
-
         if (response && response.ok) {
           const responseCopy = response.clone();
 
@@ -127,9 +126,7 @@ self.addEventListener('fetch', event => {
 
         return response;
       })
-
       .catch(async () => {
-
         const cached = await caches.match(request, {
           ignoreSearch: true
         });
@@ -148,7 +145,6 @@ self.addEventListener('fetch', event => {
           status: 504,
           statusText: 'Offline'
         });
-
       })
   );
 });
