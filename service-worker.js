@@ -1,57 +1,133 @@
 
-const CACHE_NAME = 'office-work-pay-fixation-v96';
+'use strict';
+
+/*
+ * Office Work PWA Service Worker
+ * Cache v98: 5th-CPC relief schedule and Rule 7 stage correction.
+ */
+const CACHE_NAME = 'office-work-global-notification-v98';
 
 const APP_FILES = [
   './',
   './index.html',
+  './ow-photo-store.js',
+  './auth-guard.js',
+  './dashboard.html',
+  './home-bg.jpg',
+  './establishment.html',
+  './user-management.html',
+  './profile.html',
+  './gr-module.html',
+  './chat.html',
+  './advanced-tools.html',
+  './mb-dashboard.html',
+  './mb-je.html',
+  './mb-register.html',
+  './mb-work-list.html',
+  './mb-bill-reg.html',
   './pay-fixation.html',
-  './manifest.json'
+  './med-bill.html',
+  './med-bill-data.js',
+  './med-bill-storage.js',
+  './med-bill-utils.js',
+  './mb-bill-reg-components.css',
+  './common.css',
+  './common-nav.css',
+  './common-navigation-table.css',
+  './common-page.css',
+  './common-components.css',
+  './design-tokens.css',
+  './advanced-tools-components.css',
+  './chat-components.css',
+  './establishment-components.css',
+  './gr-module-components.css',
+  './home-components.css',
+  './login-components.css',
+  './mb-add-entry-components.css',
+  './mb-dashboard-components.css',
+  './mb-je-components.css',
+  './mb-register-components.css',
+  './mb-work-list-components.css',
+  './notifications-components.css',
+  './pay-fixation-components.css',
+  './profile-components.css',
+  './user-management-components.css',
+  './common.js',
+  './mb-transfer-enhancements.js',
+  './common-notification.js',
+  './app-shell.js',
+  './manifest.webmanifest',
+  './app-icon.svg',
+  './all.min.css',
+  './fa-solid-900.woff2',
+  './fa-regular-400.woff2',
+  './fa-brands-400.woff2',
+  './fa-v4compatibility.woff2'
 ];
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES))
+    caches.open(CACHE_NAME)
+      .then(async cache => {
+        await Promise.all(
+          APP_FILES.map(async file => {
+            try {
+              await cache.add(file);
+            } catch (error) {
+              console.warn('Cache नोंदणी वगळली:', file, error);
+            }
+          })
+        );
+      })
+      .then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then(cacheNames =>
-      Promise.all(
-        cacheNames
-          .filter(cacheName => cacheName !== CACHE_NAME)
-          .map(cacheName => caches.delete(cacheName))
-      )
-    )
+    caches.keys()
+      .then(keys => Promise.all(
+        keys
+          .filter(key => key !== CACHE_NAME)
+          .map(key => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
+  const request = event.request;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.match(event.request).then(cachedResponse => {
-      if (cachedResponse) return cachedResponse;
+    fetch(request)
+      .then(response => {
+        if (response && response.ok) {
+          const responseCopy = response.clone();
+          caches.open(CACHE_NAME).then(cache =>
+            cache.put(request, responseCopy)
+          );
+        }
+        return response;
+      })
+      .catch(async () => {
+        const cached = await caches.match(request, {
+          ignoreSearch: true
+        });
+        if (cached) return cached;
 
-      return fetch(event.request).then(networkResponse => {
-        if (
-          !networkResponse ||
-          networkResponse.status !== 200 ||
-          networkResponse.type !== 'basic'
-        ) {
-          return networkResponse;
+        if (request.mode === 'navigate') {
+          const dashboard = await caches.match('./dashboard.html');
+          if (dashboard) return dashboard;
         }
 
-        const responseClone = networkResponse.clone();
-
-        caches.open(CACHE_NAME).then(cache => {
-          cache.put(event.request, responseClone);
+        return new Response('', {
+          status: 504,
+          statusText: 'Offline'
         });
-
-        return networkResponse;
-      }).catch(() => caches.match('./index.html'));
-    })
+      })
   );
 });
