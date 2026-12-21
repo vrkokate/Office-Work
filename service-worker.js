@@ -3,9 +3,10 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v92: Pay Fixation annual increment and 6th CPC pay-band calculation correction.
+ * Cache v93: Pay Fixation annual increment and 6th CPC pay-band calculation correction.
  */
-const CACHE_NAME = 'office-work-global-notification-v92';
+
+const CACHE_NAME = 'office-work-global-notification-v93';
 
 const APP_FILES = [
   './',
@@ -66,6 +67,7 @@ const APP_FILES = [
   './fa-v4compatibility.woff2'
 ];
 
+/* INSTALL */
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -75,7 +77,11 @@ self.addEventListener('install', event => {
             try {
               await cache.add(file);
             } catch (error) {
-              console.warn('Cache नोंदणी वगळली:', file, error);
+              console.warn(
+                'Cache नोंदणी वगळली:',
+                file,
+                error
+              );
             }
           })
         );
@@ -84,6 +90,7 @@ self.addEventListener('install', event => {
   );
 });
 
+/* ACTIVATE */
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
@@ -96,32 +103,44 @@ self.addEventListener('activate', event => {
   );
 });
 
+/* FETCH */
 self.addEventListener('fetch', event => {
   const request = event.request;
+
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
+
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
     fetch(request)
       .then(response => {
+
         if (response && response.ok) {
           const responseCopy = response.clone();
+
           caches.open(CACHE_NAME).then(cache =>
             cache.put(request, responseCopy)
           );
         }
+
         return response;
       })
+
       .catch(async () => {
+
         const cached = await caches.match(request, {
           ignoreSearch: true
         });
+
         if (cached) return cached;
 
         if (request.mode === 'navigate') {
-          const dashboard = await caches.match('./dashboard.html');
+          const dashboard = await caches.match(
+            './dashboard.html'
+          );
+
           if (dashboard) return dashboard;
         }
 
@@ -129,6 +148,7 @@ self.addEventListener('fetch', event => {
           status: 504,
           statusText: 'Offline'
         });
+
       })
   );
 });
