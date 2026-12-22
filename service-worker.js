@@ -3,9 +3,9 @@
 
 /*
  * Office Work PWA Service Worker
- * Cache v98: 5th-CPC relief schedule and Rule 7 stage correction.
+ * Cache v106: ACP/MACP history draft capture; MACP calculation remains fail-closed.
  */
-const CACHE_NAME = 'office-work-global-notification-v98';
+const CACHE_NAME = 'office-work-global-notification-v106';
 
 const APP_FILES = [
   './',
@@ -25,6 +25,7 @@ const APP_FILES = [
   './mb-register.html',
   './mb-work-list.html',
   './mb-bill-reg.html',
+  './mb-add-entry.html',
   './pay-fixation.html',
   './med-bill.html',
   './med-bill-data.js',
